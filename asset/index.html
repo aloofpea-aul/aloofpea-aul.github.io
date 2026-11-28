@@ -34,8 +34,8 @@ button{cursor:pointer}
 .ibtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;min-width:44px;height:44px;display:grid;place-items:center}
 .main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 .wrap{max-width:1180px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left,0px)) 28px}
-.bnav{flex:none;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:max(2px,calc(env(safe-area-inset-bottom,0px) - 20px))}
-@media (display-mode:standalone){.bnav{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 10px))}}
+.bnav{flex:none;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:0}html{background:#fff!important}.main{background:var(--bg)}
+@media (display-mode:standalone){.bnav{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 12px))}}
 .bnav button{flex:1;border:0;background:none;padding:7px 0 4px;color:var(--mute);font-size:12.5px;line-height:1.3;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;position:relative}
 .bnav button.on{color:var(--pea);font-weight:700}
 .bnav .dot{position:absolute;top:5px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--gold);color:var(--top);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
@@ -250,7 +250,7 @@ const DEF_SETTINGS = { life: { Z51: 5, Z53: 5, Z55: 5, Z57: 5, Z58: 5, Z60: 5, Z
 let DB = { assets: [], ins: {}, ev: [], batches: [], settings: DEF_SETTINGS, me: { name: cred().user, admin: false }, lastImport: null };
 let A = [], AM = {};       // รายการที่คำนวณแล้ว · ตามรหัส
 const SEL = new Set();
-const ST = { tab: 'home', q: '', cat: '', owner: '', mode: 'all', lim: 60, chkOwner: '', chkMode: 'todo', chkPlace: null, valF: '', valOwn: '', batch: null };
+const ST = { tab: 'home', q: '', cat: '', owner: '', mode: 'all', lim: 60, chkOwner: '', chkMode: 'todo', chkPlace: null, chkQ: '', valF: '', valOwn: '', valQ: '', batch: null };
 
 /* ---------------- หลังบ้าน ---------------- */
 async function api(action, payload) {
@@ -651,9 +651,12 @@ function shrink(file) {
 }
 
 /* ---------------- ตรวจสภาพ ---------------- */
+const SBOX = (id, v, ph) => `<label class="search" style="margin-top:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f5a6b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">ค้นหา</span><input id="${id}" type="search" placeholder="${ph}" value="${esc(v)}" autocomplete="off"></label>`;
+const qMatch = (a, q) => { const w = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean); return w.every(x => a.key.includes(x)); };
+function bindSearch(id, set, redraw) { const q = $('#' + id); if (!q) return; q.oninput = () => { set(q.value); ST.lim = 60; clearTimeout(bindSearch._t); bindSearch._t = setTimeout(() => { redraw(); const n = $('#' + id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
 function viewCheck() {
   const act = active(), own = owners(), Y = YNOW + 543;
-  const base = act.filter(a => !ST.chkOwner || a.owner === ST.chkOwner);
+  const base = act.filter(a => (!ST.chkOwner || a.owner === ST.chkOwner) && qMatch(a, ST.chkQ));
   const done = base.filter(a => a.insY).length;
   const byPlace = ST.chkPlace != null;
   const L = (byPlace ? base.filter(a => a.place === ST.chkPlace) : base.filter(a => ST.chkMode === 'todo' ? !a.insY : !!a.insY))
@@ -661,7 +664,7 @@ function viewCheck() {
   const tally = CONDS.map(c => [c[0], c[1], base.filter(a => a.insY && a.ins[1] === c[0]).length]).filter(x => x[2]);
   let h = `<h2 class="t">ตรวจนับทรัพย์สินประจำปี ${Y}</h2>
     <div class="note b" style="margin-top:6px">ติดป้าย QR ที่ตัวทรัพย์สิน แล้ว<b>สแกนด้วยกล้องมือถือ</b> ระบบจะเปิดหน้าตรวจของชิ้นนั้นทันที บันทึก มีอยู่จริงไหม · สภาพพร้อมใช้หรือไม่ · รูปถ่าย · วางไว้ที่ไหน</div>
-    <div class="chips">${['', ...own].map(o => `<button class="chip${ST.chkOwner === o ? ' on' : ''}" data-o="${esc(o)}">${o ? esc(o) + ' · ' + act.filter(a => a.owner === o).length : 'ทุกคน · ' + act.length}</button>`).join('')}</div>
+    ${SBOX('cq', ST.chkQ, 'ค้นหา รหัส / ชื่อ / ทะเบียนรถ / ที่ตั้ง')}<div class="chips">${['', ...own].map(o => `<button class="chip${ST.chkOwner === o ? ' on' : ''}" data-o="${esc(o)}">${o ? esc(o) + ' · ' + act.filter(a => a.owner === o).length : 'ทุกคน · ' + act.length}</button>`).join('')}</div>
     <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>ตรวจแล้วปี ${Y}: ${done} / ${base.length}</b><span class="muted">${base.length ? Math.round(done / base.length * 100) : 0}%</span></div><div class="pbar" style="margin-top:8px"><i style="width:${base.length ? done / base.length * 100 : 0}%"></i></div>
     ${tally.length ? `<div class="row" style="margin-top:8px;gap:6px">${tally.map(x => `<span class="tag ${x[1]}">${x[0]} ${x[2]}</span>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:12px;justify-content:space-between;gap:8px"><div class="seg">${[['todo', 'ยังไม่ตรวจ'], ['done', 'ตรวจแล้ว'], ['place', 'ตามที่ตั้ง']].map(m => `<button data-k="${m[0]}" class="${ST.chkMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
@@ -677,6 +680,7 @@ function viewCheck() {
   }
   $('#view').innerHTML = h;
   $$('[data-o]').forEach(b => b.onclick = () => { ST.chkOwner = b.dataset.o; ST.lim = 60; viewCheck(); });
+  bindSearch('cq', v => ST.chkQ = v, viewCheck);
   $$('[data-k]').forEach(b => b.onclick = () => { ST.chkMode = b.dataset.k; ST.chkPlace = null; ST.lim = 60; viewCheck(); });
   $$('[data-pl]').forEach(b => b.onclick = () => { ST.chkPlace = b.dataset.pl; ST.lim = 60; viewCheck(); $('#main').scrollTop = 0; });
   const px = $('#plX'); if (px) px.onclick = () => { ST.chkPlace = null; viewCheck(); };
@@ -717,7 +721,7 @@ function valFilters(V) {
 }
 function viewVal() {
   const all = A.filter(a => a.valued), own = [...new Set(all.map(a => a.owner).filter(Boolean))].sort();
-  const V = all.filter(a => !ST.valOwn || (ST.valOwn === '-' ? !a.owner : a.owner === ST.valOwn));
+  const V = all.filter(a => (!ST.valOwn || (ST.valOwn === '-' ? !a.owner : a.owner === ST.valOwn)) && qMatch(a, ST.valQ));
   const sumBv = V.reduce((t, a) => t + a.bv, 0), dep = V.reduce((t, a) => t + (a.depY || 0), 0);
   const Y0 = YNOW + 543, yrs = []; for (let y = Y0; y < Y0 + 8; y++) yrs.push(y);
   const inY = y => V.filter(a => a.endY != null && (y === Y0 ? a.endY <= Y0 : a.endY === y));
@@ -730,7 +734,7 @@ function viewVal() {
   const fb = (k, y, n, lab) => `<button data-vf="${k}" class="${ST.valF === k ? 'on' : ''}"><b>${lab}</b><i style="width:${n / mx * 100}%"></i><span class="muted">${n} ชิ้น · ทุน ${mb(y.reduce((t, a) => t + a.cost, 0))}</span></button>`;
   let h = `<h2 class="t">ทรัพย์สินที่ยังมีมูลค่า</h2>
     <p class="muted" style="margin:2px 0 10px">มูลค่าตามบัญชีมากกว่า 1 บาท จากทะเบียน SAP ล่าสุด · ดูแล ซ่อม โอน ยืม และวางแผนซื้อทดแทน</p>
-    <div class="chips">${[['', 'ทุกคน · ' + all.length], ...own.map(o => [o, o + ' · ' + all.filter(a => a.owner === o).length]), ['-', 'ไม่ระบุ · ' + all.filter(a => !a.owner).length]].map(o => `<button class="chip${ST.valOwn === o[0] ? ' on' : ''}" data-vo="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div>
+    ${SBOX('vq', ST.valQ, 'ค้นหา รหัส / ชื่อ / ทะเบียนรถ / ที่ตั้ง')}<div class="chips">${[['', 'ทุกคน · ' + all.length], ...own.map(o => [o, o + ' · ' + all.filter(a => a.owner === o).length]), ['-', 'ไม่ระบุ · ' + all.filter(a => !a.owner).length]].map(o => `<button class="chip${ST.valOwn === o[0] ? ' on' : ''}" data-vo="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div>
     <div class="mt2" style="margin-top:12px"><div><small>มูลค่าคงเหลือรวม</small><b>${mb(sumBv)}</b><small>${V.length} รายการ · ทุน ${mb(V.reduce((t, a) => t + a.cost, 0))}</small></div><div><small>ค่าเสื่อมต่อปี (ประมาณ)</small><b>${mb(dep)}</b><small>เส้นตรงตามอายุใช้งานของแต่ละประเภท</small></div></div>
     <div class="card" style="margin-top:12px"><b>ปีที่จะเหลือ 1 บาท · วางแผนซื้อทดแทน</b><div class="fc">${yrs.map(y => fb('y:' + y, inY(y), inY(y).length, y)).join('')}${fb('y:0', later, later.length, (Y0 + 8) + '+')}</div><p class="muted hint">แตะแถบปีเพื่อดูรายการ · "ทุน" คือราคาทุนเดิม ใช้ประมาณงบซื้อทดแทน</p></div>
     <div class="chips" style="margin-top:12px">${F.map(f => `<button class="chip${ST.valF === f[0] ? ' on' : ''}" data-vf="${f[0]}"${f[3].length ? '' : ' style="opacity:.55"'}>${f[1]} · ${f[3].length}</button>`).join('')}</div>
@@ -738,6 +742,7 @@ function viewVal() {
   h += L.length ? `<div class="list">${L.slice(0, ST.lim).map(valRow).join('')}</div>` + (L.length > ST.lim ? `<div style="text-align:center;margin-top:12px"><button class="btn" id="more">แสดงเพิ่ม (${L.length - ST.lim})</button></div>` : '') : '<div class="empty">ไม่มีรายการ</div>';
   $('#view').innerHTML = h;
   $$('[data-vo]').forEach(b => b.onclick = () => { ST.valOwn = b.dataset.vo; ST.lim = 60; viewVal(); });
+  bindSearch('vq', v => ST.valQ = v, viewVal);
   $$('[data-vf]').forEach(b => b.onclick = () => { ST.valF = ST.valF === b.dataset.vf ? '' : b.dataset.vf; ST.lim = 60; viewVal(); });
   const x = $('#vfX'); if (x) x.onclick = () => { ST.valF = ''; viewVal(); };
   $$('[data-open]').forEach(b => b.onclick = () => showAsset(b.dataset.open));
