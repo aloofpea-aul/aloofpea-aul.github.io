@@ -223,7 +223,7 @@ label.f input,label.f textarea,label.f select{width:100%;border:1px solid #cfc9d
 </div>
 <div class="dim" id="dim" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="docs.js?v=13"></script>
+<script src="docs.js?v=14"></script>
 <script>
 'use strict';
 const DONE = 11;   // ปิดชุดหลังครบ 10 ขั้นตามแบบฟอร์มจำหน่าย
@@ -986,8 +986,8 @@ h1{font-size:20pt;margin:0;text-align:center}table{border-collapse:collapse;widt
 .r{text-align:right}.c{text-align:center}.m{font-size:12pt}.ind{text-indent:2.5cm}.sg{margin-left:50%;text-align:center;margin-top:28pt}
 .hd{display:grid;grid-template-columns:auto 1fr;gap:0 10px}.hd b{font-weight:700}.ln{border-bottom:1px dotted #000}
 .sig{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:20px;text-align:center;margin-top:30pt;page-break-inside:avoid;font-size:15pt}
-.bar{position:fixed;top:8px;right:8px;font-family:sans-serif}.bar button{font:inherit;padding:6px 14px}@media print{.bar{display:none}}</style></head><body>
-<div class="bar"><button onclick="print()">พิมพ์</button></div>${body}</body></html>`);
+.bar{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;font:16px system-ui,sans-serif;z-index:9}.bar button{font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#6a1b74;color:#fff}.bar .bk{background:#eee;color:#222}body{padding-top:0}@media screen{body{padding-top:60px}}@media print{.bar{display:none}}</style></head><body>
+<div class="bar"><button class="bk" onclick="(function(){try{window.close()}catch(e){}setTimeout(function(){if(!window.closed){if(history.length>1)history.back();else location.href=BACK}},300)})()">‹ กลับ</button><button onclick="print()">พิมพ์</button></div><script>var BACK=${JSON.stringify(location.href.split('#')[0])};<\/script>${body}</body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 1200);
 }
