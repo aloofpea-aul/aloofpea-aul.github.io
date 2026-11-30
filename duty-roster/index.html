@@ -2773,7 +2773,7 @@ function shareReqLine(r){ if(!r) return; const t=reqShareText(r);
   try{ navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{}); }catch(e){}
   location.href='https://line.me/R/share?text='+encodeURIComponent(t); }
 function apprShareBar(r){ if(!r) return; document.querySelectorAll('.shrBar').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='shrBar';
-  d.innerHTML=`<div>✅ อนุมัติแล้ว — ${esc(String(r.text||'').slice(0,60))}</div><div class="row" style="gap:6px;margin-top:8px"><button class="btn" style="flex:1;background:#06C755;border-color:#06C755">💬 ส่งต่อทาง LINE</button><button class="btn ghost" style="flex:none;color:#fff;border-color:#fff8">ปิด</button></div>`;
+  d.innerHTML=`<div>✅ อนุมัติแล้ว — ${esc(String(r.text||'').slice(0,60))}</div><div class="row" style="gap:6px;margin-top:8px"><button class="btn" style="flex:1;background:#06C755;border-color:#06C755">💬 ส่งต่อทาง LINE</button><button class="btn ghost" style="flex:none;color:#fff;border-color:#fff8;background:transparent">ปิด</button></div>`;
   document.body.appendChild(d); const [a,b]=d.querySelectorAll('button'); a.onclick=()=>{ d.remove(); shareReqLine(r); }; b.onclick=()=>d.remove(); setTimeout(()=>d.remove(),60000); }
 async function decide(id,ok){
   const pin=$('pnPin').value; if(!pin){msg('pnMsg','ใส่ PIN ผู้อนุมัติก่อน','warn');return;}
