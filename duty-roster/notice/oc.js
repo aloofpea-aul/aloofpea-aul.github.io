@@ -10,7 +10,7 @@ function ocPlace(txt){ const I=ocIdx(), t=ocNormT(txt), moo=(String(txt).match(/
   if(!hit&&!moo) return null; const B=S.sld.byId||{}, ids=hit?hit.ids:[], tr=ids.filter(i=>(B[i]||[])[1]==='TRANSFORMER');
   return {name:hit?hit.name:'',ids:tr.length?tr:ids,moo}; }
 function ocInPlan(ids){ if(!ids||!ids.length) return null; const td=ntNow().slice(0,10);
-  for(const n of (S.nts||[])){ const s=ntState(n); if(!(s==='live'||s==='due'||(n.date===td&&s==='plan'))||!n.dev) continue; const g=ntGeo(n); if(g&&ids.some(i=>g.A[i])) return n; } return null; }
+  for(const n of (S.nts||[])){ const s=ntState(n); if(!(s==='live'||s==='due'||(n.date===td&&s==='plan'))||!(n.dev||n.cp)) continue; const g=ntGeo(n); if(g&&ids.some(i=>g.A[i])) return n; } return null; }
 const OC_TKT={home:'ไฟดับทั้งบ้าน',area:'ไฟดับทั้งซอย/หมู่บ้าน',low:'ไฟตก / กระพริบ',danger:'สายขาด / เสาล้ม / ไฟไหม้',other:'อื่น ๆ'};
 function ocTkTag(tk){ if(!tk) return ''; const m=/^A-/.test(tk)?['📋 เปิดเป็นงาน '+tk,'g']:/^merge:/.test(tk)?['🔗 รวมกับ '+tk.slice(6),'g']:/^ok/.test(tk)?['✔ รับทราบแล้ว ('+(tk.split('·')[1]||'')+')','b']:['✗ ไม่ใช่การแจ้ง ('+(tk.split('·')[1]||'')+')','x']; return `<span class="oc-tag ${m[1]}">${esc(m[0])}</span>`; }
 function ocGuessType(t){ return /สาย.*ขาด|เสา.*ล้ม|ไฟไหม้|ประกาย|ระเบิด/.test(t)?'danger':/ตก|กระพริบ|หรี่|ไม่เต็ม/.test(t)?'low':/ซอย|หมู่บ้าน|ทั้งหมู่|ทั้งตำบล|แถว/.test(t)?'area':'home'; }

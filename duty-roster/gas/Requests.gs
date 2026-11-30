@@ -1804,7 +1804,7 @@ function ntWho_(b) {
   const n = tkAuth_(b), nn = normN_(n), pr = readTable_(SH.PEOPLE).filter(function (p) { return normN_(p.full) === nn || normN_(p.short) === nn; })[0];
   return pr ? pr.short : n;
 }
-const NT_KEYS_ = ['type', 'date', 'start', 'end', 'estMin', 'reason', 'reasonKey', 'feeder', 'dev', 'stops', 'more', 'cust', 'area', 'sub', 'villages', 'speech', 'note', 'slogan'];
+const NT_KEYS_ = ['type', 'date', 'start', 'end', 'estMin', 'reason', 'reasonKey', 'feeder', 'dev', 'stops', 'more', 'cp', 'cust', 'area', 'sub', 'villages', 'speech', 'note', 'slogan'];
 function ntAt_(d, hm) { return d + 'T' + hm; }
 function saveNotice_(b) {
   const by = ntWho_(b), o = b.n || {};

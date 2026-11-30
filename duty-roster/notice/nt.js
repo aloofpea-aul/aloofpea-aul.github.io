@@ -102,6 +102,7 @@ function ntPlace(t){ t=String(t||'').replace(/\(นำเข้าจาก\s*GI
   const m=t.match(/^ใกล้\s*(.+)$/)||t.match(/ใกล้\s+(.+)$/); if(m&&t.replace(m[0],'').trim().length<3) t=m[1].trim();
   return /^[\s\-_.()]*$/.test(t)?'':t; }
 function ntGeo(n){
+  if(n&&n.cp&&n.cp.la) return ntGeoCp(n);
   const s=S.sld, id=n&&n.dev&&n.dev.id; if(!s||!s.dev||!s.dev.length||!id) return null;
   if(!s.kids){ s.kids={}; s.byId={}; s.dev.forEach(d=>{s.byId[d[0]]=d; if(d[7]) (s.kids[d[7]]=s.kids[d[7]]||[]).push(d[0]);}); }
   const me=s.byId[id]; if(!me) return null;
@@ -124,6 +125,109 @@ function ntGeo(n){
   const cx=aff.reduce((a,d)=>a+ +d[5],0)/aff.length, cy=aff.reduce((a,d)=>a+ +d[6],0)/aff.length;
   return {A, cuts, stopIds:Object.keys(stops), fd:me[4], id, bb:[la0,la1,lo0,lo1], segs, cut:ok(me)?[+me[5],+me[6],ntPlace(me[3])]:null, lab, tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]};
 }
+/* ---------- ✂️ ตัดไฟที่จุดใดก็ได้บนสาย (ไม่ต้องเป็นอุปกรณ์): ไล่แนวสาย mv-lines จากจุดตัดไปปลายสาย ---------- */
+const NT_G={}, ntEk=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+async function ntGraph(fd){ if(NT_G[fd]) return NT_G[fd]; const LN=await ntLines(); const ls=LN&&LN.lines&&LN.lines[fd]; if(!ls) throw new Error('ยังไม่มีแนวสาย '+fd+' ในข้อมูล SLD');
+  if(!S.sld||!S.sld.dev.length) await sldData(); ntBelow((S.sld.dev[0]||[])[0]);
+  const C=Math.cos(8.4*Math.PI/180), X=p=>p[1]*111.2*C, Y=p=>p[0]*111.2, V=[], adj=[], seg=[], EP=[];
+  ls.forEach(l=>{ const v=l.v||[]; if(v.length<2) return; const i0=V.length; v.forEach(p=>{ V.push(p); adj.push([]); }); for(let i=i0;i<V.length-1;i++){ adj[i].push(i+1); adj[i+1].push(i); seg.push([i,i+1]); } EP.push(i0,V.length-1); });
+  const sd=(p,a,b)=>{ const px=X(p),py=Y(p),ax=X(a),ay=Y(a),dx=X(b)-ax,dy=Y(b)-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L)):0; return [Math.hypot(px-ax-t*dx,py-ay-t*dy),t]; };
+  const T=.0003; EP.forEach(i=>{ const p=V[i]; for(const [a,b] of seg){ if(a===i||b===i) continue; const A=V[a],B=V[b];
+    if(Math.min(A[0],B[0])>p[0]+T||Math.max(A[0],B[0])<p[0]-T||Math.min(A[1],B[1])>p[1]+T||Math.max(A[1],B[1])<p[1]-T) continue;
+    const [d,t]=sd(p,A,B); if(d<.015){ const j=t<.5?a:b; if(adj[i].indexOf(j)<0){ adj[i].push(j); adj[j].push(i); } } } });   // ปลายสายที่มาต่อกลางสายอื่น
+  const s=S.sld, sub=s.dev.find(d=>d[4]===fd&&/^สถานีไฟฟ้า/.test(d[3]||'')&&+d[5])||s.dev.find(d=>d[4]===fd&&+d[5]&&!(s.byId[d[7]]&&s.byId[d[7]][4]===fd));
+  let src=0, e=1e9; if(sub) V.forEach((p,i)=>{ const x=ntKm(p[0],p[1],+sub[5],+sub[6]); if(x<e){ e=x; src=i; } });
+  return NT_G[fd]={fd,V,adj,seg,src,sd}; }
+/* หม้อแปลงจาก GIS (ครบกว่า SLD) + มิเตอร์แรงต่ำ → นับผู้ใช้ไฟในช่วงที่ตัดเอง */
+let NT_GT=null; async function ntGisTr(){ if(NT_GT) return NT_GT; const t=await fetch(NT_SLDB+'gis_transformers.csv').then(r=>{ if(!r.ok) throw 0; return r.text(); });
+  const L=t.replace(/^\uFEFF/,'').split(/\r?\n/).slice(1).filter(Boolean).map(l=>{ const c=l.split(','); return {id:c[1],fd:c[0],loc:c.slice(4,c.length-3).join(',').replace(/^"|"$/g,''),la:+c[c.length-2],lo:+c[c.length-1]}; }).filter(x=>x.la&&x.lo);
+  return NT_GT=L; }
+async function ntCpCount(fd,inDead){ const T=(await ntGisTr()).filter(x=>x.fd===fd), J=await ntLv(), fi=J.feeder.indexOf(fd);
+  const dt=T.filter(x=>inDead(x.la,x.lo)), set=new Set(dt.map(x=>x.id)), cell=.005, grid={};
+  T.forEach(x=>{ const k=Math.floor(x.la/cell)+','+Math.floor(x.lo/cell); (grid[k]=grid[k]||[]).push(x); });
+  let cust=0; if(fi>=0&&set.size) J.meters.forEach(m=>{ if(m[2]!==fi) return; const gx=Math.floor(m[0]/cell), gy=Math.floor(m[1]/cell); let b=null,e=1e9;
+    for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) (grid[(gx+dx)+','+(gy+dy)]||[]).forEach(x=>{ const d=ntKm(m[0],m[1],x.la,x.lo); if(d<e){ e=d; b=x; } });
+    if(b&&e<=.6&&set.has(b.id)) cust++; });
+  return {trn:dt.length, cust, places:dt.map(x=>ntPlace(x.loc)).filter(p=>p&&!/^\d+$/.test(p))}; }
+function ntBfs(G,s0,ban){ const seen=new Uint8Array(G.V.length), st=[s0]; seen[s0]=1; while(st.length){ const x=st.pop(); for(const y of G.adj[x]){ if(seen[y]||ban.has(ntEk(x,y))) continue; seen[y]=1; st.push(y); } } return seen; }
+function ntNearSeg(G,p){ let b=null; for(const [a,c] of G.seg){ const [d,t]=G.sd(p,G.V[a],G.V[c]); if(!b||d<b.d) b={a,b:c,d,t}; } return b; }
+async function ntCpCalc(fd,pt,bPts){ const G=await ntGraph(fd), s=S.sld, c=ntNearSeg(G,pt);
+  if(!c||c.d>.06) throw new Error('แตะให้ใกล้แนวสาย '+fd+' มากกว่านี้'+(c?' (ห่าง ~'+Math.round(c.d*1000)+' ม.)':''));
+  const ban=new Set([ntEk(c.a,c.b)]), live=ntBfs(G,G.src,ban);
+  if(live[c.a]&&live[c.b]) return {loop:1};                              // ยังมีไฟอีกทาง (สายวงรอบ)
+  if(!live[c.a]&&!live[c.b]) throw new Error('แนวสายช่วงนี้ในข้อมูลยังไม่ต่อถึงสถานี — ลองแตะจุดอื่น หรือเลือกอุปกรณ์แทน');
+  const down=live[c.a]?c.b:c.a, up=down===c.a?c.b:c.a, A=G.V[c.a], B=G.V[c.b], P=[+(A[0]+(B[0]-A[0])*c.t).toFixed(6),+(A[1]+(B[1]-A[1])*c.t).toFixed(6)];
+  const bs=[]; (bPts||[]).forEach(q=>{ const n=ntNearSeg(G,q); if(n&&n.d<.06){ ban.add(ntEk(n.a,n.b)); bs.push(q); } });
+  const dead=ntBfs(G,down,ban); if(dead[G.src]) return {loop:1};
+  // อุปกรณ์ SLD ในช่วงที่ดับ = อุปกรณ์ของสายนี้ที่จุดบนสายที่ใกล้ที่สุด (≤150 ม.) อยู่ในช่วงดับ
+  const cell=.002, grid={}; G.V.forEach((p,i)=>{ const k=Math.floor(p[0]/cell)+','+Math.floor(p[1]/cell); (grid[k]=grid[k]||[]).push(i); });
+  const nv=(la,lo)=>{ const gx=Math.floor(la/cell), gy=Math.floor(lo/cell); let b=-1,e=1e9; for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) (grid[(gx+dx)+','+(gy+dy)]||[]).forEach(i=>{ const x=ntKm(la,lo,G.V[i][0],G.V[i][1]); if(x<e){ e=x; b=i; } }); return e<=.15?b:-1; };
+  const ids=s.dev.filter(d=>d[4]===fd&&+d[5]&&+d[6]).filter(d=>{ const i=nv(+d[5],+d[6]); return i>=0&&dead[i]; }).map(d=>d[0]);
+  const nt=ntNearTr(fd,P[0],P[1]), lab=nt&&nt[1]<400?ntPlace(nt[0][3]):'';
+  let cnt=null; try{ cnt=await ntCpCount(fd,(la,lo)=>{ const i=nv(la,lo); return i>=0&&!!dead[i]; }); }catch(e){}
+  return {G,dead,up,down,P,ids,bs,lab,cnt}; }
+function ntGeoCp(n){ const s=S.sld; if(!s||!s.dev||!s.dev.length) return null; if(!s.kids) ntBelow(s.dev[0][0]);
+  const cp=n.cp, ok=d=>d&&+d[5]&&+d[6], A={}, aff=(cp.ids||[]).map(x=>s.byId[x]).filter(ok); aff.forEach(d=>A[d[0]]=1);
+  let la0=cp.la,la1=cp.la,lo0=cp.lo,lo1=cp.lo; aff.forEach(d=>{la0=Math.min(la0,+d[5]);la1=Math.max(la1,+d[5]);lo0=Math.min(lo0,+d[6]);lo1=Math.max(lo1,+d[6]);});
+  const pa=Math.max(.004,(la1-la0)*.18), po=Math.max(.004,(lo1-lo0)*.18); la0-=pa;la1+=pa;lo0-=po;lo1+=po;
+  const tr=aff.filter(d=>d[1]==='TRANSFORMER'||d[1]==='MVMETER'), lab=[], seen={}; if(cp.lab) seen[cp.lab]=1;
+  const far=d=>lab.reduce((m,l)=>Math.min(m,Math.hypot(l[0]-d[5],l[1]-d[6])),Math.hypot(cp.la-d[5],cp.lo-d[6]));
+  for(let k=0;k<3&&tr.length;k++){ let best=null,bd=-1; tr.forEach(d=>{ const t=ntPlace(d[3]); if(!t||seen[t]) return; const f=far(d); if(f>bd){bd=f;best=d;} }); if(!best||bd<(la1-la0)*.12) break; const bt=ntPlace(best[3]); seen[bt]=1; lab.push([+best[5],+best[6],bt]); }
+  const all=aff.concat([[0,0,0,0,0,cp.la,cp.lo]]), cx=all.reduce((a,d)=>a+ +d[5],0)/all.length, cy=all.reduce((a,d)=>a+ +d[6],0)/all.length;
+  return {cp:1, A, cuts:[], stopIds:[], stopPts:cp.b||[], fd:cp.fd, id:null, bb:[la0,la1,lo0,lo1], segs:[], cut:[cp.la,cp.lo,cp.lab?'ตัดไฟใกล้ '+cp.lab:'จุดตัดไฟ'], lab,
+    tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]}; }
+async function ntCpPolys(n,g){ const r=await ntCpCalc(n.cp.fd,[n.cp.la,n.cp.lo],n.cp.b); if(!r||r.loop) return null; const {G,dead,up,down,P}=r, [la0,la1,lo0,lo1]=g.bb, pa=(la1-la0)*.3, po=(lo1-lo0)*.3;
+  const inB=x=>x[0]>=la0-pa&&x[0]<=la1+pa&&x[1]>=lo0-po&&x[1]<=lo1+po, out=[], LN=await ntLines();
+  Object.keys(LN.lines).forEach(f=>{ if(f===n.cp.fd) return; LN.lines[f].forEach(l=>{ const v=l.v||[]; if(v.some(inB)) out.push({a:0,v}); }); });
+  const cutK=ntEk(up,down); G.seg.forEach(([a,b])=>{ const A=G.V[a],B=G.V[b]; if(!inB(A)&&!inB(B)) return; if(ntEk(a,b)===cutK) return; out.push({a:dead[a]&&dead[b]?1:0,v:[A,B]}); });
+  out.push({a:0,v:[G.V[up],P]},{a:1,v:[P,G.V[down]]}); return out; }
+function ntSumCp(F){ const s=S.sld; if(!F.cp||!s||!s.dev.length) return null; if(!s.kids) ntBelow(s.dev[0][0]);
+  const tr=(F.cp.ids||[]).map(x=>s.byId[x]).filter(d=>d&&/^(TRANSFORMER|MVMETER|MR)$/.test(d[1])).sort((a,b)=>ntKm(F.cp.la,F.cp.lo,+a[5],+a[6])-ntKm(F.cp.la,F.cp.lo,+b[5],+b[6]));
+  const places=[]; tr.forEach(d=>{ const p=ntPlace(d[3]); if(p&&places.indexOf(p)<0) places.push(p); });
+  const c=F.cp.cnt, mvN=tr.filter(d=>d[1]!=='TRANSFORMER').length, t=c?c.trn:tr.length-mvN;
+  const cust=c?c.cust+tr.filter(d=>d[1]!=='TRANSFORMER').reduce((a,d)=>a+(+d[8]||1),0):tr.reduce((a,d)=>a+(+d[8]||0),0);
+  if(c) (c.places||[]).forEach(p=>{ if(places.indexOf(p)<0) places.push(p); });
+  return {cp:1, per:[{tr:t,cust}], tr:t, mv:mvN, cust:cust||null, places, noname:tr.filter(d=>d[1]==='TRANSFORMER'&&!ntPlace(d[3])).map(d=>d[0])}; }
+/* หน้าต่างแผนที่: แตะจุดตัด (A) + จุดที่ยังมีไฟ (B) บนแนวสาย */
+async function ntCpPicker(F,done){
+  const css='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; if(!document.querySelector('link[href="'+css+'"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=css; document.head.appendChild(l); }
+  const ov=document.createElement('div'); ov.className='nt-cpov'; ov.innerHTML=`<div class="nt-cph"><b>✂️ แตะจุดตัดไฟบนแนวสาย</b><button type="button" class="btn ghost" id="cpX">ยกเลิก</button></div>
+    <div class="nt-cpm ofm"><div class="chips" id="cpMode"><button type="button" class="ch on" data-m="a">✂️ จุดตัดไฟ (A)</button><button type="button" class="ch" data-m="b">■ จุดที่ยังมีไฟ (B)</button><button type="button" class="ch" id="cpBc">ล้างจุด B</button></div>
+    <div class="chips" id="cpFd" style="margin-top:4px"></div></div><div id="cpMap" class="nt-cpmap"></div>
+    <div class="nt-cpf"><div id="cpInfo" class="muted">กำลังโหลดแผนที่และแนวสาย…</div><button type="button" class="btn" id="cpOk" disabled style="width:100%;margin-top:8px">✓ ใช้จุดนี้</button></div>`;
+  document.body.appendChild(ov); const close=()=>ov.remove(); $('cpX').onclick=close;
+  try{ await ntLoad('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); if(!S.sld||!S.sld.dev.length) await sldData(); }catch(e){ $('cpInfo').textContent=e.message; return; }
+  const LN=await ntLines(); if(!LN||!LN.lines){ $('cpInfo').textContent='โหลดแนวสายไม่สำเร็จ'; return; }
+  const cp0=F.cp||null; let fd=(cp0&&cp0.fd)||F.feeder||'', A=cp0?[cp0.la,cp0.lo]:null, Bs=cp0&&cp0.b?cp0.b.slice():[], mode='a', res=null, seq=0;
+  const map=L.map('cpMap',{zoomControl:true}); ov._map=map; L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  const col=LN.colors||{}, base=L.layerGroup().addTo(map), hl=L.layerGroup().addTo(map), mk=L.layerGroup().addTo(map);
+  Object.keys(LN.lines).forEach(f=>LN.lines[f].forEach(l=>{ if((l.v||[]).length>1) L.polyline(l.v,{color:col[f]||'#666',weight:f===fd?3:2,opacity:f===fd?.85:.45}).addTo(base); }));
+  const all=[].concat(...Object.values(LN.lines).map(a=>a.flatMap(l=>l.v||[]))); map.fitBounds(A?L.latLngBounds([A]).pad(.02):L.latLngBounds(all)); if(A) map.setZoom(15);
+  $('cpFd').innerHTML=Object.keys(LN.lines).map(f=>`<button type="button" class="ch ${f===fd?'on':''}" data-f="${f}"><span class="dot" style="background:${col[f]||'#666'}"></span>${f}</button>`).join('');
+  const nearFd=p=>{ let b=null,e=1e9; Object.keys(LN.lines).forEach(f=>LN.lines[f].forEach(l=>(l.v||[]).forEach(x=>{ const d=ntKm(p[0],p[1],x[0],x[1]); if(d<e){ e=d; b=f; } }))); return e<.12?b:null; };
+  const paint=async()=>{ const my=++seq; hl.clearLayers(); mk.clearLayers(); res=null; $('cpOk').disabled=true;
+    ov.querySelectorAll('#cpFd [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===fd));
+    Bs.forEach(b=>L.marker(b,{icon:L.divIcon({className:'nt-cpb',html:'■',iconSize:[18,18]})}).addTo(mk));
+    if(!A||!fd){ $('cpInfo').innerHTML='แตะบนแนวสายตรงจุดที่จะตัดไฟ (เช่น ปลดจั๊มเปอร์/ตัดเบรคที่เสา) · ซูมเข้าใกล้ ๆ จะแตะได้แม่นขึ้น'; return; }
+    $('cpInfo').innerHTML='<span class="spin"></span>กำลังไล่แนวสาย…';
+    try{ const r=await ntCpCalc(fd,A,Bs); if(my!==seq) return;
+      if(r.loop){ $('cpInfo').innerHTML='⚠️ จุดนี้ยังมีไฟจ่ายมาอีกทาง (สายวงรอบ) — แตะจุด B ปิดอีกฝั่ง หรือเลือกจุดอื่น'; L.marker(A,{icon:L.divIcon({className:'nt-cpa',html:'✂️',iconSize:[26,26]})}).addTo(mk); return; }
+      res=r; const {G,dead,up,down,P}=r; G.seg.forEach(([a,b])=>{ if(dead[a]&&dead[b]) L.polyline([G.V[a],G.V[b]],{color:'#E03131',weight:6,opacity:.9}).addTo(hl); });
+      L.polyline([P,G.V[down]],{color:'#E03131',weight:6,opacity:.9}).addTo(hl);
+      L.marker(P,{icon:L.divIcon({className:'nt-cpa',html:'✂️',iconSize:[26,26]})}).addTo(mk);
+      const B=ntSumCp({cp:{la:P[0],lo:P[1],ids:r.ids,cnt:r.cnt}});
+      $('cpInfo').innerHTML=`✂️ ตัดที่ ${esc(fd)}${r.lab?' ใกล้ '+esc(r.lab):''}${Bs.length?' · จุด B '+Bs.length+' จุด':''}<br><b>หม้อแปลง ${B?B.tr:0} ลูก${B&&B.mv?' · มิเตอร์แรงสูง '+B.mv:''} · ผู้ใช้ไฟ ~${B&&B.cust||0} ราย</b>${B&&B.places.length?'<br><small>'+esc(B.places.slice(0,5).join(', '))+(B.places.length>5?' …':'')+'</small>':''}`;
+      $('cpOk').disabled=false; }
+    catch(e){ if(my===seq) $('cpInfo').textContent=e.message; } };
+  map.on('click',e=>{ const p=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];
+    if(mode==='a'){ const f=nearFd(p); if(!f){ toast('แตะให้ใกล้แนวสายกว่านี้'); return; } if(f!==fd){ fd=f; Bs=[]; } A=p; }
+    else { if(!A){ toast('แตะจุดตัดไฟ (A) ก่อน'); return; } Bs.push(p); }
+    paint(); });
+  ov.querySelectorAll('#cpMode [data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; ov.querySelectorAll('#cpMode [data-m]').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('cpBc').onclick=()=>{ Bs=[]; paint(); };
+  ov.querySelectorAll('#cpFd [data-f]').forEach(b=>b.onclick=()=>{ fd=b.dataset.f; A=null; Bs=[]; const ln=LN.lines[fd].flatMap(l=>l.v||[]); if(ln.length) map.fitBounds(L.latLngBounds(ln)); paint(); });
+  $('cpOk').onclick=()=>{ if(!res) return; done({la:res.P[0],lo:res.P[1],fd,ids:res.ids,b:Bs.slice(),lab:res.lab||'',cnt:res.cnt?{trn:res.cnt.trn,cust:res.cnt.cust,places:res.cnt.places.slice(0,12)}:null}); close(); };
+  setTimeout(()=>map.invalidateSize(),100); paint(); }
 const ntMx=(lo,z)=>(lo+180)/360*256*Math.pow(2,z), ntMy=(la,z)=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); };
 async function ntLvPts(g){
   const trs=Object.keys(g.A).map(k=>S.sld.byId[k]).filter(d=>d&&d[1]==='TRANSFORMER'&&+d[5]); if(!trs.length||trs.length>6) return null;
@@ -134,7 +238,7 @@ async function ntLvPts(g){
   // เก็บเฉพาะมิเตอร์ที่ใกล้สุดไม่เกินจำนวนมิเตอร์ของหม้อแปลงนั้นใน SLD
   return trs.flatMap(d=>(out[d[0]]||[]).sort((a,b)=>a[2]-b[2]).slice(0,+d[8]>0?+d[8]:undefined)); }
 async function ntMapData(n){
-  if(!n||!n.dev||!n.dev.id) return null; if(!S.sld||!S.sld.dev.length) await sldData();
+  if(!n||!((n.dev&&n.dev.id)||(n.cp&&n.cp.la))) return null; if(!S.sld||!S.sld.dev.length) await sldData();
   const g=ntGeo(n); if(!g) return null;
   // บ้านที่ไฟดับ: มิเตอร์แรงต่ำของหม้อแปลงที่ดับ (ประมาณจากหม้อแปลงที่ใกล้สุด) — เฉพาะจุดเล็ก ≤ 6 หม้อแปลง
   g.lv=await ntLvPts(g).catch(()=>null);
@@ -148,7 +252,7 @@ async function ntMapData(n){
   const P=(la,lo)=>[+((ntMx(lo,z)-ox)*k).toFixed(1),+((ntMy(la,z)-oy)*k).toFixed(1)];
   const tiles=[]; for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+NT_MW/k)/256);tx++) for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+NT_MH/k)/256);ty++) tiles.push({x:(tx*256-ox)*k,y:(ty*256-oy)*k,s:256*k,u:`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`});
   const toData=u=>fetch(u,{mode:'cors'}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b);}));
-  g.poly=await ntPolys(g).catch(()=>null);
+  g.poly=await (g.cp?ntCpPolys(n,g):ntPolys(g)).catch(()=>null);
   const got=await Promise.all(tiles.map(t=>Promise.race([toData(t.u),new Promise((_,j)=>setTimeout(j,6000))]).then(d=>(t.d=d,1)).catch(()=>0)));
   return {g,P,z,tiles:got.every(Boolean)?tiles:[],all:tiles};
 }
@@ -156,7 +260,7 @@ let NT_CX=null; function ntTW(t,px){ try{ NT_CX=NT_CX||document.createElement('c
 function ntMapHtml(m,emg){
   if(!m) return ''; const {g,P,tiles}=m, red=emg?'#E8590C':'#E03131';
   const L=(f)=>g.poly?g.poly.filter(q=>q.a===f).map(q=>q.v.map((x,i)=>{ const a=P(x[0],x[1]); return (i?'L':'M')+a[0]+' '+a[1]; }).join('')).join(''):g.segs.filter(s=>s[4]===f).map(s=>{ const a=P(s[0],s[1]), b=P(s[2],s[3]); return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }).join('');
-  const cut=g.cut&&P(g.cut[0],g.cut[1]), okd=d=>d&&+d[5]&&+d[6], xc=(g.cuts||[]).slice(1).map(x=>S.sld.byId[x]).filter(okd), sp=(g.stopIds||[]).map(x=>S.sld.byId[x]).filter(okd);
+  const cut=g.cut&&P(g.cut[0],g.cut[1]), okd=d=>d&&+d[5]&&+d[6], xc=(g.cuts||[]).slice(1).map(x=>S.sld.byId[x]).filter(okd), sp=(g.stopIds||[]).map(x=>S.sld.byId[x]).filter(okd).concat((g.stopPts||[]).map(p=>['จุด B','','','',g.fd,p[0],p[1]]));
   const R=[]; const pin=(xy,t,cls)=>{ t=String(t); const tw=Math.ceil(ntTW(t,cls?8.5:8))+12, w=Math.min(124,tw), hgt=Math.ceil(tw/124)*10.5+4, l=xy[0]+7+w>NT_MW-4;
     let x=l?xy[0]-7-w:xy[0]+7, y=Math.max(2,Math.min(NT_MH-22-hgt,xy[1]-hgt/2));
     for(let i=0;i<10&&R.some(r=>x<r[0]+r[2]&&r[0]<x+w&&y<r[1]+r[3]&&r[1]<y+hgt);i++) y=Math.max(2,Math.min(NT_MH-22-hgt,y+(i%2?-1:1)*(i+1)*9));
@@ -448,7 +552,7 @@ function ntBelow(id){
   const noname=tr.filter(d=>d[1]==='TRANSFORMER'&&!ntPlace(d[3])).map(d=>d[0]);
   return {noname, dev:me, tr:tr.filter(d=>d[1]==='TRANSFORMER').length, mv:tr.filter(d=>d[1]!=='TRANSFORMER').length, cust:Number(me[9])||sum||null, places};
 }
-function ntPickDev(F,d){ const B=ntBelow(d[0])||{places:[],cust:+d[8]||null,tr:0,mv:0};
+function ntPickDev(F,d){ F.cp=null; const B=ntBelow(d[0])||{places:[],cust:+d[8]||null,tr:0,mv:0};
   F.dev={id:d[0],type:d[1],desc:d[3],feeder:d[4],rating:d[2]}; F.feeder=d[4]; F._sld=B;
   if(B.cust) F.cust=B.cust;
   const nm=ntPlace(d[3]), pl=B.places.length?B.places:(nm?[nm]:[]);
@@ -459,7 +563,7 @@ const NT_AB=true;
 function ntIsUnder(x,a){ const s=S.sld; let d=s.byId[x], g=0; while(d&&g++<200){ if(d[0]===a) return true; d=s.byId[d[7]]; } return false; }
 function ntSecs(F){ const A=[F.dev].concat(F.more||[]).filter(Boolean), st=F.stops||[];
   return A.map(a=>({a, b:st.filter(b=>ntIsUnder(b.id,a.id)&&b.id!==a.id)})); }
-function ntSum(F){ const s=S.sld; if(!F.dev||!s||!s.dev.length) return null; ntBelow(F.dev.id);
+function ntSum(F){ if(F.cp) return ntSumCp(F); const s=S.sld; if(!F.dev||!s||!s.dev.length) return null; ntBelow(F.dev.id);
   const g=ntGeo({dev:F.dev,more:F.more,stops:F.stops}); if(!g) return ntBelow(F.dev.id);
   const tr=[], places=[]; Object.keys(g.A).forEach(k=>{ const d=s.byId[k]; if(d&&/^(TRANSFORMER|MVMETER|MR)$/.test(d[1])){ tr.push(d); } });
   // ชื่อพื้นที่เรียงตามลำดับจากจุดเริ่ม (ใช้ลำดับแบบเดียวกับ ntBelow)
@@ -469,6 +573,7 @@ function ntSum(F){ const s=S.sld; if(!F.dev||!s||!s.dev.length) return null; ntB
   return {per, dev:s.byId[F.dev.id], tr:tr.filter(d=>d[1]==='TRANSFORMER').length, mv:tr.filter(d=>d[1]!=='TRANSFORMER').length, cust:cust||null, places,
     noname:tr.filter(d=>d[1]==='TRANSFORMER'&&!ntPlace(d[3])).map(d=>d[0])}; }
 function ntApplySum(F){ const B=ntSum(F); if(!B) return; F._sld=B; if(B.cust) F.cust=B.cust;
+  if(F.cp){ const a=F.cp.lab||B.places[0]||'', z=B.places[B.places.length-1]||''; if(!F.area||F._autoArea){ F.area=a&&z&&z!==a?a+' → '+z:(a||z); F._autoArea=1; } if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.slice(0,6); F._autoV=1; } return; }
   const secs=ntSecs(F), nm=x=>ntPlace(x.desc)||x.id;
   if(!F.area||F._autoArea){ F.area=secs.map(x=>{ const a=nm(x.a); if(x.b.length) return a+' → ก่อนถึง '+x.b.map(nm).join(', '); const B=ntBelow(x.a.id), pl=B?B.places:[]; return pl.length&&pl[pl.length-1]!==a?a+' → '+pl[pl.length-1]:a; }).join(' · '); F._autoArea=1; }
   if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.slice(0,6); F._autoV=1; } }
@@ -507,7 +612,9 @@ async function ntForm(n0){
      <input type="text" id="ntR" value="${esc(F.reason||'')}" placeholder="รายละเอียดสาเหตุ (แสดงบนโปสเตอร์)" style="margin-top:6px">
      <div class="lb" style="align-items:center"><span>ช่วงที่ดับ: จุดเริ่ม A → จุด B (SLD) <i>ไม่บังคับ</i></span><button type="button" class="nt-rl" id="ntSldR">↻ โหลด SLD ใหม่</button></div>
      <div class="chips">${fd.map(([id,col])=>`<button type="button" class="ch ${F.feeder===id?'on':''}" data-fd="${id}"><span class="dot" style="background:${col}"></span>${id}</button>`).join('')}</div>
-     ${F.dev?(()=>{ const B=F._sld||ntSum(F), secs=ntSecs(F), dv=x=>`<b>${esc(x.id)}</b> ${esc(DEV_TH[x.type]||x.type||'')} · ${esc(ntPlace(x.desc)||x.desc||'')}`;
+     ${F.cp?(()=>{ const B=F._sld||ntSum(F)||{}; return `<div class="nt-sec"><div class="nt-pt"><span class="nt-ic a">✂️</span><div>ตัดไฟที่จุดบนสาย <b>${esc(F.cp.fd)}</b>${F.cp.lab?' ใกล้ '+esc(F.cp.lab):''}<small>${(F.cp.b||[]).length?'จุดที่ยังมีไฟ (B) '+F.cp.b.length+' จุด · ':''}ไล่แนวสายจากจุดตัดไปปลายสาย</small></div><button type="button" class="lnk" id="ntCpE">แก้จุด</button><button type="button" class="lnk" id="ntCpX">✕</button></div>
+         <div class="nt-sld">📊 ${B.tr?'หม้อแปลง '+B.tr+' ลูก · ':''}${B.mv?'มิเตอร์แรงสูง '+B.mv+' ราย · ':''}<b>ผู้ใช้ไฟ ~${B.cust||0} ราย</b>${(B.places||[]).length?`<div class="muted" style="font-size:12px">${esc(B.places.slice(0,6).join(', '))}${B.places.length>6?' …':''}</div>`:''}</div></div>`; })()
+     :F.dev?(()=>{ const B=F._sld||ntSum(F), secs=ntSecs(F), dv=x=>`<b>${esc(x.id)}</b> ${esc(DEV_TH[x.type]||x.type||'')} · ${esc(ntPlace(x.desc)||x.desc||'')}`;
         return secs.map((x,i)=>`<div class="nt-sec"><div class="nt-sech"><span>ช่วงที่ ${i+1}</span>${i?`<button type="button" class="lnk" data-delsec="${i}">✕ ลบช่วง</button>`:''}</div>
           <div class="nt-pt"><span class="nt-ic a">A</span><div>⚡ เริ่มดับที่ ${dv(x.a)}<small>${esc(x.a.feeder||'')}</small></div>${i?'':'<button type="button" class="lnk" id="ntDevX">เปลี่ยน</button>'}</div>
           ${x.b.map(b=>`<div class="nt-pt"><span class="nt-ic b">B</span><div>■ ไฟถึงแค่ ${dv(b)}<small>หลังจุดนี้ยังมีไฟ</small></div><button type="button" class="lnk" data-delb="${esc(b.id)}">✕</button></div>`).join('')}
@@ -517,6 +624,7 @@ async function ntForm(n0){
          +(F._pick==='more'?`<div class="nt-pk">ค้นจุดเริ่มดับของช่วงใหม่ <button type="button" class="lnk" data-pkx="1">ยกเลิก</button></div><input type="search" id="ntQ" placeholder="ค้นอุปกรณ์ทุกชนิด: รหัส / หม้อแปลง / มิเตอร์ / ชื่อสถานที่" autocomplete="off"><div id="ntHits"></div>`:NT_AB?`<button type="button" class="nt-addsec" id="ntAddSec">＋ เพิ่มช่วง / จุดตัดไฟ</button>`:'')
          +(B?`<div class="nt-sld">📊 ${secs.length>1?'รวม '+secs.length+' ช่วง · ':''}${B.tr?'หม้อแปลง '+B.tr+' ลูก · ':''}${B.mv?'มิเตอร์แรงสูง '+B.mv+' ราย · ':''}<b>ผู้ใช้ไฟ ~${B.cust||0} ราย</b>${(B.noname||[]).length?`<div class="nt-warn">⚠️ หม้อแปลง ${B.noname.length} ลูกยังไม่มีชื่อใน SLD (มีแต่ DCC_) — ใส่ชื่อสถานที่ใน SLD ก่อน แล้วกด ↻ โหลด SLD ใหม่<br><small>${esc(B.noname.slice(0,12).join(', '))}${B.noname.length>12?' …':''}</small></div>`:''}${B.places.length?'<br>พื้นที่: '+esc(B.places.slice(0,8).join(', '))+(B.places.length>8?' และอีก '+(B.places.length-8)+' จุด':''):''}</div>`:''); })()
       :`<div class="nt-pt" style="margin-top:6px"><span class="nt-ic a">A</span><div>ค้นจุดเริ่มดับ (A) ก่อน<small>เลือกแล้วจะใส่จุดที่ยังมีไฟ (B) และเพิ่มช่วงอื่นได้</small></div></div><input type="search" id="ntQ" placeholder="ค้นอุปกรณ์ทุกชนิด: รหัส / หม้อแปลง / มิเตอร์ / ชื่อสถานที่" style="margin-top:6px" autocomplete="off"><div id="ntHits"></div>`}
+     ${F.cp?'':`<button type="button" class="nt-addsec" id="ntCpGo" style="margin-top:6px">✂️ ${F.dev?'เปลี่ยนเป็น ':'หรือ '}แตะจุดตัดไฟบนแผนที่ <small style="font-weight:400">(ตัดเบรค/ปลดจั๊มเปอร์ที่เสา ไม่ต้องเป็นอุปกรณ์)</small></button>`}
      <div class="lb">พื้นที่ไฟดับ <i>ชื่อที่ชาวบ้านรู้จัก · ใช้ → แบ่ง จาก/ถึง</i></div>
      <input type="text" id="ntA" value="${esc(F.area||'')}" placeholder="เช่น สามแยก ศพด.แหลมสัก → หัวแหลม">
      <div class="grid2" style="margin-top:6px"><input type="text" id="ntSub" value="${esc(F.sub||'')}" placeholder="ต./อ./จ."><input type="text" id="ntV" value="${esc((F.villages||[]).join(', '))}" placeholder="หมู่บ้าน/จุดสังเกต (คั่นด้วย ,)"></div>
@@ -542,8 +650,11 @@ async function ntForm(n0){
       st.addEventListener('change',()=>{ const h=hmNorm(st.value); if(h){ F.stHm=h; F.startIn=null; } keep(); draw(); }); }
     document.querySelectorAll('#ntF [data-es]').forEach(b=>b.onclick=()=>{ keep(); F.estMin=+b.dataset.es; draw(); });
     document.querySelectorAll('#ntF [data-rk]').forEach(b=>b.onclick=()=>{ keep(); const r=NT_RS[F.type].find(x=>x[0]===b.dataset.rk); F.reasonKey=r[0]; F.reason=r[0]==='other'?'':r[1]; draw(); });
-    document.querySelectorAll('#ntF [data-fd]').forEach(b=>b.onclick=()=>{ keep(); F.feeder=F.feeder===b.dataset.fd?'':b.dataset.fd; if(F.dev&&F.dev.feeder!==F.feeder) F.dev=null; draw(); });
+    document.querySelectorAll('#ntF [data-fd]').forEach(b=>b.onclick=()=>{ keep(); F.feeder=F.feeder===b.dataset.fd?'':b.dataset.fd; if(F.dev&&F.dev.feeder!==F.feeder) F.dev=null; if(F.cp&&F.cp.fd!==F.feeder) F.cp=null; draw(); });
     document.querySelectorAll('#ntF input.hm').forEach(x=>x.oninput=hmTyping);
+    const cpGo=()=>{ keep(); ntCpPicker(F,cp=>{ F.cp=cp; F.dev=null; F.more=[]; F.stops=[]; F._pick=''; F.feeder=cp.fd; F._sld=null; ntApplySum(F); draw(); }); };
+    if($('ntCpGo')) $('ntCpGo').onclick=cpGo; if($('ntCpE')) $('ntCpE').onclick=cpGo;
+    if($('ntCpX')) $('ntCpX').onclick=()=>{ keep(); F.cp=null; F._sld=null; draw(); };
     if($('ntDevX')) $('ntDevX').onclick=()=>{ keep(); F.dev=null; F.stops=[]; F.more=[]; F._pick=''; draw(); };
     document.querySelectorAll('#ntF [data-addb]').forEach(b=>b.onclick=()=>{ keep(); F._pick='b'+b.dataset.addb; draw(); setTimeout(()=>$('ntQ')&&$('ntQ').focus(),50); });
     document.querySelectorAll('#ntF [data-pkx]').forEach(b=>b.onclick=()=>{ keep(); F._pick=''; draw(); });
@@ -589,7 +700,7 @@ async function ntForm(n0){
     $('ntSave').onclick=async()=>{ keep(); const a=ntAuth(); if(!a){ msg('ntFMsg','ล็อกอินศูนย์รวมงาน หรือใส่ PIN ผู้อนุมัติก่อน','err'); return; }
       if(!String(F.area||'').trim()){ msg('ntFMsg','ใส่พื้นที่ไฟดับ','err'); return; }
       if(REV){ F.why=($('ntWhy')||{}).value||''; if(!F.why.trim()){ msg('ntFMsg','ใส่เหตุผลที่แก้ไข','err'); return; } }
-      const o={type:F.type,slogan:F.slogan||'',reason:F.reason,reasonKey:F.reasonKey,feeder:F.feeder,dev:F.dev,stops:F.dev?(F.stops||[]):[],more:F.dev?(F.more||[]):[],cust:F.cust,area:F.area.trim(),sub:F.sub,villages:F.villages,speech:F.speech};
+      const o={type:F.type,slogan:F.slogan||'',reason:F.reason,reasonKey:F.reasonKey,feeder:F.feeder,dev:F.cp?null:F.dev,stops:F.dev&&!F.cp?(F.stops||[]):[],more:F.dev&&!F.cp?(F.more||[]):[],cp:F.cp||null,cust:F.cust,area:F.area.trim(),sub:F.sub,villages:F.villages,speech:F.speech};
       if(n0&&!n0._copy) Object.assign(o,{id:n0.id,date:F.date,start:F.start,end:F.end,estMin:F.estMin},REV?{why:F.why.trim()}:{});
       else if(n0&&n0._copy&&F.type!=='emg'){ if(!F.date||!F.start||!F.end){ msg('ntFMsg','ใส่วันและเวลาให้ครบ','err'); return; } Object.assign(o,{date:F.date,start:F.start,end:F.end}); }
       else if(F.type==='emg'){ const ms=ntEmgAt(F); if(ms==null){ msg('ntFMsg','เลือกเวลาเริ่มดับ หรือพิมพ์เวลา เช่น 23:55','err'); return; } const at=isoAt(ms); Object.assign(o,{date:at.slice(0,10),start:at.slice(11,16),estMin:F.estMin,live:ms<=Date.now()+6e4}); }
