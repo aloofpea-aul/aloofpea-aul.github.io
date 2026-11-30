@@ -1978,7 +1978,7 @@ async function holBanner(r){ const el=$('rHolBar'); if(!el) return; el.innerHTML
     try{ await apiPost({action:'generate',m:key,pair:String(off),pin}); forgetMonth(key); $('dMonth').innerHTML=''; msg('rMsg','อัปเดตตารางร่างตามวันหยุดแล้ว ✓'); drawReport(); }
     catch(e){ $('rHolUp').disabled=false; msg('rMsg',e.message,'err'); } }; }
 async function drawReport(){
-  S.repPdfPrep=null; if($('rPdfSh')) $('rPdfSh').innerHTML='📤 แชร์ PDF (มือถือ)';
+  if($('rHolBar')) $('rHolBar').innerHTML=''; S.repPdfPrep=null; if($('rPdfSh')) $('rPdfSh').innerHTML='📤 แชร์ PDF (มือถือ)';
   const k=$('rKind').value, isDoc=['leave','leavelog','sign','insporder','outsum'].includes(k);
   if(k==='track'){ document.querySelectorAll('.rRoster').forEach(e=>e.classList.add('hide')); document.querySelectorAll('.rDoc').forEach(e=>e.classList.add('hide')); $('rHint').textContent='หน้าติดตาม (ไม่ใช่เอกสารพิมพ์)'; return drawTrack(); }
   document.querySelectorAll('.rRoster').forEach(e=>e.classList.toggle('hide',isDoc));
@@ -2207,6 +2207,7 @@ async function drawDocs(k){
     const mo=await loadMonth(key), od=mo.data.inspOrderDoc||{};
     if(document.activeElement!==$('rIoNo')) $('rIoNo').value=od.no||''; if(document.activeElement!==$('rIoDate')) $('rIoDate').value=od.date||'';
     PA.innerHTML=(mo.data.insp&&mo.data.insp.length)?inspOrderPage(key,mo.data,cfg,signerOf()):'<div class="note">เดือนนี้ยังไม่มีตารางผู้ตรวจเวร</div>';
+    inspBanner(key,mo.data).catch(()=>{});
     return;
   }
   let L=await leaveItems(key);
@@ -2419,6 +2420,22 @@ async function monthReports(key){
 /* ย่อเลขวันที่ต่อเนื่อง: 1,2,3,4,5,21,22 → ๑–๕, ๒๑, ๒๒ */
 function dayRuns(ds){ const out=[]; for(let i=0;i<ds.length;){ let j=i; while(j+1<ds.length&&ds[j+1]===ds[j]+1) j++;
   if(j-i>=2) out.push(ds[i]+'–'+ds[j]); else for(let k=i;k<=j;k++) out.push(String(ds[k])); i=j+1; } return THD(out.join(', ')); }
+/* ผู้ตรวจที่ถูกลบจากรายชื่อยังค้างในตารางเดือนนี้ → เตือน + จัดใหม่ตามรายชื่อปัจจุบัน (หมุนต่อจากเดือนก่อน เหมือนตอนสร้างเดือน) */
+function inspGenLocal(key,prev){ const list=(S.boot.inspectors||[]).map(x=>x.short), {y,m}=parseKey(key), N=new Date(y,m,0).getDate(), out=[]; if(!list.length) return [];
+  const block=+(S.boot.config.inspBlockDays||3); let st=prev&&prev.inspAfter;
+  if(!st||list.indexOf(st.who)<0){ const last=prev&&prev.insp&&prev.insp.length?prev.insp[prev.insp.length-1]:null; st={who:list[(list.indexOf(last)+1)%list.length],used:0}; }
+  let who=st.who, used=st.used; for(let d=0;d<N;d++){ if(used>=block){ who=list[(list.indexOf(who)+1)%list.length]; used=0; } out.push(who); used++; } return out; }
+async function inspBanner(key,data){ const el=$('rHolBar'); if(!el) return; el.innerHTML='';
+  const list=(S.boot.inspectors||[]).map(x=>x.short), ins=data.insp||[], gone=[...new Set(ins.filter(n=>n&&list.indexOf(n)<0))]; if(!gone.length||!list.length) return;
+  const {m}=parseKey(key), mN=TH_MONTH[m-1], runs=(a,n)=>dayRuns(a.map((x,k)=>x===n?k+1:0).filter(Boolean));
+  let pv=[]; try{ const pk=prevKey(key), pm=S.boot.months.some(x=>x.month===pk)?await loadMonth(pk):null; pv=inspGenLocal(key,pm&&pm.data); }catch(e){}
+  el.innerHTML=`<div class="note warn" style="max-width:760px;margin:0 auto 10px">⚠️ <b>ตารางผู้ตรวจเดือนนี้ยังมีคนที่ลบออกจากรายชื่อแล้ว:</b> ${gone.map(n=>esc(n)+' (วันที่ '+runs(ins,n)+')').join(', ')}
+    ${pv.length?`<div style="margin:6px 0 4px">ถ้าจัดใหม่ตามรายชื่อปัจจุบัน (หมุนคนละ ${+(S.boot.config.inspBlockDays||3)} วัน ต่อจากเดือนก่อน):<br>${list.map(n=>'• '+esc(n)+': วันที่ '+(runs(pv,n)||'-')+' '+mN).join('<br>')}</div>`:''}
+    <div class="muted" style="font-size:12px">หรือเปลี่ยนเฉพาะบางวันเองได้ที่หน้าเวรรายวัน${S.boot.months.some(x=>x.month>key&&x.month.length===7)?' · เดือนถัดไปที่สร้างแล้วจะขึ้นเตือนแบบนี้เหมือนกัน กดจัดใหม่ทีละเดือน':''}</div>
+    <button class="btn" id="rInspRe" style="margin-top:8px;height:38px">🔄 จัดผู้ตรวจใหม่ตามรายชื่อปัจจุบัน</button></div>`;
+  $('rInspRe').onclick=async()=>{ const pin=prompt('PIN ผู้มีสิทธิ์ (จัดผู้ตรวจเวรใหม่ '+monthLabel(key)+')'); if(pin==null) return; $('rInspRe').disabled=true;
+    try{ const j=await apiPost({action:'regenInsp',m:key,pin}); S.months[key]=j.month; LS.set('m_'+key,j.month); msg('rMsg','จัดผู้ตรวจเวรใหม่แล้ว ✓'); drawReport(); }
+    catch(e){ $('rInspRe').disabled=false; msg('rMsg',e.message,'err'); } }; }
 function inspOrderPage(key,data,cfg,sgn){
   const {y,m}=parseKey(key), N=data.days.length, od=data.inspOrderDoc||{}, ins=data.insp||[];
   const list=(S.boot.inspectors||[]).slice(), byShort={}; list.forEach(x=>byShort[x.short]=x);

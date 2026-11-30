@@ -509,6 +509,15 @@ function doPost(e) {
       log_(who.name, 'สถานะ ' + b.status, b.m, '');
       return json_({ ok: true });
     }
+    if (b.action === 'regenInsp') {                   // จัดผู้ตรวจทั้งเดือนใหม่ตามรายชื่อปัจจุบัน (หมุนต่อจากเดือนก่อน)
+      const mo = getMonth_(b.m); if (!mo) return json_({ ok: false, error: 'ไม่พบเดือน' });
+      const y = +b.m.slice(0, 4), m = +b.m.slice(5, 7), pv = getMonth_(prevKey_(y, m)), g = inspGenerate_(y, m, pv && pv.data);
+      if (!g.insp.length) return json_({ ok: false, error: 'ยังไม่มีรายชื่อผู้ตรวจเวร' });
+      mo.data.insp = g.insp; mo.data.inspAfter = g.inspAfter;
+      saveMonth_(b.m, mo.status, mo.data, mo.stateAfter, mo.note);
+      log_(who.name, 'จัดผู้ตรวจเวรใหม่', b.m, g.insp.join(','));
+      return json_({ ok: true, month: getMonth_(b.m) });
+    }
     if (b.action === 'setInsp') {                     // เปลี่ยนผู้ตรวจเวรรายวัน
       const mo = ensureInsp_(b.m); if (!mo) return json_({ ok: false, error: 'ไม่พบเดือน' });
       mo.data.insp[Number(b.day) - 1] = String(b.short || '');
