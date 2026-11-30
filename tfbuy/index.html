@@ -158,7 +158,7 @@ table.t th{font-weight:700;text-align:center}
 .fv.ov{background:#cfe6ff}
 .page.pinned>.cont{margin-top:auto;padding-bottom:1mm}
 table.t.tsm td,table.t.tsm th{font-size:calc(14pt / 1.5283);line-height:15.5pt;padding:1px 3px;vertical-align:middle}
-.fv{background:#fff1a8;border-radius:2px}.fv.miss{background:#ffd3d3}.nohl .fv{background:none}
+.fv{background:#fff1a8;border-radius:2px}.pdfx .fv{background:none!important}.fv.miss{background:#ffd3d3}.nohl .fv{background:none}
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff;height:auto}
@@ -737,7 +737,7 @@ function jobView() { const j = cur, c = calc(j);
  ${(d.ext ? ['subj:เรื่อง', 'attn:เรียน'] : ['from:จาก', 'to:ถึง', 'subj:เรื่อง', 'attn:เรียน']).map(z => { const [a, b] = z.split(':'); return `<label class="f"><span>${b} (เว้นว่าง = ค่าอัตโนมัติ)</span><input data-ov="${d.k}.${a}" value="${esc(ov[a] || '')}"></label>`; }).join('')}
  <label class="f"><span>คำลงท้าย</span><input data-ov="${d.k}.close" value="${esc(ov.close || '')}" placeholder="(ค่าอัตโนมัติ)"></label>${d.ext ? '' : `<label class="f"><span>ข้อความในกรอบสั่งการของผู้อนุมัติ (บรรทัดละข้อ)</span><textarea data-ov="${d.k}.box" rows="3" placeholder="(ค่าอัตโนมัติ)">${esc(ov.box || '')}</textarea></label>`}</details></div></div>`; }).join('')}`;
   const pv = `<div class="pvbar"><b>ตัวอย่างพิมพ์</b><select id="pvSel" style="border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;max-width:100%">${[['all', 'ทั้งชุด (9 ฉบับ)'], ...DOCS.map((d, x) => [d.k, (x + 1) + '. ' + d.short])].map(([a, t]) => `<option value="${a}" ${pvSel === a ? 'selected' : ''}>${t}</option>`).join('')}</select>
- <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum ? 'checked' : ''}> เลขไทย</label><label class="muted"><input type="checkbox" id="hl" ${store.get('tfbuy_hl', true) ? 'checked' : ''}> ไฮไลต์ข้อความที่เติม</label><label class="muted"><input type="checkbox" id="ed" ${editing ? 'checked' : ''}> แก้บนกระดาษ</label><span class="sp"></span><button class="btn" id="zoomBtn">${pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'}</button><button class="btn p" id="prt">🖨 พิมพ์ / PDF</button></div><div class="sheetbox ${pvReal ? 'real' : ''}" id="sheets"></div>`;
+ <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum ? 'checked' : ''}> เลขไทย</label><label class="muted"><input type="checkbox" id="hl" ${store.get('tfbuy_hl', true) ? 'checked' : ''}> ไฮไลต์ข้อความที่เติม</label><label class="muted"><input type="checkbox" id="ed" ${editing ? 'checked' : ''}> แก้บนกระดาษ</label><span class="sp"></span><button class="btn" id="zoomBtn">${pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'}</button><button class="btn" id="pdfBtn">⬇ PDF ขนาดจริง</button><button class="btn p" id="prt">🖨 พิมพ์</button></div><div class="sheetbox ${pvReal ? 'real' : ''}" id="sheets"></div>`;
   $('#view').innerHTML = tab === 'pv' ? pv : `<div class="split"><div>${L}<div style="height:60px"></div></div><div class="pv" id="pvcol">${pv}</div></div>`;
   bindJob(); drawSheets(); }
 function toggleReal() { pvReal = !pvReal; const zb = $('#zoomBtn'); if (zb) zb.textContent = pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'; drawSheets(); if (pvReal) toast('ขนาดเท่ากระดาษ A4 จริง (100%) — เลื่อนซ้าย/ขวาเพื่อดู'); }
@@ -765,7 +765,35 @@ function bindJob() { const j = cur; const V = $('#view');
   const zb = $('#zoomBtn'); if (zb) zb.onclick = () => toggleReal();
   const hl = $('#hl'); if (hl) hl.onchange = () => { store.set('tfbuy_hl', hl.checked); document.body.classList.toggle('nohl', !hl.checked); };
   document.body.classList.toggle('nohl', !store.get('tfbuy_hl', true));
-  const pr = $('#prt'); if (pr) pr.onclick = doPrint; }
+  const pr = $('#prt'); if (pr) pr.onclick = doPrint;
+  const pb = $('#pdfBtn'); if (pb) pb.onclick = () => savePdf(pb); }
+const loadJs = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('โหลดตัวสร้าง PDF ไม่ได้ ตรวจสอบอินเทอร์เน็ต')); document.head.appendChild(t); });
+/* PDF ขนาด A4 จริงทุกเครื่อง: วาดแต่ละหน้าเป็นภาพความละเอียดสูง (≈300 dpi) แล้ววางเต็มหน้า A4 — ไม่ขึ้นกับการตั้งค่าเครื่องพิมพ์ */
+async function savePdf(btn) {
+  const old = btn.textContent; btn.disabled = true;
+  const box = document.createElement('div'); box.className = 'pdfx'; box.style.cssText = 'position:fixed;left:-12000px;top:0;width:210mm;background:#fff';
+  try {
+    btn.textContent = 'กำลังเตรียม…';
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if (!editing) drawSheets();
+    const keys = pvSel === 'all' ? DK : [pvSel];
+    [...document.querySelectorAll('#sheets .page')].forEach(p => { const c = p.cloneNode(true); c.removeAttribute('contenteditable'); box.appendChild(c); });
+    document.body.appendChild(box); await document.fonts.ready;
+    const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const pages = [...box.querySelectorAll('.page')];
+    for (let i = 0; i < pages.length; i++) {
+      btn.textContent = `หน้า ${i + 1}/${pages.length}…`;
+      const cv = await html2canvas(pages[i], { scale: 3.125, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      if (i) pdf.addPage('a4');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    }
+    keys.forEach(k => cur.printed[k] = Date.now()); save();
+    pdf.save((jobTitle(cur) + (pvSel === 'all' ? '' : ' - ' + (DOCS.find(d => d.k === pvSel) || {}).short)).replace(/[\\/:*?"<>|]/g, '_') + '.pdf');
+    toast('บันทึก PDF แล้ว — สั่งพิมพ์จากไฟล์นี้ เลือกขนาด “ขนาดจริง / 100%”');
+  } catch (e) { toast(e.message || String(e)); }
+  finally { box.remove(); btn.disabled = false; btn.textContent = old; }
+}
 function doPrint() { const keys = pvSel === 'all' ? DK : [pvSel]; const pa = $('#printArea');
   if (!editing) drawSheets();
   pa.innerHTML = [...document.querySelectorAll('#sheets .page')].map(p => { const c = p.cloneNode(true); c.removeAttribute('contenteditable'); return c.outerHTML; }).join('');
