@@ -1471,7 +1471,7 @@ async function vSettings() {
   api('lineQuota').then(q => {
     const el = $('#sQuota'); if (!el) return;
     el.innerHTML = 'โควตา LINE เดือนนี้: ใช้ไป <b>' + (q.used == null ? '-' : q.used) + '</b> / ' + (q.limit || 'ไม่จำกัด') + ' ข้อความ<br>ส่งถึง ' + q.targets + ' ปลายทาง' +
-      (q.members ? ' (กลุ่ม ' + q.members + ' คน · ส่ง 1 ครั้ง = ' + q.members + ' ข้อความ)' : ' <span style="color:var(--red)">· ยังไม่ใช่กลุ่ม LINE (ส่งถึงคนเดียว)</span>');
+      (q.members ? ' (กลุ่ม ' + q.members + ' คน · ส่ง 1 ครั้ง = ' + q.members + ' ข้อความ)' : ' · ส่งถึงคนเดียว (กดค้างที่ข้อความใน LINE → ส่งต่อ เข้ากลุ่มเอง)');
   }).catch(e => { const el = $('#sQuota'); if (el) el.textContent = 'เช็กโควตา LINE ไม่ได้: ' + e.message; });
 }
 
