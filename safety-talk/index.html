@@ -1431,7 +1431,19 @@ function calSheet(s) {
         const r = mode === 'move'
           ? await run(() => api('moveSession', { sessionId: s.id, date: el.querySelector('#cDate').value, time: el.querySelector('#cTime').value, reason: reason, notify: notify }), 'บันทึกแล้ว', 'กำลังเลื่อนกิจกรรม…')
           : await run(() => api('cancelSession', { sessionId: s.id, reason: reason, notify: notify }), 'งดกิจกรรมแล้ว', 'กำลังบันทึกการงด…');
-        if (r) { close(); drawCalendar(r); refreshBoot(); }
+        if (r) {
+          close(); drawCalendar(r); refreshBoot();
+          if (r.line && r.line.ok) toast('ส่งแจ้งเตือน LINE แล้ว');
+          else if (r.line) {
+            /* บอทส่งไม่สำเร็จ (โควตาเต็ม/ตั้งค่าไม่ครบ) → ให้แชร์เข้ากลุ่มเองแทน */
+            const txt = mode === 'move'
+              ? '📅 เลื่อนกิจกรรม Safety Talk\nจาก ' + thDateLong(s.date) + '\nเป็น ' + thDateLong(el.querySelector('#cDate').value) + ' · ' + el.querySelector('#cTime').value + ' น.' + (reason ? '\nเหตุผล: ' + reason : '') + '\n👉 ' + LINK_NEW
+              : '⛔ งดกิจกรรม Safety Talk ' + thDateLong(s.date) + (reason ? '\nเหตุผล: ' + reason : '') + '\nพบกันครั้งถัดไปตามปกติ';
+            if (await confirmBox('ส่ง LINE ไม่สำเร็จ', 'บอทส่งไม่ได้: ' + r.line.error + '\n\nแชร์ข้อความแจ้งเข้ากลุ่ม LINE เองแทนไหม?', 'แชร์เข้า LINE')) {
+              try { await copyText(txt); if (navigator.share) await navigator.share({ text: txt }); } catch (e) {}
+            }
+          }
+        }
       };
       const rs = el.querySelector('#cRestore'); if (rs) rs.onclick = async () => { const r = await run(() => api('restoreSession', { sessionId: s.id }), 'คืนเป็นวันเดิมแล้ว', 'กำลังบันทึก…'); if (r) { close(); drawCalendar(r); refreshBoot(); } };
     });
@@ -1447,7 +1459,7 @@ async function vSettings() {
     '<label class="f">ชื่อ<select class="in" id="sN"><option value=""></option>' + S.people.map(p => '<option>' + esc(p.name) + '</option>').join('') + '</select></label>' +
     '<label class="f">สิทธิ์<select class="in" id="sR">' + Object.keys(RN).filter(k => k !== 'admin' || can('admin')).map(k => '<option value="' + k + '">' + RN[k] + '</option>').join('') + '</select></label><button class="btn pri" id="sAdd">เพิ่มสิทธิ์</button></section>' +
     '<section class="card list" id="sList"></section>' +
-    '<section class="card" style="display:flex;flex-direction:column;gap:10px"><b>แจ้งเตือน LINE อัตโนมัติ</b><div class="mut">16:00 วันก่อนกิจกรรม เตือนทุกคน · 12:00 วันกิจกรรม เตือนแผนกที่หัวหน้ายังไม่ส่ง (ใช้กลุ่ม LINE ที่ตั้งไว้ในระบบเดิม)</div><div class="grid2"><button class="btn pri" id="sOn">เปิด</button><button class="btn" id="sOff">ปิด</button></div></section>';
+    '<section class="card" style="display:flex;flex-direction:column;gap:10px"><b>แจ้งเตือน LINE อัตโนมัติ</b><div class="mut">16:00 วันก่อนกิจกรรม เตือนทุกคน · 12:00 วันกิจกรรม เตือนแผนกที่หัวหน้ายังไม่ส่ง (ใช้กลุ่ม LINE ที่ตั้งไว้ในระบบเดิม)</div><div class="mut" id="sQuota" style="background:#EEF5EC;border-radius:10px;padding:8px 10px">กำลังเช็กโควตา LINE…</div><div class="grid2"><button class="btn pri" id="sOn">เปิด</button><button class="btn" id="sOff">ปิด</button></div></section>';
   const drawList = list => {
     $('#sList').innerHTML = list.length ? list.map((r, i) => '<div class="row" style="padding:8px 0"><span class="sp"><b>' + esc(r.name) + '</b><div class="mut">' + esc(RN[r.role] || r.role) + ' · โดย ' + esc(r.by) + '</div></span><button class="btn red" data-i="' + i + '" style="min-height:40px">ลบ</button></div>').join('') : '<div class="mut">ยังไม่มีการมอบสิทธิ์เพิ่ม</div>';
     $('#sList').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const r = list[b.dataset.i]; const res = await run(() => api('setRole', { name: r.name, role: r.role, on: false }), 'ลบสิทธิ์แล้ว', 'กำลังบันทึก…'); if (res) drawList(res.roles); });
@@ -1456,6 +1468,11 @@ async function vSettings() {
   $('#sAdd').onclick = async () => { const n = $('#sN').value; if (!n) return toast('เลือกชื่อก่อน', true); const res = await run(() => api('setRole', { name: n, role: $('#sR').value, on: true }), 'เพิ่มสิทธิ์แล้ว', 'กำลังบันทึก…'); if (res) drawList(res.roles); };
   $('#sOn').onclick = () => run(() => api('setupReminders', { on: true }), 'เปิดแจ้งเตือนอัตโนมัติแล้ว', 'กำลังตั้งเวลาแจ้งเตือน…');
   $('#sOff').onclick = () => run(() => api('setupReminders', { on: false }), 'ปิดแจ้งเตือนแล้ว', 'กำลังปิดแจ้งเตือน…');
+  api('lineQuota').then(q => {
+    const el = $('#sQuota'); if (!el) return;
+    el.innerHTML = 'โควตา LINE เดือนนี้: ใช้ไป <b>' + (q.used == null ? '-' : q.used) + '</b> / ' + (q.limit || 'ไม่จำกัด') + ' ข้อความ<br>ส่งถึง ' + q.targets + ' ปลายทาง' +
+      (q.members ? ' (กลุ่ม ' + q.members + ' คน · ส่ง 1 ครั้ง = ' + q.members + ' ข้อความ)' : ' <span style="color:var(--red)">· ยังไม่ใช่กลุ่ม LINE (ส่งถึงคนเดียว)</span>');
+  }).catch(e => { const el = $('#sQuota'); if (el) el.textContent = 'เช็กโควตา LINE ไม่ได้: ' + e.message; });
 }
 
 start();
