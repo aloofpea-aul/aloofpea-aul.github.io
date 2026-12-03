@@ -1431,17 +1431,17 @@ select#accountCode option[data-dept="ประจำ กฟฟ."] { background-c
   <div class="login-card">
     <div class="logo"><i class="bi bi-wallet2"></i></div>
     <h5 class="text-center fw-bold mb-0" style="color:#7A3E94">ตัดงบทำการ</h5>
-    <p class="text-center text-muted small mb-3">กฟส.คลองท่อม · เข้าสู่ระบบด้วยบัญชีเดิม</p>
+    <p class="text-center text-muted small mb-3">กฟส.คลองท่อม · เข้าสู่ระบบ</p>
     <div id="liStepLogin">
     <form onsubmit="doUserLogin(event)" autocomplete="on">
       <label class="form-label small fw-semibold mb-1" for="liUser"><i class="bi bi-person-circle"></i> Username</label>
       <input id="liUser" class="form-control mb-2" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
       <label class="form-label small fw-semibold mb-1" for="liPass"><i class="bi bi-lock-fill"></i> Password</label>
-      <input id="liPass" type="password" class="form-control mb-2" autocomplete="current-password" placeholder="ใช้ระบบใหม่ครั้งแรก เว้นว่างได้">
+      <input id="liPass" type="password" class="form-control mb-2" autocomplete="current-password" placeholder="รหัสผ่าน">
       <div id="loginErr" class="mb-2"></div>
       <button type="submit" id="liBtn" class="btn-login"><i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ</button>
     </form>
-    <div class="li-new"><b><i class="bi bi-stars"></i> ใช้ระบบใหม่ครั้งแรก?</b><br>กรอกแค่ <b>Username</b> (ชื่อผู้ใช้เดิม) แล้วกดเข้าสู่ระบบ ระบบจะให้ตั้งรหัสผ่านใหม่</div>
+    <div class="li-new"><b><i class="bi bi-stars"></i> ใช้ครั้งแรก?</b><br>กด <b>สมัคร</b> ด้านล่าง ใช้รหัสพนักงานเป็น Username แล้วรอผู้ดูแลระบบอนุมัติ</div>
     </div>
     <div id="liStepSetup" style="display:none">
       <form onsubmit="doSetupPassword(event)" autocomplete="on">
