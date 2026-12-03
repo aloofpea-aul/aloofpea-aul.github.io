@@ -145,7 +145,7 @@ table.t th{font-weight:700;text-align:center}
 .pgno{text-align:center}
 .cont{text-align:right;margin-top:2mm}
 /* ---- เพิ่มเฉพาะแอปจัดซื้อหม้อแปลง ---- */
-.sgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-top:6px}.sgf{display:flex;flex-direction:column;gap:3px}.sgf input,.sgf textarea{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;width:100%}
+.sgf{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;background:#fff}.sgh{font-size:13px;font-weight:600;color:var(--pea)}.sgf input,.sgf textarea{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;width:100%}
 .chip{display:inline-block;font-size:12px;border-radius:8px;padding:1px 8px;background:#f1eef4;color:var(--mute);margin:1px 0}.chip.ok{background:#e3f4ea;color:var(--ok)}
 .doc.st-done .n{background:#e3f4ea;color:var(--ok)}.doc.st-ready{border-color:#f0c766;background:#fffbf1}.doc.st-wait{opacity:.85}
 .page .in3{padding-left:3.2cm}
@@ -281,7 +281,16 @@ function fixJob(j) {
   for (const k in b) if (j[k] === undefined) j[k] = b[k];
   DK.forEach(k => j.docs[k] = j.docs[k] || { no: '', date: '' });
   j.printed = j.printed || {};
+  if (!j.sigv) { initDocSigners(j, { head: j.head, officer: j.officer, mgr: j.mgr }); j.sigv = 1; }
   return j;
+}
+/* ผู้เสนอ / ผู้อนุมัติ เป็นของแต่ละฉบับ — เติมครั้งแรกจากชื่อเดิม (หรือจากงานล่าสุด) แล้วแยกกันเด็ดขาด */
+const DEF_SG = { d1: 'head', d3: 'officer', d4: 'officer', d9: 'head' };
+const cp = o => ({ name: (o && o.name) || '', pos: (o && o.pos) || '' });
+function initDocSigners(j, src, perDoc) {
+  DK.forEach(k => { const d = j.docs[k], pd = (perDoc || {})[k] || {};
+    if (!(d.ap && d.ap.name)) d.ap = cp(pd.ap && pd.ap.name ? pd.ap : (src.mgr && src.mgr.name ? src.mgr : SET.mgr));
+    if (DEF_SG[k] && !(d.sg && d.sg.name)) d.sg = cp(pd.sg && pd.sg.name ? pd.sg : src[DEF_SG[k]]); });
 }
 function jobTitle(j) { return `หม้อแปลง ${j.kva || '…'} kVA${j.cust ? ' – ' + j.cust : ''}`; }
 function summaryOf(j) {
@@ -360,7 +369,7 @@ async function flush() {
 }
 async function settle() { for (let i = 0; i < 120 && (saving || dirty); i++) { if (dirty && !saving) await flush(); else await new Promise(r => setTimeout(r, 250)); } return !dirty; }
 function upsertList(s) { if (!s || !s.id) return; const i = LIST.findIndex(x => x.id === s.id); if (i >= 0) LIST[i] = Object.assign(LIST[i], s); else LIST.unshift(s); }
-function rememberPeople(j) { store.set('tfbuy_last', { head: j.head, officer: j.officer, mgr: j.mgr, priceCm: j.priceCm, buyCm: j.buyCm, inspCm: j.inspCm }); }
+function rememberPeople(j) { const sig = {}; DK.forEach(k => { const d = j.docs[k] || {}; sig[k] = { sg: d.sg, ap: d.ap }; }); store.set('tfbuy_last', { officer: j.officer, priceCm: j.priceCm, buyCm: j.buyCm, inspCm: j.inspCm, sig, head: j.head, mgr: j.mgr }); }
 addEventListener('beforeunload', e => { if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------------- รายชื่อพนักงาน (ฐานข้อมูลเดียวกับ Safety Talk) ---------------- */
@@ -483,8 +492,8 @@ const PK = (s, c = 'in') => `<div class="gap gapc kwn"></div><p class="${c} kwn"
 const H = s => { const m = String(s).match(/^(\d+\.)\s*(.*)$/); return `<p class="inh kwn"><b>${m ? `<span class="hn">${m[1]}</span>${m[2]}` : s}</b></p>`; };
 let hdoc = false;
 /* ผู้เสนอ / ผู้อนุมัติ แยกรายฉบับ (ว่าง = ใช้ค่าจากแท็บผู้ลงนาม) */
-const SG = (j, k, def) => { const o = (j.docs[k] || {}).sg; return o && String(o.name || '').trim() ? o : def; };
-const AP = (j, k) => { const o = (j.docs[k] || {}).ap; return o && String(o.name || '').trim() ? o : j.mgr; };
+const SG = (j, k) => (j.docs[k] || {}).sg || { name: '', pos: '' };
+const AP = (j, k) => (j.docs[k] || {}).ap || { name: '', pos: '' };
 const sigRow = (j, k, boxLines, who, extra, boxExtra) => `<div class="sigst"><div class="sgn2">${signer(SG(j, k, who), extra)}</div><div class="bx2">${approverBox(j, k, boxLines, boxExtra)}</div></div>`;
 
 /* ---------------- 1. แต่งตั้ง กก.ราคากลาง + เจ้าหน้าที่ TOR ---------------- */
@@ -533,7 +542,7 @@ function R_d3(j, c) {
  ${T(8, 'การรับประกันความชำรุดบกพร่อง')}${P(`ผู้ยื่นข้อเสนอซึ่งได้รับการคัดเลือกทำข้อตกลงเป็นใบสั่งซื้อ หรือสัญญาซื้อ แล้วแต่กรณีจะต้องรับประกันความชำรุดบกพร่องของพัสดุที่ซื้อภายในระยะไม่น้อยกว่า ${v(j.torWarranty)} ปี นับถัดจากวันที่ การไฟฟ้าส่วนภูมิภาค ได้รับมอบพัสดุ`)}
  ${T(9, 'หลักเกณฑ์การพิจารณา')}${P('คัดเลือกข้อเสนอตามเกณฑ์ราคา โดยพิจารณาราคาแบบรวมรายการ')}
  ${T(10, 'หน่วยงานผู้รับผิดชอบดำเนินการ')}${P(`${ef(j.unit)} ${esc(SET.officeFull)} ${esc(SET.addr1)} ${esc(SET.addr2)} โทรศัพท์ ${esc(SET.phone)}`)}
- <div class="gap2"></div><div class="gap2"></div><div class="kwn" style="margin-left:70mm"><div class="sc">(ลงชื่อ) ……………………………… เจ้าหน้าที่ร่างขอบเขตงาน</div><div style="margin-left:-20mm">${signer(j.officer)}</div></div></div>`;
+ <div class="gap2"></div><div class="gap2"></div><div class="kwn" style="margin-left:70mm"><div class="sc">(ลงชื่อ) ……………………………… เจ้าหน้าที่ร่างขอบเขตงาน</div><div style="margin-left:-20mm">${signer(SG(j, 'd3'))}</div></div></div>`;
   return memo + tor; }
 
 /* ---------------- 4. รายงานขอซื้อ ---------------- */
@@ -706,11 +715,12 @@ async function issueNo(k, btn) {
 }
 
 /* ผู้เสนอ / ผู้อนุมัติ รายฉบับ */
-const DEF_SG = { d1: 'head', d3: 'officer', d4: 'officer', d9: 'head' };
+const CM_OF = { d2: 'คณะกรรมการกำหนดราคากลาง', d7: 'คณะกรรมการจัดซื้อ', d8: 'คณะกรรมการตรวจรับ' };
 function signerFields(j, k) {
-  const s = j.docs[k], ext = DOCS.find(d => d.k === k).ext, sgKey = DEF_SG[k];
-  const box = (f, label, def) => { const o = s[f] || {}; return `<div class="sgf"><span class="muted">${label}</span><input data-sp="${k}.${f}.name" list="staff" value="${esc(o.name || '')}" placeholder="${esc(def.name || '—')}"><textarea data-sp="${k}.${f}.pos" rows="2" placeholder="${esc(def.pos || '')}">${esc(o.pos || '')}</textarea></div>`; };
-  return `<div class="sgrow">${sgKey ? box('sg', 'ผู้เสนอ', j[sgKey]) : ''}${box('ap', ext ? 'ผู้ลงนาม' : 'ผู้อนุมัติ', j.mgr)}</div><div class="muted" style="font-size:12px">เว้นว่าง = ใช้ชื่อจากแท็บผู้ลงนาม</div>`;
+  const s = j.docs[k], ext = DOCS.find(d => d.k === k).ext;
+  const box = (f, label) => { const o = s[f] || {}; return `<div class="sgf"><div class="sgh">${label}</div><input data-sp="${k}.${f}.name" list="staff" value="${esc(o.name || '')}" placeholder="ชื่อ-สกุล"><textarea data-sp="${k}.${f}.pos" rows="2" placeholder="ตำแหน่ง (รักษาการแทน กด Enter ขึ้นบรรทัดใหม่)">${esc(o.pos || '')}</textarea></div>`; };
+  const prop = DEF_SG[k] ? box('sg', '✍️ ผู้เสนอ') : CM_OF[k] ? `<div class="sgf"><div class="sgh">✍️ ผู้เสนอ</div><div class="muted" style="font-size:13px">${CM_OF[k]} ลงชื่อ — แก้รายชื่อในแท็บผู้ลงนาม</div></div>` : '';
+  return `${prop}${box('ap', ext ? '🖋 ผู้ลงนาม' : '✅ ผู้อนุมัติ')}`;
 }
 /* ---------------- views ---------------- */
 let cur = null, tab = 'info', pvSel = 'all', editing = false, pvReal = false;
@@ -746,7 +756,7 @@ function jobView() { const j = cur, c = calc(j);
   if (tab === 'people') { const pc = (p, role, path, x, grp) => `<div class="pc"><div class="av">${esc((p.name || '?').replace(/^(นาย|นางสาว|นาง)/, '').trim().charAt(0))}</div><div class="body"><span class="role">${role}</span>${fld(path + '.name', 'ชื่อ-สกุล', { list: 'staff' })}${fld(path + '.pos', 'ตำแหน่ง / บรรทัดใต้ชื่อ (กรณีรักษาการแทน กด Enter ขึ้นบรรทัดใหม่)', { ta: 1, rows: 2 })}${x != null ? `<div class="row">${fld(path + '.role', 'หน้าที่')}<div style="flex:0 0 auto;align-self:end;margin-bottom:8px"><button class="btn sm" data-cdel="${grp}.${x}" style="color:#c62828">ลบ</button></div></div>` : ''}</div></div>`;
     const grp = (g, t) => `<div class="card"><h3>${t}</h3>${j[g].map((m, x) => pc(m, 'คนที่ ' + (x + 1), g + '.' + x, x, g)).join('')}<button class="btn" data-cadd="${g}" style="width:100%">＋ เพิ่ม</button></div>`;
     L = `<div class="card"><h3>ผู้ลงนาม</h3><div class="muted">พิมพ์ชื่อแล้วเลือกจากรายชื่อพนักงาน ตำแหน่งเติมให้อัตโนมัติ · พิมพ์ นาย/นาง/นางสาว นำหน้าครั้งแรกครั้งเดียว ระบบจะจำไว้ · แก้คำได้ทุกช่อง เช่น “รักษาการแทน”</div></div>
-  ${pc(j.head, 'หัวหน้าแผนก (ลงนามบันทึกแต่งตั้ง / ขออนุมัติจ่ายเงิน)', 'head')}${pc(j.officer, 'เจ้าหน้าที่ร่างขอบเขตงาน (TOR) / ผู้เสนอรายงานขอซื้อ', 'officer')}${pc(j.mgr, 'ผู้จัดการ (ผู้อนุมัติ / ลงนามหนังสือภายนอก)', 'mgr')}
+  ${pc(j.officer, 'เจ้าหน้าที่ร่างขอบเขตงาน (TOR) — ชื่อที่ระบุในบันทึกแต่งตั้ง ข้อ 3.1.2', 'officer')}<div class="card muted" style="font-size:13px">ผู้เสนอและผู้อนุมัติของแต่ละฉบับ กำหนดแยกในแท็บ 🔢 9 ขั้น/ออกเลข</div>
   ${grp('priceCm', 'คณะกรรมการกำหนดราคากลาง')}${grp('buyCm', 'คณะกรรมการจัดซื้อ')}${grp('inspCm', 'คณะกรรมการตรวจรับ')}`; }
   if (tab === 'docs') L = `<div class="card"><h3>9 ขั้นตอน · ออกเลขตามลำดับ</h3><div class="muted">หนังสือภายใน กด “ออกเลข” = ขอเลขจากระบบออกเลขหนังสือ หมวดหนังสือทั่วไป · หนังสือภายนอก (ขั้น 5–6) กรอกเลขจากระบบสารบรรณเอง · ออกเลขได้เมื่อขั้นก่อนหน้ามีเลขครบแล้ว · เลขที่อ้างถึงในเนื้อหาดึงจากขั้นก่อนหน้าให้อัตโนมัติ ${LOCAL() ? '<br><b style="color:#c27a00">โหมดทดลอง: ยังออกเลขจริงไม่ได้ (พิมพ์เลขเองได้)</b>' : ''}</div></div>
  ${DOCS.map((d, x) => { const s = j.docs[d.k], ov = s.ov || {}, st = stepState(j, d.k);
@@ -893,7 +903,8 @@ function listView() {
 async function newJob() {
   const j = blankJob(), last = store.get('tfbuy_last', null); MANUAL = {}; EDITED = new Set();
   setDept(j, 'ผปร.');
-  if (last) ['head', 'officer', 'mgr', 'priceCm', 'buyCm', 'inspCm'].forEach(k => { if (last[k]) j[k] = JSON.parse(JSON.stringify(last[k])); });
+  if (last) ['officer', 'priceCm', 'buyCm', 'inspCm'].forEach(k => { if (last[k]) j[k] = JSON.parse(JSON.stringify(last[k])); });
+  initDocSigners(j, { head: last && last.head, officer: j.officer, mgr: last && last.mgr }, last && last.sig); j.sigv = 1;
   busy(true);
   try { const r = await api('save', { job: j }); j.id = r.job.id; j.rev = r.rev; upsertList(r.summary); cur = j; tab = 'info'; setSave('ok'); jobView(); history.replaceState(null, '', '?id=' + j.id); }
   catch (e) { toast('สร้างงานไม่สำเร็จ: ' + e.message); }
