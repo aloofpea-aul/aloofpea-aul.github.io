@@ -132,6 +132,7 @@ details.more summary{color:var(--pea);cursor:pointer;font-size:12.5px}
 .subj{display:grid;grid-template-columns:12.5mm 1fr}
 .gap{height:6pt}
 .gap2{height:18pt}
+.gap.gapc{height:18.1pt}
 table.t{border-collapse:collapse;width:100%}
 table.t td,table.t th{border:.75pt solid #000;padding:0 4px;vertical-align:top;line-height:18pt}
 /* ทุกตาราง 16pt เท่าเนื้อความ (ฟอนต์เว็บใหญ่กว่า TH SarabunIT๙ 1.5283 เท่า) */
@@ -144,6 +145,7 @@ table.t th{font-weight:700;text-align:center}
 .pgno{text-align:center}
 .cont{text-align:right;margin-top:2mm}
 /* ---- เพิ่มเฉพาะแอปจัดซื้อหม้อแปลง ---- */
+.sgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-top:6px}.sgf{display:flex;flex-direction:column;gap:3px}.sgf input,.sgf textarea{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;width:100%}
 .chip{display:inline-block;font-size:12px;border-radius:8px;padding:1px 8px;background:#f1eef4;color:var(--mute);margin:1px 0}.chip.ok{background:#e3f4ea;color:var(--ok)}
 .doc.st-done .n{background:#e3f4ea;color:var(--ok)}.doc.st-ready{border-color:#f0c766;background:#fffbf1}.doc.st-wait{opacity:.85}
 .page .in3{padding-left:3.2cm}
@@ -156,6 +158,8 @@ table.t th{font-weight:700;text-align:center}
 .sigc{display:flex;flex-direction:column}.sigc .sgc{margin-left:79mm;order:1}.sigc .bxc2{order:2}.sigc .bxc2{width:79mm;margin:4mm 0 0 -9mm}
 .sigc.side{display:grid!important;grid-template-columns:79mm 1fr;gap:0 4mm;margin-left:-9mm}.sigc.side .sgc{margin-left:0;grid-column:2;grid-row:1}.sigc.side .bxc2{grid-column:1;grid-row:1;margin:0;align-self:end}
 .fv.ov{background:#cfe6ff}
+.sheetwrap.manual{outline:3px solid #7fb2ff;outline-offset:2px}.sheetwrap.manual:before{content:'แก้บนหน้าหนังสือแล้ว';position:absolute;right:0;top:-22px;font-size:11px;background:#2f6fd0;color:#fff;border-radius:6px;padding:1px 8px;z-index:2}
+.seek{outline:2.5px solid #e53935!important;outline-offset:1px;border-radius:2px;animation:seekf 1.6s ease-out}@keyframes seekf{0%{background:#ffcdd2}100%{}}
 .page.pinned>.cont{margin-top:auto;padding-bottom:1mm}
 table.t.tsm td,table.t.tsm th{font-size:calc(14pt / 1.5283);line-height:15.5pt;padding:1px 3px;vertical-align:middle}
 .fv{background:#fff1a8;border-radius:2px}.pdfx .fv{background:none!important}.fv.miss{background:#ffd3d3}.nohl .fv{background:none}
@@ -464,7 +468,7 @@ function extHead(j, k, o) { const d = j.docs[k] || {}, ov = ovOf(j, k);
 function approverBox(j, k, lines, extra) { const d = j.docs[k] || {}, ov = ovOf(j, k); const L = (ov.box || lines.join('\n')).split('\n'), X = ov.box ? OV : esc;
   return `<div class="box"><div>${X(L[0])}</div>${L.slice(1).map(l => `<div class="l">${X(l)}</div>`).join('')}${extra || ''}
  <div class="gap2"></div><div class="gap2"></div><div class="gap"></div>
- <div class="sc">(${ef(withPre(j.mgr.name))})</div>${posLines(String(j.mgr.pos || '').replace('ผู้จัดการ การไฟฟ้าส่วนภูมิภาคสาขาอ่าวลึก', 'ผจก.' + SET.office))}<div class="sc">${thDate(d.date)}</div><div class="gap"></div></div>`; }
+ <div class="sc">(${ef(withPre(AP(j, k).name))})</div>${posLines(String(AP(j, k).pos || '').replace('ผู้จัดการ การไฟฟ้าส่วนภูมิภาคสาขาอ่าวลึก', 'ผจก.' + SET.office))}<div class="sc">${thDate(d.date)}</div><div class="gap"></div></div>`; }
 /* ตำแหน่งหลายบรรทัด เช่น รักษาการแทน: แต่ละบรรทัดจัดกลางใต้ชื่อ */
 function posLines(pos) { const L = String(pos || '').split(/\n/).map(x => x.trim()).filter(Boolean); return (L.length ? L : ['']).map(x => `<div class="sc">${ef(x)}</div>`).join(''); }
 function signer(p, extra) { return `<div class="sc">(${ef(withPre(p.name))})</div>${posLines(p.pos)}${(extra || []).map(x => `<div class="sc">${esc(x)}</div>`).join('')}`; }
@@ -475,10 +479,13 @@ const closing = (j, k, def) => ovOf(j, k).close ? OV(ovOf(j, k).close) : esc(def
 const NUM_RE = /^(\(\d+\)|\d+(?:\.\d+)+|\d+\.)\s+/;
 const numP = (s, c, extra) => { const m = c === 'in' && String(s).match(NUM_RE); return m ? `<p class="inn${extra}"><span class="nb">${m[1]}</span> ${s.slice(m[0].length)}</p>` : `<p class="${c === 'in' && hdoc ? 'inb' : c}${extra}">${s}</p>`; };
 const P = (s, c = 'in') => numP(s, c, '');
-const PK = (s, c = 'in') => `<p class="${c} kwn">${s}</p>`;
+const PK = (s, c = 'in') => `<div class="gap gapc kwn"></div><p class="${c} kwn">${s}</p>`;
 const H = s => { const m = String(s).match(/^(\d+\.)\s*(.*)$/); return `<p class="inh kwn"><b>${m ? `<span class="hn">${m[1]}</span>${m[2]}` : s}</b></p>`; };
 let hdoc = false;
-const sigRow = (j, k, boxLines, who, extra, boxExtra) => `<div class="sigst"><div class="sgn2">${signer(who, extra)}</div><div class="bx2">${approverBox(j, k, boxLines, boxExtra)}</div></div>`;
+/* ผู้เสนอ / ผู้อนุมัติ แยกรายฉบับ (ว่าง = ใช้ค่าจากแท็บผู้ลงนาม) */
+const SG = (j, k, def) => { const o = (j.docs[k] || {}).sg; return o && String(o.name || '').trim() ? o : def; };
+const AP = (j, k) => { const o = (j.docs[k] || {}).ap; return o && String(o.name || '').trim() ? o : j.mgr; };
+const sigRow = (j, k, boxLines, who, extra, boxExtra) => `<div class="sigst"><div class="sgn2">${signer(SG(j, k, who), extra)}</div><div class="bx2">${approverBox(j, k, boxLines, boxExtra)}</div></div>`;
 
 /* ---------------- 1. แต่งตั้ง กก.ราคากลาง + เจ้าหน้าที่ TOR ---------------- */
 function R_d1(j, c) {
@@ -490,7 +497,7 @@ function R_d1(j, c) {
  ${P('3.1 ขออนุมัติแต่งตั้งคณะกรรมการกำหนดราคากลาง และเจ้าหน้าที่ร่างขอบเขตงาน ฯ เพื่อดำเนินการจัดซื้อหม้อแปลงไฟฟ้าดังกล่าว ดังต่อไปนี้')}
  <p class="inn kwn"><span class="nb sub3">3.1.1</span>คณะกรรมการกำหนดราคากลาง</p>${pc}<p style="padding-left:calc(var(--sub3) + 9mm)">หน้าที่พิจารณากำหนดราคากลาง</p>
  <p class="inn kwn"><span class="nb sub3">3.1.2</span>เจ้าหน้าที่ร่างขอบเขตงาน ฯ (TOR)</p>${cmLines([{ name: j.officer.name, pos: j.officer.pos, role: '' }], '', '', 'var(--sub3)')}<p style="padding-left:calc(var(--sub3) + 9mm)">เจ้าหน้าที่ร่างขอบเขตงาน</p>
- <div class="gap"></div>${PK(closing(j, 'd1', 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติและแจ้งคณะกรรมการกำหนดราคากลาง, เจ้าหน้าที่ร่างขอบเขตงาน ฯ ดำเนินการต่อไป'))}
+ ${PK(closing(j, 'd1', 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติและแจ้งคณะกรรมการกำหนดราคากลาง, เจ้าหน้าที่ร่างขอบเขตงาน ฯ ดำเนินการต่อไป'))}
  ${sigRow(j, 'd1', [`เรียน   ${w.head}`, 'คณะกรรมการกำหนดราคากลาง', 'เจ้าหน้าที่ร่างขอบเขตงาน ฯ', '- อนุมัติข้อ 3.1.1 และ 3.1.2', '- ดำเนินการต่อไป'], j.head)}</div>`; }
 
 /* ---------------- 2. ขออนุมัติราคากลาง ---------------- */
@@ -498,7 +505,7 @@ function R_d2(j, c) {
   return `<div class="page">${memoHead(j, 'd2', { from: 'คณะกรรมการกำหนดราคากลาง', to: w.mgrS, subj: `ขออนุมัติกำหนดราคากลาง จัดซื้อ${w.tf} เพื่อใช้ใน${w.proj}`, attn: w.mgrS })}
  ${P(`ตามที่ ${SET.office} มีความประสงค์จะจัดซื้อหม้อแปลงไฟฟ้า เพื่อติดตั้งใช้งานก่อสร้างขยายเขตระบบจำหน่าย งบผู้ใช้ไฟ (02.2) ${v(j.branch, '')} – ${v(j.cust)} ${w.loc} โดยในส่วนของงานติดตั้งหม้อแปลง ผู้ใช้ไฟมีความประสงค์ให้ ${SET.office} ติดตั้ง${w.lowloss} ขนาด ${w.kva} เควีเอ จาก ${w.vendor} ตามหนังสือขอใช้บริการงานก่อสร้างขยายเขตระบบจำหน่ายไฟฟ้า ลว. ${dt(j.reqDate)} เลขที่รับ ${v(j.recvNo)} ลว. ${dt(j.recvDate)} และตามอนุมัติที่ ${refNo(j, 'd1')} ลว. ${dt(j.docs.d1.date)} แต่งตั้งคณะกรรมการกำหนดราคากลาง นั้น`)}
  ${P(`คณะกรรมการกำหนดราคากลางได้พิจารณาแล้ว เพื่อให้การจัดซื้อหม้อแปลงไฟฟ้าดังกล่าว ได้สำเร็จลุล่วงไปด้วยดี ทันตามแผนที่กำหนดไว้ และเพื่อให้ถูกต้องตาม${esc(SET.reg1)} คณะกรรมการกำหนดราคากลาง จึงขอกำหนดราคากลางของการจัดซื้อหม้อแปลง ตามที่ส่วนเกี่ยวข้องได้จัดทำประมาณการไว้แล้ว เป็นจำนวนเงิน ${mny(c.net)} บาท ภาษีมูลค่าเพิ่ม 7 % เป็นเงิน ${mny(c.vat)} บาท รวมเป็นเงินราคากลางทั้งสิ้น ${mny(c.total)} บาท (${bt(c.total)})`)}
- <div class="gap"></div>${PK(closing(j, 'd2', 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติราคากลางต่อไป'))}<div class="gap"></div>
+ ${PK(closing(j, 'd2', 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติราคากลางต่อไป'))}<div class="gap"></div>
  <div class="sigc kwn" style="margin-top:6mm"><div class="bxc2" data-later="1">${approverBox(j, 'd2', ['เรียน   คณะกรรมการกำหนดราคากลาง', '- อนุมัติราคากลาง', '- ดำเนินการต่อไป'])}</div><div class="sgc">${cmSign(j.priceCm)}</div></div></div>`; }
 
 /* ---------------- 3. ขอเห็นชอบ TOR + ตัว TOR ---------------- */
@@ -506,7 +513,7 @@ function R_d3(j, c) {
   const memo = `<div class="page">${memoHead(j, 'd3', { from: 'เจ้าหน้าที่จัดทำร่างขอบเขตงาน', to: w.mgrS, subj: `ขอความเห็นชอบร่างขอบเขตแบบรูปรายการหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะซื้อและหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ เพื่อจัดซื้อ${w.tf} เพื่อใช้ใน${w.proj}`, attn: `${w.mgrS} ผ่าน ${w.head}` })}
  ${P(`ตามอนุมัติที่ ${refNo(j, 'd1')} ลว. ${dt(j.docs.d1.date)} ได้แต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตแบบรูปรายการหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะซื้อ (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ เพื่อจัดซื้อ${w.tf} ขนาด ${w.kva} เควีเอ จำนวน ${v(j.qty)} เครื่อง สำหรับติดตั้งใช้ใน${w.proj} ${w.loc} ตามหนังสือเลขที่รับ ${v(j.recvNo)} ลว. ${dt(j.recvDate)} ขอใช้บริการงานก่อสร้างขยายเขตระบบจำหน่ายไฟฟ้า ดังกล่าวนั้น`)}
  ${P(`เพื่อให้การดำเนินการจัดซื้อ เป็นไปตาม${esc(SET.reg1)} และตาม${esc(SET.reg2)} เจ้าหน้าที่ร่างขอบเขต ฯ ได้จัดทำร่างขอบเขตแบบรูปรายการหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุเรียบร้อยแล้ว พร้อมกำหนดใช้รายละเอียดคุณลักษณะเฉพาะของพัสดุ ตามแบบมาตรฐานของ กฟภ. โดยกำหนดพิจารณาคัดเลือกข้อเสนอตามเกณฑ์ราคา`)}
- <div class="gap"></div>${PK(closing(j, 'd3', 'จึงเรียนมาเพื่อโปรดพิจารณา เห็นชอบร่างขอบเขตแบบรูปรายการหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะจัดซื้อ และพิจารณาคัดเลือกตามเกณฑ์ราคาต่อไป'))}
+ ${PK(closing(j, 'd3', 'จึงเรียนมาเพื่อโปรดพิจารณา เห็นชอบร่างขอบเขตแบบรูปรายการหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะจัดซื้อ และพิจารณาคัดเลือกตามเกณฑ์ราคาต่อไป'))}
  ${sigRow(j, 'd3', [`เรียน   ${j.headAbbr}, เจ้าหน้าที่จัดทำร่างขอบเขตฯ`, '- เห็นชอบ', '- ดำเนินการต่อไป'], j.officer, ['เจ้าหน้าที่ร่างขอบเขตงาน'])}</div>`;
   const q = ['มีความสามารถตามกฎหมาย', 'ไม่เป็นบุคคลล้มละลาย', 'ไม่อยู่ระหว่างเลิกกิจการ', 'ไม่เป็นบุคคลซึ่งอยู่ระหว่างถูกระงับการยื่นข้อเสนอหรือทำสัญญากับหน่วยงานของรัฐ',
     'ไม่เป็นบุคคลซึ่งถูกแจ้งเวียนชื่อให้เป็นผู้ทิ้งงานของหน่วยงานของรัฐตามมาตรา 109', 'คุณสมบัติหรือลักษณะต้องห้ามอื่นตามที่คณะกรรมการนโยบายประกาศกำหนดในราชกิจจานุเบกษา', 'เป็นนิติบุคคลหรือบุคคลธรรมดาผู้มีอาชีพขายพัสดุดังกล่าว',
@@ -541,21 +548,21 @@ function R_d4(j, c) {
  ${H('6. วิธีจะซื้อหรือจ้าง และเหตุผลที่จะต้องซื้อหรือจ้างโดยวิธีนั้น')}${P(`พิจารณาเห็นสมควรดำเนินการจัดซื้อจัดจ้างโดยวิธีเฉพาะเจาะจง ตาม${esc(SET.reg1)} และตาม${esc(SET.reg2)} เนื่องจากการจัดซื้อจัดจ้างครั้งนี้ ${esc(SET.manual)}`)}
  ${H('7. ข้อเสนออื่นๆ')}${P('ให้คณะกรรมการจัดซื้อ ดำเนินการจัดซื้อ ติดต่อตกลงราคากับผู้ขาย/ผู้รับจ้างโดยตรง ทั้งนี้ ระยะเวลาในการดำเนินการของคณะกรรมการตามคู่มือปฏิบัติงาน (Work Manual) ดังรายชื่อต่อไปนี้')}
  <p class="inn kwn"><span class="nb sub">7.1</span>คณะกรรมการจัดซื้อ</p>${cmLines(j.buyCm, '()', '', 'var(--sub)')}<p class="inn kwn"><span class="nb sub">7.2</span>คณะกรรมการตรวจรับงานซื้อ</p>${cmLines(j.inspCm, '()', '', 'var(--sub)')}
- <div class="gap"></div>${PK(closing(j, 'd4', `จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้ดำเนินการจัดซื้อ โดยวิธีเฉพาะเจาะจง และดำเนินการตาม${SET.reg1} และตาม${SET.reg2} ดังกล่าวข้างต้น`))}
+ ${PK(closing(j, 'd4', `จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้ดำเนินการจัดซื้อ โดยวิธีเฉพาะเจาะจง และดำเนินการตาม${SET.reg1} และตาม${SET.reg2} ดังกล่าวข้างต้น`))}
  ${sigRow(j, 'd4', [`เรียน   ${w.head}`, '- เห็นชอบ/อนุมัติ', '- ดำเนินการต่อไป'], j.officer)}</div>`; }
 
 /* ---------------- 5–6. หนังสือภายนอก ---------------- */
-function extTail(j) { return `<div class="gap"></div><div class="kwn" style="margin-left:75mm"><div class="sc">ขอแสดงความนับถือ</div><div class="gap2"></div><div class="gap2"></div><div class="gap2"></div>${signer(j.mgr)}</div>
+function extTail(j, k) { return `<div class="gap"></div><div class="kwn" style="margin-left:75mm"><div class="sc">ขอแสดงความนับถือ</div><div class="gap2"></div><div class="gap2"></div><div class="gap2"></div>${signer(AP(j, k))}</div>
  <div class="tobottom"><div>${ef(j.unit)}</div><div>โทรศัพท์ ${esc(SET.phone)}</div></div>`; }
 function R_d5(j, c) {
   return `<div class="page">${extHead(j, 'd5', { subj: 'ขอเชิญชวนให้เสนอราคา', attn: `ผู้จัดการ ${j.vendor || '..........'}` })}
  ${P(`ด้วย${esc(SET.officeFull)} มีความประสงค์จะจัดซื้อหม้อแปลงไฟฟ้า ${w.kvaTh} ที่นอกเหนือจากสเปคหม้อแปลงไฟฟ้าที่ กฟภ.กำหนด เพื่อติดตั้งใช้งานก่อสร้างขยายเขตระบบจำหน่าย งบผู้ใช้ไฟ (02.2) ${v(j.branch, '')} – ${v(j.cust)} ${w.loc} ตามรายงานขอซื้อที่ได้รับอนุมัติตามหนังสือที่ ${refNo(j, 'd4')} ลว. ${dt(j.docs.d4.date)}`)}
  ${P(`จึงขอให้ท่านเสนอราคา โดยจัดส่งใบเสนอราคา (รวมภาษีมูลค่าเพิ่ม) ให้${esc(SET.officeFull)} ภายในวันที่ ${dt(j.inviteDue)} โดยติดต่อกับเจ้าหน้าที่โดยตรง หรือสามารถสอบถามเพิ่มเติมได้ที่ ${esc(SET.phone)} ในวัน และเวลาราชการ`)}
- ${PK(closing(j, 'd5', 'จึงเรียนมาเพื่อโปรดทราบ'))}${extTail(j)}</div>`; }
+ ${PK(closing(j, 'd5', 'จึงเรียนมาเพื่อโปรดทราบ'))}${extTail(j, 'd5')}</div>`; }
 function R_d6(j, c) {
   return `<div class="page">${extHead(j, 'd6', { subj: 'ขอต่อรองราคา', attn: `ผู้จัดการ ${j.vendor || '..........'}` })}
  ${P(`ตามหนังสือใบเสนอราคาเลขที่ ${v(j.quoteNo)} ลงวันที่ ${dt(j.quoteDate)} เลขที่รับ ${v(j.quoteRecv)} ลงวันที่ ${dt(j.quoteRecvDate)} ซึ่งเสนอราคาตามหนังสือเชิญชวนที่ ${refNo(j, 'd5')} ลว. ${dt(j.docs.d5.date)} นั้น ทาง${esc(SET.officeFull)} ได้พิจารณาราคาแล้ว เห็นว่าราคาที่เสนอมานั้น ยังเป็นราคาที่ค่อนข้างสูง จึงขอให้ ${w.vendor} พิจารณาลดราคาหม้อแปลงไฟฟ้าระบบ ${w.kvaTh} ลงอีก จักขอบคุณยิ่ง`)}
- ${PK(closing(j, 'd6', 'จึงเรียนมาเพื่อโปรดทราบ'))}${extTail(j)}</div>`; }
+ ${PK(closing(j, 'd6', 'จึงเรียนมาเพื่อโปรดทราบ'))}${extTail(j, 'd6')}</div>`; }
 
 /* ---------------- 7. ผลการพิจารณา ---------------- */
 function R_d7(j, c) {
@@ -573,7 +580,7 @@ function R_d7(j, c) {
  <tr><td class="ctr">1.</td><td>หม้อแปลง ${w.kva} เควีเอ</td><td class="ctr">${v(j.qty)}</td><td class="r">${mny(c.unit)}</td><td class="r">${mny(c.net)}</td></tr>
  <tr><td colspan="4" class="r">ภาษีมูลค่าเพิ่ม</td><td class="r">${mny(c.vat)}</td></tr>
  <tr><td colspan="4" class="r"><b>รวมเป็นเงินรวมภาษีมูลค่าเพิ่ม (${bt(c.total)})</b></td><td class="r"><b>${mny(c.total)}</b></td></tr></table>
- <div class="gap"></div>${PK(closing(j, 'd7', 'จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติสั่งซื้อ, ลงนามในใบสั่งซื้อ พร้อมนี้ได้แนบรายละเอียดผลการเสนอราคามาเพื่อประกอบการพิจารณาด้วยแล้ว'))}
+ ${PK(closing(j, 'd7', 'จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติสั่งซื้อ, ลงนามในใบสั่งซื้อ พร้อมนี้ได้แนบรายละเอียดผลการเสนอราคามาเพื่อประกอบการพิจารณาด้วยแล้ว'))}
  <div class="sigc kwn" style="margin-top:6mm"><div class="bxc2" data-later="1">${approverBox(j, 'd7', ['เรียน   คณะกรรมการฯ, ' + j.headAbbr, '- อนุมัติ', '- ลงนามใบสั่งซื้อ/สั่งจ้าง'])}</div><div class="sgc">${cmSign(j.buyCm)}</div></div></div>`; }
 
 /* ---------------- 8. ผลการตรวจรับ ---------------- */
@@ -586,7 +593,7 @@ function R_d8(j, c) {
  <table class="t" style="width:120mm;margin:2mm 0 2mm 20mm"><colgroup><col style="width:14mm"><col><col style="width:36mm"></colgroup><tr><th>ลำดับ</th><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr>
  <tr><td class="ctr">1</td><td>หม้อแปลงขนาด ${w.kva} เควีเอ</td><td class="r">${mny(c.net)}</td></tr><tr><td class="ctr">2</td><td>ภาษีมูลค่าเพิ่ม 7%</td><td class="r">${mny(c.vat)}</td></tr><tr><td class="ctr">3</td><td>รวมทั้งสิ้น</td><td class="r">${mny(c.total)}</td></tr></table>
  ${H('3. ข้อพิจารณา')}${P(`คณะกรรมการตรวจรับได้พิจารณาแล้วเห็นว่า ${w.vendor} ได้ดำเนินการส่งมอบหม้อแปลงไฟฟ้า พิกัด ${v(j.kv)} kV ${w.size} เรียบร้อยถูกต้องตามใบสั่งซื้อ/สั่งจ้างทุกประการ จึงเห็นควรดำเนินการ รับมอบงานซื้อหม้อแปลงไฟฟ้า (แบบ Low Loss) หมายเลขงาน ${v(j.wbs)} (ธุรกิจเสริม)`)}
- <div class="gap"></div>${PK(closing(j, 'd8', 'จึงเรียนมาเพื่อโปรดทราบและพิจารณาดำเนินการต่อไป'))}
+ ${PK(closing(j, 'd8', 'จึงเรียนมาเพื่อโปรดทราบและพิจารณาดำเนินการต่อไป'))}
  <div class="sigc kwn" style="margin-top:6mm"><div class="bxc2" data-later="1">${approverBox(j, 'd8', ['เรียน   คณะกรรมการฯ, ' + j.headAbbr, '- เพื่อดำเนินการต่อไป'])}</div><div class="sgc">${cmSign(j.inspCm.map((m, i) => Object.assign({}, m, { role: i ? m.role : 'ประธานกรรมการตรวจรับ' })))}</div></div></div>`; }
 
 /* ---------------- 9. ขออนุมัติจ่ายเงิน ---------------- */
@@ -604,11 +611,17 @@ function R_d9(j, c) {
  ${H('3. ข้อพิจารณาและข้อเสนอแนะ')}${P(`${ef(j.deptFull)} พิจารณาแล้วจึงเห็นควรดำเนินการ ดังนี้`)}
  ${P(`3.1 อนุมัติการเบิกจ่ายเงินค่าซื้อ${w.tf2} พิกัด ${v(j.kv)} kV ${w.size} หมายเลขงาน ${v(j.wbs)} (ธุรกิจเสริม) สำหรับงานงบผู้ใช้ไฟเป็นเงิน ${mny(c.net)} บาท ภาษีมูลค่าเพิ่ม ${mny(c.vat)} บาท รวมเป็นเงินทั้งสิ้น ${mny(c.total)} บาท (${bt(c.total)}) รวมภาษีมูลค่าเพิ่ม ให้แก่${w.vendor}`)}
  ${P(`3.2 การเบิกจ่ายเงินค่าจัดซื้อพัสดุฯ จากงบผู้ใช้ไฟ หมายเลข WBS : ${v(j.wbs)} เป็นเงิน ${mny(c.net)} บาท ภาษีมูลค่าเพิ่ม ${mny(c.vat)} บาท รวมเป็นเงินทั้งสิ้น ${mny(c.total)} บาท`)}
- <div class="gap"></div>${PK(closing(j, 'd9', `จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติเบิกจ่ายค่าซื้อฯ ให้กับ${j.vendor || '..........'} ตามข้อ 3.1 ต่อไป`))}
+ ${PK(closing(j, 'd9', `จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติเบิกจ่ายค่าซื้อฯ ให้กับ${j.vendor || '..........'} ตามข้อ 3.1 ต่อไป`))}
  ${sigRow(j, 'd9', [`เรียน   ${j.headAbbr}, หผ.บง.`], j.head, null, amt)}</div>`; }
 
 const RENDER = { d1: R_d1, d2: R_d2, d3: R_d3, d4: R_d4, d5: R_d5, d6: R_d6, d7: R_d7, d8: R_d8, d9: R_d9 };
-function renderPages(j, keys) { const c = calc(j); w = W(j); return keys.map(k => { hdoc = ['d1', 'd4', 'd7', 'd8', 'd9'].includes(k); const h = RENDER[k](j, c); hdoc = false; return h; }).join(''); }
+function renderPages(j, keys) { const c = calc(j); w = W(j); return keys.map(k => { if (MANUAL[k]) return MANUAL[k]; hdoc = ['d1', 'd4', 'd7', 'd8', 'd9'].includes(k); const h = RENDER[k](j, c).replace(/<div class="page"/g, `<div data-doc="${k}" class="page"`); hdoc = false; return h; }).join(''); }
+/* ---------- ฉบับที่แก้บนหน้ากระดาษ: เก็บแบบบีบอัดในงาน (docs[k].hz) ---------- */
+let MANUAL = {}, EDITED = new Set();
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
+async function zip(str) { const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(); return b64(new Uint8Array(buf)); }
+async function unzip(b) { const u8 = Uint8Array.from(atob(b), ch => ch.charCodeAt(0)); return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+async function loadManual(j) { MANUAL = {}; EDITED = new Set(); for (const k of DK) { const h = (j.docs[k] || {}).hz; if (h) try { MANUAL[k] = await unzip(h); } catch (e) {} } }
 function thaiNumify(root) { if (!SET.thaiNum) return; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while (n = tw.nextNode()) { if (/[0-9]/.test(n.nodeValue) && !n.parentNode.closest('.nothai')) n.nodeValue = toThaiDigits(n.nodeValue); } }
 
 /* แบ่งหน้าอัตโนมัติ: เนื้อหาเกินหน้า → ยกส่วนท้ายขึ้นหน้าใหม่ · ตารางแบ่งข้ามหน้าได้ (ทำหัวตารางซ้ำ)
@@ -628,7 +641,7 @@ function paginate(box){
   while(cur.scrollHeight>cur.clientHeight+1&&cur.children.length>1&&guard++<20){
    if(cur.querySelector('.sigc:not(.side)')){cur.querySelectorAll('.sigc').forEach(x=>x.classList.add('side'));if(cur.scrollHeight<=cur.clientHeight+1)break;cur.querySelectorAll('.sigc').forEach(x=>x.classList.remove('side'))}
    const over=()=>cur.scrollHeight>cur.clientHeight+1,moved=[];
-   const nx=document.createElement('div');nx.className='page';nx.dataset.flow=pg.dataset.flow||'';nx.style.paddingTop=memo?'15mm':(pg.style.paddingTop||'');cur.after(nx);
+   const nx=document.createElement('div');nx.className='page';if(pg.dataset.doc)nx.dataset.doc=pg.dataset.doc;nx.dataset.flow=pg.dataset.flow||'';nx.style.paddingTop=memo?'15mm':(pg.style.paddingTop||'');cur.after(nx);
    const take=()=>{while(cur.children.length>1){const l=cur.lastElementChild;if(l.classList.contains('kwn')||l.classList.contains('gap')){moved.unshift(l);l.remove()}else break}};
    while(over()&&cur.children.length>1){const last=cur.lastElementChild;
     if(last.tagName==='TABLE'){const t2=splitTable(last,over);if(t2){moved.unshift(t2);break}}
@@ -692,6 +705,13 @@ async function issueNo(k, btn) {
   finally { btn.disabled = false; btn.textContent = old; }
 }
 
+/* ผู้เสนอ / ผู้อนุมัติ รายฉบับ */
+const DEF_SG = { d1: 'head', d3: 'officer', d4: 'officer', d9: 'head' };
+function signerFields(j, k) {
+  const s = j.docs[k], ext = DOCS.find(d => d.k === k).ext, sgKey = DEF_SG[k];
+  const box = (f, label, def) => { const o = s[f] || {}; return `<div class="sgf"><span class="muted">${label}</span><input data-sp="${k}.${f}.name" list="staff" value="${esc(o.name || '')}" placeholder="${esc(def.name || '—')}"><textarea data-sp="${k}.${f}.pos" rows="2" placeholder="${esc(def.pos || '')}">${esc(o.pos || '')}</textarea></div>`; };
+  return `<div class="sgrow">${sgKey ? box('sg', 'ผู้เสนอ', j[sgKey]) : ''}${box('ap', ext ? 'ผู้ลงนาม' : 'ผู้อนุมัติ', j.mgr)}</div><div class="muted" style="font-size:12px">เว้นว่าง = ใช้ชื่อจากแท็บผู้ลงนาม</div>`;
+}
 /* ---------------- views ---------------- */
 let cur = null, tab = 'info', pvSel = 'all', editing = false, pvReal = false;
 function setTop(t, s, back) { $('#ttl').textContent = t; $('#sub').innerHTML = s; $('#backBtn').style.display = back ? '' : 'none'; $('#bnav').style.display = cur ? 'flex' : 'none'; $('#delBtn').style.display = cur ? '' : 'none'; }
@@ -735,18 +755,41 @@ function jobView() { const j = cur, c = calc(j);
  ${d.refs.length ? `<div style="margin:3px 0">${refChips(j, d.k)}</div>` : ''}
  <div class="row" style="gap:6px;margin-top:3px;align-items:center;flex-wrap:wrap"><span class="muted">เลขที่</span><input class="num" data-dno="${d.k}" value="${esc(s.no || '')}" placeholder="—" ${s.bookRef ? 'readonly title="ออกจากระบบออกเลขหนังสือแล้ว"' : ''}>${s.no || d.ext ? '' : `<button class="btn sm g" data-gen="${d.k}">ออกเลข</button>`}
  <span class="muted">วันที่</span><input type="date" data-ddate="${d.k}" value="${s.date || ''}"><button class="btn sm" data-pv="${d.k}">👁 ดู</button></div>
+ ${s.hz ? `<div class="warnbox" style="margin:4px 0;padding:6px 8px;border-radius:8px;font-size:13px">ฉบับนี้แก้บนหน้าหนังสือแล้ว — ข้อมูลที่แก้ภายหลังจะไม่อัปเดตในฉบับนี้ <button class="btn sm" data-reset="${d.k}">↺ ใช้แบบอัตโนมัติ</button></div>` : ''}
+ ${signerFields(j, d.k)}
  <details class="more"><summary>แก้ข้อความเฉพาะฉบับนี้</summary>
  ${(d.ext ? ['subj:เรื่อง', 'attn:เรียน'] : ['from:จาก', 'to:ถึง', 'subj:เรื่อง', 'attn:เรียน']).map(z => { const [a, b] = z.split(':'); return `<label class="f"><span>${b} (เว้นว่าง = ค่าอัตโนมัติ)</span><input data-ov="${d.k}.${a}" value="${esc(ov[a] || '')}"></label>`; }).join('')}
  <label class="f"><span>คำลงท้าย</span><input data-ov="${d.k}.close" value="${esc(ov.close || '')}" placeholder="(ค่าอัตโนมัติ)"></label>${d.ext ? '' : `<label class="f"><span>ข้อความในกรอบสั่งการของผู้อนุมัติ (บรรทัดละข้อ)</span><textarea data-ov="${d.k}.box" rows="3" placeholder="(ค่าอัตโนมัติ)">${esc(ov.box || '')}</textarea></label>`}</details></div></div>`; }).join('')}`;
   const pv = `<div class="pvbar"><b>ตัวอย่างพิมพ์</b><select id="pvSel" style="border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;max-width:100%">${[['all', 'ทั้งชุด (9 ฉบับ)'], ...DOCS.map((d, x) => [d.k, (x + 1) + '. ' + d.short])].map(([a, t]) => `<option value="${a}" ${pvSel === a ? 'selected' : ''}>${t}</option>`).join('')}</select>
- <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum ? 'checked' : ''}> เลขไทย</label><label class="muted"><input type="checkbox" id="hl" ${store.get('tfbuy_hl', true) ? 'checked' : ''}> ไฮไลต์ข้อความที่เติม</label><label class="muted"><input type="checkbox" id="ed" ${editing ? 'checked' : ''}> แก้บนกระดาษ</label><span class="sp"></span><button class="btn" id="zoomBtn">${pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'}</button><button class="btn" id="pdfBtn">⬇ PDF ขนาดจริง</button><button class="btn p" id="prt">🖨 พิมพ์</button></div><div class="sheetbox ${pvReal ? 'real' : ''}" id="sheets"></div>`;
+ <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum ? 'checked' : ''}> เลขไทย</label><label class="muted"><input type="checkbox" id="hl" ${store.get('tfbuy_hl', true) ? 'checked' : ''}> ไฮไลต์ข้อความที่เติม</label><button class="btn ${editing ? 'p' : ''}" id="edBtn">${editing ? '💾 บันทึกที่แก้' : '✏️ แก้บนหน้าหนังสือ'}</button>${editing ? '<button class="btn" id="edCancel">ยกเลิก</button>' : ''}<span class="sp"></span><button class="btn" id="zoomBtn">${pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'}</button><button class="btn" id="pdfBtn">⬇ PDF ขนาดจริง</button><button class="btn p" id="prt">🖨 พิมพ์</button></div><div class="sheetbox ${pvReal ? 'real' : ''}" id="sheets"></div>`;
   $('#view').innerHTML = tab === 'pv' ? pv : `<div class="split"><div>${L}<div style="height:60px"></div></div><div class="pv" id="pvcol">${pv}</div></div>`;
   bindJob(); drawSheets(); }
+/* แตะช่องไหน เลื่อนหน้าหนังสือไปยังข้อความนั้น */
+function seekField(el) {
+  const col = $('#pvcol'); if (!col || !$('#sheets')) return;
+  const ds = el.dataset, docK = (ds.sp || ds.ov || ds.dno || ds.ddate || '').split('.')[0] || null;
+  let val = String(el.value || '').trim(); const c = [];
+  if (el.type === 'date' && val) c.push(thDate(val));
+  else if (val) { c.push(val); const n = +String(val).replace(/,/g, ''); if (el.type === 'number' && !isNaN(n) && n >= 1000) c.push(money(n)); if (/\n/.test(val)) c.unshift(val.split(/\n/)[0]); if (/^(นาย|นางสาว|นาง)/.test(val) === false && /name$/.test(ds.p || ds.sp || '')) c.push(withPre(val)); }
+  const cand = c.map(x => SET.thaiNum ? toThaiDigits(x) : x).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x.length >= 1);
+  const find = () => { const scope = docK ? `#sheets .page[data-doc="${docK}"]` : '#sheets .page'; const pages = [...document.querySelectorAll(scope)];
+    if (ds.ov) { const o = pages.map(p => p.querySelector('.fv.ov')).find(Boolean); if (o) return o; }
+    for (const x of cand) for (const p of pages) { const hit = [...p.querySelectorAll('.fv')].find(f => f.textContent.replace(/\s+/g, ' ').includes(x)); if (hit) return hit; }
+    return pages[0] || null; };
+  let t = find();
+  if (docK && !t && pvSel !== 'all' && pvSel !== docK) { pvSel = docK; const ps = $('#pvSel'); if (ps) ps.value = docK; drawSheets(); t = find(); }
+  if (!t && pvSel !== 'all') { pvSel = 'all'; const ps = $('#pvSel'); if (ps) ps.value = 'all'; drawSheets(); t = find(); }
+  if (!t) return;
+  const cr = col.getBoundingClientRect(), tr = t.getBoundingClientRect();
+  col.scrollTo({ top: col.scrollTop + tr.top - cr.top - col.clientHeight / 3, behavior: 'smooth' });
+  if (t.classList.contains('page')) return;
+  document.querySelectorAll('#sheets .seek').forEach(x => x.classList.remove('seek')); t.classList.add('seek'); setTimeout(() => t.classList.remove('seek'), 1800);
+}
 function toggleReal() { pvReal = !pvReal; const zb = $('#zoomBtn'); if (zb) zb.textContent = pvReal ? '↔ พอดีจอ' : '🔍 ขนาดจริง'; drawSheets(); if (pvReal) toast('ขนาดเท่ากระดาษ A4 จริง (100%) — เลื่อนซ้าย/ขวาเพื่อดู'); }
 function drawSheets() { const box = $('#sheets'); if (!box) return; const keys = pvSel === 'all' ? DK : [pvSel];
   box.innerHTML = renderPages(cur, keys); thaiNumify(box); paginate(box);
   const pages = [...box.querySelectorAll('.page')]; const BW = box.clientWidth || 600; const z = pvReal ? 1 : Math.min(1, (BW - 4) / (210 * 3.7795)); box.classList.toggle('real', pvReal);
-  pages.forEach(p => { const wr = document.createElement('div'); wr.className = 'sheetwrap'; p.parentNode.insertBefore(wr, p); wr.appendChild(p); wr.style.zoom = z; if (!editing) wr.ondblclick = toggleReal; if (p.scrollHeight > p.clientHeight + 2) wr.classList.add('ovf'); if (editing) p.contentEditable = true; }); }
+  pages.forEach(p => { const wr = document.createElement('div'); wr.className = 'sheetwrap'; p.parentNode.insertBefore(wr, p); wr.appendChild(p); wr.style.zoom = z; if (!editing) wr.ondblclick = toggleReal; if (p.scrollHeight > p.clientHeight + 2) wr.classList.add('ovf'); if (editing) { p.contentEditable = true; p.addEventListener('input', () => EDITED.add(p.dataset.doc)); } if (MANUAL[p.dataset.doc]) wr.classList.add('manual'); }); }
 function bindJob() { const j = cur; const V = $('#view');
   const redraw = () => { save(); clearTimeout(bindJob._t); bindJob._t = setTimeout(() => { drawSheets(); const c = calc(j); const sa = $('#subAmt'); if (sa) sa.textContent = `${money(c.total)} บาท`; $('#ttl').textContent = jobTitle(j); }, 250); };
   V.querySelectorAll('[data-p]').forEach(el => el.oninput = () => { const ks = el.dataset.p.split('.'); let o = j; ks.slice(0, -1).forEach(k => o = o[k]); let val = el.value; if (el.type === 'number') val = +val; o[ks.at(-1)] = val;
@@ -760,10 +803,18 @@ function bindJob() { const j = cur; const V = $('#view');
   V.querySelectorAll('[data-ddate]').forEach(el => el.onchange = () => { j.docs[el.dataset.ddate].date = el.value; redraw(); });
   V.querySelectorAll('[data-ov]').forEach(el => el.oninput = () => { const [k, f] = el.dataset.ov.split('.'); const d = j.docs[k]; d.ov = d.ov || {}; d.ov[f] = el.value; redraw(); });
   V.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => issueNo(b.dataset.gen, b));
+  V.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => resetManual(b.dataset.reset));
+  V.querySelectorAll('[data-sp]').forEach(el => el.oninput = () => { const [k, f, a] = el.dataset.sp.split('.'); const d = j.docs[k]; d[f] = d[f] || { name: '', pos: '' }; d[f][a] = el.value;
+    if (a === 'name') { learnPre(el.value); const st = findStaff(el.value); if (st && st.pos) { d[f].pos = st.pos; const pe = V.querySelector(`[data-sp="${k}.${f}.pos"]`); if (pe) pe.value = st.pos; } } redraw(); });
+  V.querySelectorAll('[data-p],[data-sp],[data-ov],[data-dno],[data-ddate]').forEach(el => el.addEventListener('focus', () => seekField(el)));
   V.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { pvSel = b.dataset.pv; if (innerWidth < 1100) { tab = 'pv'; jobView(); } else { $('#pvSel').value = pvSel; drawSheets(); $('#pvcol').scrollTop = 0; } });
   const ps = $('#pvSel'); if (ps) ps.onchange = () => { pvSel = ps.value; drawSheets(); };
   const tn = $('#tn'); if (tn) tn.onchange = () => { SET.thaiNum = tn.checked; store.set('tfbuy_thainum', tn.checked); drawSheets(); };
-  const ed = $('#ed'); if (ed) ed.onchange = () => { editing = ed.checked; $('#app').classList.toggle('editing', editing); drawSheets(); if (editing) toast('คลิกที่ข้อความบนกระดาษเพื่อแก้ไขก่อนพิมพ์'); };
+  const eb = $('#edBtn'); if (eb) eb.onclick = async () => {
+    if (!editing) { editing = true; EDITED = new Set(); $('#app').classList.add('editing'); jobView(); toast('คลิกที่ข้อความบนกระดาษเพื่อแก้ แล้วกด “บันทึกที่แก้”'); return; }
+    try { await saveManual(); } catch (e) { toast(e.message || String(e)); return; }
+    editing = false; $('#app').classList.remove('editing'); jobView(); };
+  const ec = $('#edCancel'); if (ec) ec.onclick = () => { editing = false; EDITED = new Set(); $('#app').classList.remove('editing'); jobView(); };
   const zb = $('#zoomBtn'); if (zb) zb.onclick = () => toggleReal();
   const hl = $('#hl'); if (hl) hl.onchange = () => { store.set('tfbuy_hl', hl.checked); document.body.classList.toggle('nohl', !hl.checked); };
   document.body.classList.toggle('nohl', !store.get('tfbuy_hl', true));
@@ -796,6 +847,20 @@ async function savePdf(btn) {
   } catch (e) { toast(e.message || String(e)); }
   finally { box.remove(); btn.disabled = false; btn.textContent = old; }
 }
+async function saveManual() {
+  if (!EDITED.size) { toast('ยังไม่ได้แก้ข้อความบนหน้าหนังสือ'); return; }
+  const saved = [];
+  for (const k of EDITED) {
+    const html = [...document.querySelectorAll(`#sheets .page[data-doc="${k}"]`)].map(p => { const c = p.cloneNode(true); c.removeAttribute('contenteditable'); return c.outerHTML; }).join('');
+    if (!html) continue;
+    const hz = await zip(html), old = cur.docs[k].hz;
+    cur.docs[k].hz = hz;
+    if (JSON.stringify(cur).length > 46000) { cur.docs[k].hz = old; throw new Error('ข้อมูลงานจะยาวเกินที่ระบบเก็บได้ — แก้บนหน้าหนังสือได้อีกไม่กี่ฉบับ ลองคืนค่าอัตโนมัติฉบับที่ไม่จำเป็น'); }
+    MANUAL[k] = html; saved.push(DK.indexOf(k) + 1);
+  }
+  EDITED = new Set(); save(); toast('บันทึกการแก้ฉบับที่ ' + saved.join(', ') + ' แล้ว');
+}
+function resetManual(k) { delete cur.docs[k].hz; delete MANUAL[k]; save(); jobView(); toast('ฉบับที่ ' + (DK.indexOf(k) + 1) + ' กลับเป็นแบบอัตโนมัติแล้ว'); }
 function doPrint() { const keys = pvSel === 'all' ? DK : [pvSel]; const pa = $('#printArea');
   if (!editing) drawSheets();
   pa.innerHTML = [...document.querySelectorAll('#sheets .page')].map(p => { const c = p.cloneNode(true); c.removeAttribute('contenteditable'); return c.outerHTML; }).join('');
@@ -826,7 +891,7 @@ function listView() {
   history.replaceState(null, '', location.pathname);
 }
 async function newJob() {
-  const j = blankJob(), last = store.get('tfbuy_last', null);
+  const j = blankJob(), last = store.get('tfbuy_last', null); MANUAL = {}; EDITED = new Set();
   setDept(j, 'ผปร.');
   if (last) ['head', 'officer', 'mgr', 'priceCm', 'buyCm', 'inspCm'].forEach(k => { if (last[k]) j[k] = JSON.parse(JSON.stringify(last[k])); });
   busy(true);
@@ -836,7 +901,7 @@ async function newJob() {
 }
 async function openJob(id) {
   busy(true);
-  try { const r = await api('get', { id }); cur = fixJob(r.job); learnJob(cur); tab = 'info'; dirty = false; setSave('ok'); jobView(); history.replaceState(null, '', '?id=' + id); $('#main').scrollTop = 0; }
+  try { const r = await api('get', { id }); cur = fixJob(r.job); await loadManual(cur); learnJob(cur); tab = 'info'; dirty = false; setSave('ok'); jobView(); history.replaceState(null, '', '?id=' + id); $('#main').scrollTop = 0; }
   catch (e) { toast('เปิดงานไม่สำเร็จ: ' + e.message); }
   finally { busy(false); }
 }
