@@ -267,6 +267,19 @@
     if (showForm) showLogin('login'); else location.href = HUB;
   }
 
+  /* บันทึกว่าเครื่องนี้เพิ่งใช้แอปนี้ (เปิดตรงจากไอคอน/ลิงก์ก็นับ) → แถว "ใช้ล่าสุด" ในหน้าศูนย์รวมเปลี่ยนทันที */
+  function noteUse() {
+    if (!APP || location.pathname === '/' || location.pathname === HUB) return;
+    try {
+      var f = JSON.parse(ls('pea_hub_fav') || '{}') || {}, k = APP + '|' + location.pathname.replace(/index\.html$/, ''), o = f[k];
+      if (typeof o === 'number') o = { n: o, t: 0 }; o = o || { n: 0, t: 0 };
+      var now = Date.now();
+      if (now - (o.t || 0) > 60000) o.n = (o.n || 0) + 1;   // เพิ่งกดจากศูนย์รวม (นับไปแล้ว) ไม่นับซ้ำ
+      o.t = now; f[k] = o; ls('pea_hub_fav', JSON.stringify(f));
+    } catch (e) {}
+  }
+  try { noteUse(); } catch (e) {}
+
   /* ---------- เริ่มทำงาน ---------- */
   function start() {
     if (ALT_ON) return;   // ใช้บัญชีภายนอก — ให้หน้าโปรแกรมตรวจเอง

@@ -385,7 +385,7 @@
 
       <!-- ใช้บ่อย — สร้างอัตโนมัติจากการใช้งานบนเครื่องนี้ -->
       <section class="fav-sec hide" id="favSec">
-        <div class="grp-h">ใช้บ่อย</div>
+        <div class="grp-h">ใช้ล่าสุด</div>
         <div class="fav-grid" id="favGrid"></div>
       </section>
 
@@ -970,11 +970,29 @@ function showUserPicker(){
    ใช้บ่อย — นับการเปิดใช้บนเครื่องนี้เก็บใน localStorage
    ไม่แตะหลังบ้าน ไม่เพิ่มการอ่านข้อมูล และเป็นของคนที่ถือเครื่องนี้จริง
    ===================================================================== */
-function favBump(app){
+/* เก็บ { n: จำนวนครั้ง, t: เวลาที่ใช้ล่าสุด } ต่อ "รหัสแอป|หน้า" — เปิดจากศูนย์รวม หรือเปิดตรงจากลิงก์/ไอคอน (pea-hub.js) ก็นับ */
+function favKey(app, href){
+  try{ const u = new URL(href, location.href); return app + '|' + (u.host === location.host ? u.pathname.replace(/index\.html$/,'') : u.host + u.pathname); }
+  catch(e){ return app + '|' + href; }
+}
+function favGet(f, app, href){
+  const a = f[favKey(app, href)], b = f[app + '|' + href];          // b = รูปแบบเดิม (นับอย่างเดียว)
+  const v = x => typeof x === 'number' ? { n:x, t:0 } : (x || { n:0, t:0 });
+  const A = v(a), B = v(b);
+  return { n: (A.n || 0) + (B.n || 0), t: Math.max(A.t || 0, B.t || 0) };
+}
+function favBump(app, href){
   if(!app) return;
-  const f = lsGet(K_FAV) || {};
-  f[app] = (f[app] || 0) + 1;
+  const f = lsGet(K_FAV) || {}, k = favKey(app, href), o = favGet(f, app, href);
+  delete f[app + '|' + href];
+  f[k] = { n: o.n + 1, t: Date.now() };
   lsSet(K_FAV, f);
+}
+function favAgo(t){
+  const m = Math.round((Date.now() - t) / 60000);
+  if(m < 2) return 'ใช้เมื่อสักครู่'; if(m < 60) return 'ใช้ ' + m + ' นาทีที่แล้ว';
+  const h = Math.round(m / 60); if(h < 24) return 'ใช้ ' + h + ' ชม.ที่แล้ว';
+  const d = Math.round(h / 24); return d === 1 ? 'ใช้เมื่อวาน' : 'ใช้ ' + d + ' วันที่แล้ว';
 }
 function buildFavRow(){
   const sec = document.getElementById('favSec'), box = document.getElementById('favGrid');
@@ -982,11 +1000,12 @@ function buildFavRow(){
   const f = lsGet(K_FAV) || {};
   const rows = Array.from(document.querySelectorAll('.app-grid .grp .app-tile[data-app]'))
     .filter(t=> !t.classList.contains('disabled'));
-  // 1) ของคนที่ถือเครื่องนี้เองก่อน — เปิดจากศูนย์รวมกี่ครั้ง
+  // 1) ของคนที่ถือเครื่องนี้เอง — เรียงตามที่ใช้ล่าสุดจริง (ใช้แล้วขึ้นหน้าสุดทันที) แล้วตามจำนวนครั้ง
+  const seenK = {};
   let hits = rows
-    .map(t=>({ t:t, n: f[t.dataset.app + '|' + t.getAttribute('href')] || 0 }))
-    .filter(x=> x.n > 0)
-    .sort((a,b)=> b.n - a.n);
+    .map(t=>{ const o = favGet(f, t.dataset.app, t.getAttribute('href')); return { t:t, n:o.n, ts:o.t, k:favKey(t.dataset.app, t.getAttribute('href')) }; })
+    .filter(x=>{ if(x.n <= 0 || seenK[x.k]) return false; seenK[x.k] = 1; return true; })
+    .sort((a,b)=> (b.ts - a.ts) || (b.n - a.n));
   // 2) เครื่องใหม่ยังไม่มีประวัติ — ใช้ยอดรวมของหน่วยงานที่โหลดมาอยู่แล้วไปก่อน ไม่เรียกหลังบ้านเพิ่ม
   if(hits.length < 2){
     const st = (lsGet(K_STATS) || {}).stats || {};
@@ -1005,6 +1024,7 @@ function buildFavRow(){
     a.href = x.t.getAttribute('href');
     a.dataset.app = x.t.dataset.app;
     a.dataset.track = x.t.dataset.track || '';
+    if(x.ts) a.dataset.ago = favAgo(x.ts);
     const ic = x.t.querySelector('.icon');
     a.innerHTML = (ic ? ic.outerHTML : '') +
       '<span class="fav-name">' + (x.t.dataset.short || x.t.querySelector('.name').textContent) + '</span>';
@@ -1097,6 +1117,9 @@ function setupDesktop(){
     a.style.setProperty('--i', i);
     const c = appCat[a.dataset.app + '|' + a.getAttribute('href')] || appCat[a.dataset.app];
     if(c) a.style.setProperty('--c', c[0]);
+    if(!a.querySelector('.fav-sub') && a.dataset.ago){
+      const nm0 = a.querySelector('.fav-name'); if(nm0) nm0.insertAdjacentHTML('beforeend', '<span class="fav-sub">' + a.dataset.ago + '</span>');
+    }
     if(!a.querySelector('.fav-sub')){
       const src = document.querySelector('.app-grid .grp .app-tile[data-app="' + a.dataset.app + '"][href="' + a.getAttribute('href') + '"] .tile-stat');
       const m = src && /เปิดใช้\s*([\d,]+)\s*ครั้ง/.exec(src.textContent);
@@ -1233,13 +1256,21 @@ function applyStats(stats, appList){
 }
 setTimeout(showGrid, 1500);   // กันค้าง
 
+/* กลับมาที่หน้าศูนย์รวม (ปุ่มย้อนกลับ / สลับแท็บ / แอปอื่นบันทึกการใช้) → จัดแถวใช้ล่าสุดใหม่ทันที */
+(function(){
+  let tm = 0; const re = ()=>{ clearTimeout(tm); tm = setTimeout(()=>{ try{ buildFavRow(); }catch(e){} }, 120); };
+  window.addEventListener('pageshow', e=>{ if(e.persisted) re(); });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') re(); });
+  window.addEventListener('storage', e=>{ if(e.key === K_FAV) re(); });
+})();
 /* บันทึกการเข้าใช้ก่อนเปิดโปรแกรม แล้วค่อยพาไป — ใช้ delegation เพื่อให้แถวใช้บ่อยที่สร้างทีหลังทำงานด้วย */
 document.addEventListener('click', e=>{
   const tile = e.target.closest && e.target.closest('.app-tile[data-app]');
   if(!tile) return;
   if(tile.classList.contains('disabled')) return;
   if(tile.classList.contains('no-perm')) return;          // hub-admin.js จัดการเอง (กล่องขอสิทธิ์)
-  favBump(tile.dataset.app + '|' + tile.getAttribute('href'));
+  favBump(tile.dataset.app, tile.getAttribute('href'));
+  setTimeout(()=>{ try{ buildFavRow(); }catch(err){} }, 400);   // แถวใช้ล่าสุดเปลี่ยนทันที
   const app = tile.dataset.app, href = tile.getAttribute('href');
   // บนคอม: เปิดโปรแกรมในแท็บใหม่ หน้าศูนย์รวมยังเปิดค้างไว้ (ปุ่ม Ctrl/กลางเมาส์ ให้เบราว์เซอร์จัดการเอง)
   if(window.matchMedia('(min-width:1100px)').matches && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0){
