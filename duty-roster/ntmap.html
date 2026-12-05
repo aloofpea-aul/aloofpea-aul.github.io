@@ -12,7 +12,8 @@
 .fab button,.bot a,.bot button{border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;font-size:13px;box-shadow:0 4px 12px #0003;background:#fff;color:#2B2238;cursor:pointer}
 .bot{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:900;display:flex;gap:8px;max-width:560px;margin:0 auto}.bot a,.bot button{flex:1;text-align:center;text-decoration:none;font-size:14px;padding:12px}
 .gm{background:#1A73E8!important;color:#fff!important}.me{background:#5C1A63!important;color:#fff!important}
-.res{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:900;background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;box-shadow:0 4px 12px #0003;display:none;max-width:560px;margin:0 auto}
+.res{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:950;background:#fff;border-radius:12px;padding:10px 38px 10px 12px;font-size:14px;line-height:1.5;box-shadow:0 4px 12px #0003;display:none;max-width:560px;margin:0 auto}.res b{font-size:14.5px}.res small{color:#6B6478;font-size:12.5px}.res .x{position:absolute;right:6px;top:6px;border:0;background:#F1ECF4;border-radius:50%;width:26px;height:26px;font-size:13px}
+body.hasres .lg,body.hasres .fab{display:none!important}
 .cut{font-size:17px;line-height:28px;text-align:center;background:#fff;border:2.5px solid #2B2238;border-radius:50%}
 .lb{background:#fff;border:1.5px solid #C92A2A;border-radius:8px;padding:1px 6px;font-size:11.5px;font-weight:700;color:#8A1C1C;white-space:nowrap;font-family:'IBM Plex Sans Thai',sans-serif}
 .lg{position:fixed;left:10px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:900;background:#fffe;border-radius:10px;padding:6px 9px;font-size:12px;line-height:1.7}.lg i{display:inline-block;width:20px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
@@ -46,7 +47,7 @@ async function sldData(){
   return S.sld;
 }
 </script>
-<script src="notice/nt.js?v=28"></script>
+<script src="notice/nt.js?v=29"></script>
 <script>
 (async()=>{ const id=new URLSearchParams(location.search).get('id'), M=$('msg');
   try{ const j=await apiGet({action:'notices'}); const n=(j.notices||[]).find(x=>x.id===id&&!x.deleted);
@@ -60,8 +61,10 @@ async function sldData(){
       sat:()=>L.layerGroup([L.tileLayer(EA+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri, Maxar'}),L.tileLayer(EA+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),L.tileLayer(EA+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})])};
     let base=T.road().addTo(map), sat=false; const ps=g.poly||[];
     ps.filter(p=>!p.a).forEach(p=>L.polyline(p.v,{color:'#fff',weight:5,opacity:.8}).addTo(map)); ps.filter(p=>!p.a).forEach(p=>L.polyline(p.v,{color:'#6B7A8C',weight:2.5}).addTo(map));
+    ps.filter(p=>p.a).forEach(p=>L.polyline(p.v,{color:'#E03131',weight:28,opacity:.16,interactive:false}).addTo(map));   // แถบโปร่งให้เห็นพื้นที่ชัดตอนซูมออก
+    const hull=ntHull((g.lv||[]).map(v=>[v[0],v[1]])); if(hull.length>2){ L.polygon(hull,{color:'#F08C00',weight:22,opacity:.22,fillColor:'#F08C00',fillOpacity:.2,lineJoin:'round',interactive:false}).addTo(map); }
     ps.filter(p=>p.a).forEach(p=>L.polyline(p.v,{color:'#fff',weight:10,opacity:.9}).addTo(map)); const red=L.featureGroup(ps.filter(p=>p.a).map(p=>L.polyline(p.v,{color:'#E03131',weight:6}))).addTo(map);
-    (g.lv||[]).forEach(v=>L.circleMarker([v[0],v[1]],{radius:3.5,color:'#fff',weight:1,fillColor:'#F08C00',fillOpacity:.9}).addTo(map));
+    (g.lv||[]).forEach(v=>L.circleMarker([v[0],v[1]],{radius:4.5,color:'#fff',weight:1,fillColor:'#F08C00',fillOpacity:.9}).addTo(map));
     (g.tr||[]).forEach(t=>L.circleMarker(t,{radius:5,color:'#fff',weight:2,fillColor:'#C92A2A',fillOpacity:1}).addTo(map));
     const used={}; (g.lab||[]).forEach(l=>{ if(used[l[2]]) return; used[l[2]]=1; L.marker([l[0],l[1]],{icon:L.divIcon({className:'',html:'<span class="lb">'+esc(l[2])+'</span>',iconAnchor:[-6,10]}),interactive:false}).addTo(map); });
     (g.stopIds||[]).map(i=>S.sld.byId[i]).filter(d=>d&&+d[5]).map(d=>[+d[5],+d[6]]).concat(g.stopPts||[]).forEach(b=>L.marker(b,{icon:L.divIcon({className:'',html:'<div style="width:13px;height:13px;background:#0B7A3B;border:2px solid #fff"></div>',iconSize:[13,13]}),title:'ไฟถึงแค่นี้'}).addTo(map));
@@ -71,10 +74,18 @@ async function sldData(){
     $('lay').onclick=e=>{ sat=!sat; map.removeLayer(base); base=T[sat?'sat':'road']().addTo(map); base.bringToBack&&base.bringToBack(); e.target.textContent=sat?'🗺️ แผนที่ถนน':'🛰️ ดาวเทียม'; };
     const dst=g.cut||g.ctr; $('nav').href='https://www.google.com/maps/dir/?api=1&destination='+dst[0]+','+dst[1];
     const ds=(p,a,b)=>{ const k=Math.cos(p[0]*Math.PI/180),X=q=>[q[1]*111.2*k,q[0]*111.2],[px,py]=X(p),[ax,ay]=X(a),[bx,by]=X(b),dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0; return Math.hypot(px-ax-t*dx,py-ay-t*dy); };
-    let me=null; $('gps').onclick=()=>{ const r=$('res'); r.style.display='block'; r.textContent='กำลังหาตำแหน่ง…';
-      navigator.geolocation.getCurrentPosition(pos=>{ const p=[pos.coords.latitude,pos.coords.longitude]; let d=1e9; ps.filter(x=>x.a).forEach(s=>{ for(let i=0;i<s.v.length-1;i++) d=Math.min(d,ds(p,s.v[i],s.v[i+1])); }); (g.lv||[]).forEach(v=>{ d=Math.min(d,ntKm(p[0],p[1],v[0],v[1])+.1); });
-        if(me) map.removeLayer(me); me=L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map); map.setView(p,16);
-        r.innerHTML=d<.3?'🔴 <b>บ้านคุณอยู่ใกล้แนวสายที่ดับ</b> (~'+Math.round(d*1000)+' ม.) — น่าจะไฟดับด้วย':'🟢 <b>บ้านคุณไม่อยู่ในพื้นที่ไฟดับนี้</b> (ห่าง ~'+(d<10?d.toFixed(1)+' กม.':'มากกว่า 10 กม.')+')<br><small>ถ้าไฟดับอยู่ โทรแจ้ง '+esc(ntCfg().phone)+'</small>'; },
-        e=>{ r.textContent='เปิดตำแหน่งไม่ได้ — อนุญาตให้เบราว์เซอร์ใช้ตำแหน่งก่อน'; },{enableHighAccuracy:true,timeout:15000}); };
+    let me=null, ln=null; const R=$('res'), shut=()=>{ R.style.display='none'; document.body.classList.remove('hasres'); };
+    const area=()=>red.getLayers().length?red.getBounds():lvB?lvB:L.latLngBounds([[g.bb[0],g.bb[2]],[g.bb[1],g.bb[3]]]);
+    const show=h=>{ R.innerHTML=h+'<button class="x" type="button" aria-label="ปิด">✕</button>'; R.style.display='block'; document.body.classList.add('hasres'); R.querySelector('.x').onclick=shut; };
+    $('gps').onclick=()=>{ show('กำลังหาตำแหน่ง…');
+      navigator.geolocation.getCurrentPosition(pos=>{ const p=[pos.coords.latitude,pos.coords.longitude]; let d=1e9, q=null;
+        ps.filter(x=>x.a).forEach(s=>{ for(let i=0;i<s.v.length-1;i++){ const e=ds(p,s.v[i],s.v[i+1]); if(e<d){ d=e; q=s.v[i]; } } });
+        (g.lv||[]).forEach(v=>{ const e=ntKm(p[0],p[1],v[0],v[1]); if(e<d){ d=e; q=v; } });
+        if(me) map.removeLayer(me); if(ln) map.removeLayer(ln); me=L.circleMarker(p,{radius:9,color:'#fff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map).bindTooltip('คุณอยู่ที่นี่',{permanent:true,direction:'top',offset:[0,-8]});
+        const dt=d<1?Math.round(d*1000)+' ม.':(d<20?d.toFixed(1):Math.round(d))+' กม.', near=d<.3;
+        if(d<1.5) map.setView(p,16); else { if(q) ln=L.polyline([p,[q[0],q[1]]],{color:'#1A73E8',weight:2.5,dashArray:'6 8'}).addTo(map); map.fitBounds(area().extend(p).pad(.15),{paddingTopLeft:[0,110],paddingBottomRight:[0,150]}); }
+        show(near?'🔴 <b>บ้านคุณอยู่ในพื้นที่ไฟดับ</b><br><small>ห่างแนวที่ดับประมาณ '+dt+' — ช่วงเวลานี้น่าจะไม่มีไฟ</small>'
+          :'🟢 <b>บ้านคุณไม่อยู่ในพื้นที่ไฟดับนี้</b><br><small>ห่างพื้นที่ไฟดับประมาณ '+dt+(d>=1.5?' (เส้นประสีฟ้า)':'')+' · ถ้าไฟดับอยู่ โทรแจ้ง '+esc(ntCfg().phone)+'</small>'); },
+        e=>{ show('เปิดตำแหน่งไม่ได้<br><small>ให้เบราว์เซอร์/ไลน์อนุญาตใช้ตำแหน่งก่อน แล้วกดใหม่</small>'); },{enableHighAccuracy:true,timeout:15000}); };
   }catch(e){ M.textContent='โหลดไม่สำเร็จ: '+e.message+' — ลองรีเฟรช'; } })();
 </script></body></html>

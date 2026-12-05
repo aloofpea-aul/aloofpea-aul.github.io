@@ -229,6 +229,8 @@ async function ntCpPicker(F,done){
   $('cpOk').onclick=()=>{ if(!res) return; done({la:res.P[0],lo:res.P[1],fd,ids:res.ids,b:Bs.slice(),lab:res.lab||'',cnt:res.cnt?{trn:res.cnt.trn,cust:res.cnt.cust,places:res.cnt.places.slice(0,12)}:null}); close(); };
   setTimeout(()=>map.invalidateSize(),100); paint(); }
 const ntMx=(lo,z)=>(lo+180)/360*256*Math.pow(2,z), ntMy=(la,z)=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); };
+function ntHull(P){ if(P.length<3) return P; P=P.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]); const cr=(o,a,b)=>(a[1]-o[1])*(b[0]-o[0])-(a[0]-o[0])*(b[1]-o[1]), lo=[], up=[];
+  P.forEach(p=>{ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); }); P.slice().reverse().forEach(p=>{ while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }); return lo.slice(0,-1).concat(up.slice(0,-1)); }
 /* ---------- แผนที่ใหญ่ (ภาพที่ 2) + ลิงก์หน้าแผนที่ไฟดับ ---------- */
 const ntMapUrl=n=>location.origin+'/duty-roster/ntmap.html?id='+encodeURIComponent(n.id);
 const NT_TILE={road:{u:(z,x,y)=>'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png',d:0},   // CARTO ต้องใช้คีย์แล้ว → OSM
@@ -252,6 +254,8 @@ async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) thro
   if(sat){ x.fillStyle='rgba(0,0,0,.12)'; x.fillRect(0,HD,W,MH); }
   const line=(v,col,w)=>{ x.beginPath(); v.forEach((q,i)=>{ const [px,py]=P(q[0],q[1]); i?x.lineTo(px,py):x.moveTo(px,py); }); x.strokeStyle=col; x.lineWidth=w; x.lineCap='round'; x.lineJoin='round'; x.stroke(); };
   const ps=g.poly||[]; ps.filter(p=>!p.a).forEach(p=>line(p.v,'rgba(255,255,255,.85)',4.5)); ps.filter(p=>!p.a).forEach(p=>line(p.v,'#6B7A8C',2.2));
+  ps.filter(p=>p.a).forEach(p=>line(p.v,'rgba(224,49,49,.16)',26));
+  const hl=ntHull((g.lv||[]).map(v=>[v[0],v[1]])); if(hl.length>2){ x.beginPath(); hl.forEach((q,i)=>{ const [px,py]=P(q[0],q[1]); i?x.lineTo(px,py):x.moveTo(px,py); }); x.closePath(); x.fillStyle='rgba(240,140,0,.2)'; x.fill(); x.strokeStyle='rgba(240,140,0,.25)'; x.lineWidth=20; x.lineJoin='round'; x.stroke(); }
   ps.filter(p=>p.a).forEach(p=>line(p.v,'#fff',9)); ps.filter(p=>p.a).forEach(p=>line(p.v,'#E03131',5.5));
   (g.lv||[]).forEach(v=>{ const [px,py]=P(v[0],v[1]); x.beginPath(); x.arc(px,py,3.2,0,7); x.fillStyle='rgba(240,140,0,.9)'; x.fill(); x.lineWidth=1; x.strokeStyle='#fff'; x.stroke(); });
   (g.tr||[]).forEach(t=>{ const [px,py]=P(t[0],t[1]); x.beginPath(); x.arc(px,py,4,0,7); x.fillStyle='#C92A2A'; x.fill(); x.lineWidth=1.8; x.strokeStyle='#fff'; x.stroke(); });
@@ -341,7 +345,7 @@ function ntPoster(n,im){
   ${mv?`<div class="np-mv">⚠️ เลื่อนวัน — จากเดิม ${esc(ntDateTh(n.moved.from,true))} ${esc(n.moved.fromStart||'')}–${esc(n.moved.fromEnd||'')} น.</div>`:''}
   <div class="np-when"><div class="np-cal"><span>${emg&&dd===0?'วันนี้':NT_WD[d.getUTCDay()]}</span><b>${d.getUTCDate()}</b><span>${NT_MS[d.getUTCMonth()]} ${String(d.getUTCFullYear()+543).slice(2)}</span></div>
    <div class="np-tl ${emg?'em':''}"><div class="np-tlt"><div class="np-t1"><small>${emg?'ดับตั้งแต่':'เริ่มดับ'}</small><b>${ntHm(n.actualOff||n.startAt)}</b></div><span class="np-dur">${emg?(n.endAt?'คาดว่า ~'+durT:'กำลังเร่งแก้ไข'):'ดับ '+durT}</span><div class="np-t2"><small>${emg?'คาดว่าไฟมา':'ไฟมา'}</small><b>${n.endAt?(emg?'~':'')+ntHm(n.endAt):'—'}</b></div></div>
-   <div class="np-bar">${[6,12,18].map(h=>`<u style="left:${(h*60/14.4).toFixed(1)}%"></u>`).join('')}<i style="left:${(a/14.4).toFixed(1)}%;width:${Math.max(1.5,(b-a)/14.4).toFixed(1)}%"></i>${emg&&st==='live'&&dd===0?`<b class="np-now" style="left:${(nowM/14.4).toFixed(1)}%">ตอนนี้</b>`:''}</div>
+   <div class="np-bar">${[6,12,18].map(h=>`<u style="left:${(h*60/14.4).toFixed(1)}%"></u>`).join('')}${(()=>{ const w=Math.max(4,(b-a)/14.4); return `<i style="left:${Math.min(a/14.4,100-w).toFixed(1)}%;width:${w.toFixed(1)}%"></i>`; })()}${emg&&st==='live'&&dd===0?`<b class="np-now" style="left:${(nowM/14.4).toFixed(1)}%">ตอนนี้</b>`:''}</div>
    <div class="np-tlx"><span>🌙 0.00</span><span>6.00</span><span>☀️ 12.00</span><span>18.00</span><span>24.00</span></div></div></div>
   ${im.map?`<div class="np-area ${emg?'em':''}"><div class="np-at"><span class="np-lab">📍 พื้นที่ไฟดับ</span><b>${esc(fa||'')}${fb?' → '+esc(fb):''}</b><span class="np-sub">${esc(n.sub||c.sub||'')}${n.cust?` · <b class="np-cust">ผู้ใช้ไฟ ~${n.cust} ราย</b>`:''}</span></div>${ntMapHtml(im.map,emg)}
    ${vil.length?`<div class="np-tags">${vil.slice(0,6).map(v=>`<i>${esc(v)}</i>`).join('')}</div>`:''}</div>`
