@@ -229,6 +229,46 @@ async function ntCpPicker(F,done){
   $('cpOk').onclick=()=>{ if(!res) return; done({la:res.P[0],lo:res.P[1],fd,ids:res.ids,b:Bs.slice(),lab:res.lab||'',cnt:res.cnt?{trn:res.cnt.trn,cust:res.cnt.cust,places:res.cnt.places.slice(0,12)}:null}); close(); };
   setTimeout(()=>map.invalidateSize(),100); paint(); }
 const ntMx=(lo,z)=>(lo+180)/360*256*Math.pow(2,z), ntMy=(la,z)=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); };
+/* ---------- แผนที่ใหญ่ (ภาพที่ 2) + ลิงก์หน้าแผนที่ไฟดับ ---------- */
+const ntMapUrl=n=>location.origin+'/duty-roster/ntmap.html?id='+encodeURIComponent(n.id);
+const NT_TILE={road:{u:(z,x,y)=>'https://'+'abcd'[(x+y)%4]+'.basemaps.cartocdn.com/rastertiles/voyager/'+z+'/'+x+'/'+y+'@2x.png',d:0},
+  sat:{u:(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+(z+1)+'/'+y+'/'+x,d:1,lab:(z,x,y)=>'https://'+'abcd'[(x+y)%4]+'.basemaps.cartocdn.com/rastertiles/voyager_only_labels/'+z+'/'+x+'/'+y+'@2x.png'}};
+const ntImg=u=>new Promise(ok=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=u; setTimeout(()=>ok(null),15000); });
+async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) throw new Error('ประกาศนี้ยังไม่มีแนวสาย/จุดตัดไฟ'); const g=m.g, emg=n.type==='emg', c=ntCfg();
+  const W=540, H=675, HD=78, FT=63, MH=H-HD-FT, SC=2, cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; const x=cv.getContext('2d'); x.scale(SC,SC);
+  const pts=[]; (g.poly||[]).filter(p=>p.a).forEach(p=>p.v.forEach(v=>pts.push(v))); if(g.cut) pts.push([g.cut[0],g.cut[1]]); if(pts.length<2){ const [a0,a1,b0,b1]=g.bb; pts.push([a0,b0],[a1,b1]); }
+  let la0=Math.min(...pts.map(p=>p[0])), la1=Math.max(...pts.map(p=>p[0])), lo0=Math.min(...pts.map(p=>p[1])), lo1=Math.max(...pts.map(p=>p[1]));
+  const pa=Math.max(.0015,(la1-la0)*.12), po=Math.max(.0015,(lo1-lo0)*.12); la0-=pa; la1+=pa; lo0-=po; lo1+=po;
+  let z=18; while(z>9&&(ntMx(lo1,z)-ntMx(lo0,z)>W||ntMy(la0,z)-ntMy(la1,z)>MH)) z--;
+  const cx=(ntMx(lo0,z)+ntMx(lo1,z))/2, cy=(ntMy(la0,z)+ntMy(la1,z))/2, ox=cx-W/2, oy=cy-MH/2, P=(la,lo)=>[ntMx(lo,z)-ox, ntMy(la,z)-oy+HD];
+  x.fillStyle='#EEF1EC'; x.fillRect(0,HD,W,MH);
+  const T=NT_TILE[sat?'sat':'road'], tx0=Math.floor(ox/256), ty0=Math.floor(oy/256), tx1=Math.floor((ox+W)/256), ty1=Math.floor((oy+MH)/256), jobs=[];
+  for(let tx=tx0;tx<=tx1;tx++) for(let ty=ty0;ty<=ty1;ty++){ const X0=tx*256-ox, Y0=ty*256-oy+HD;
+    if(T.d){ for(let i=0;i<2;i++) for(let j=0;j<2;j++) jobs.push(ntImg(T.u(z,tx*2+i,ty*2+j)).then(im=>({im,X:X0+i*128,Y:Y0+j*128,S:128,o:0}))); jobs.push(ntImg(T.lab(z,tx,ty)).then(im=>({im,X:X0,Y:Y0,S:256,o:1}))); }
+    else jobs.push(ntImg(T.u(z,tx,ty)).then(im=>({im,X:X0,Y:Y0,S:256,o:0}))); }
+  const tl=await Promise.all(jobs); x.save(); x.beginPath(); x.rect(0,HD,W,MH); x.clip();
+  tl.filter(t=>t.im&&!t.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S)); tl.filter(t=>t.im&&t.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S));
+  if(sat){ x.fillStyle='rgba(0,0,0,.12)'; x.fillRect(0,HD,W,MH); }
+  const line=(v,col,w)=>{ x.beginPath(); v.forEach((q,i)=>{ const [px,py]=P(q[0],q[1]); i?x.lineTo(px,py):x.moveTo(px,py); }); x.strokeStyle=col; x.lineWidth=w; x.lineCap='round'; x.lineJoin='round'; x.stroke(); };
+  const ps=g.poly||[]; ps.filter(p=>!p.a).forEach(p=>line(p.v,'rgba(255,255,255,.85)',4.5)); ps.filter(p=>!p.a).forEach(p=>line(p.v,'#6B7A8C',2.2));
+  ps.filter(p=>p.a).forEach(p=>line(p.v,'#fff',9)); ps.filter(p=>p.a).forEach(p=>line(p.v,'#E03131',5.5));
+  (g.tr||[]).forEach(t=>{ const [px,py]=P(t[0],t[1]); x.beginPath(); x.arc(px,py,4,0,7); x.fillStyle='#C92A2A'; x.fill(); x.lineWidth=1.8; x.strokeStyle='#fff'; x.stroke(); });
+  const F="'IBM Plex Sans Thai',sans-serif", tag=(la,lo,t,bg,fg)=>{ const [px,py]=P(la,lo); x.font='700 12px '+F; const w=x.measureText(t).width+12, X=Math.min(W-w-4,Math.max(4,px+7)); let Y=Math.min(HD+MH-22,Math.max(HD+4,py-10));
+    const hit=yy=>tag.R.some(r=>X<r[0]+r[2]+4&&r[0]<X+w+4&&yy<r[1]+23&&r[1]<yy+23); if(hit(Y)){ if(!hit(Y+24)&&Y+24<HD+MH-22) Y+=24; else if(!hit(Y-24)&&Y-24>HD+4) Y-=24; else return; } tag.R.push([X,Y,w]);
+    x.fillStyle=bg; x.strokeStyle='#C92A2A'; x.lineWidth=1.3; x.beginPath(); x.roundRect?x.roundRect(X,Y,w,19,6):x.rect(X,Y,w,19); x.fill(); x.stroke(); x.fillStyle=fg; x.fillText(t,X+6,Y+14); };
+  tag.R=[]; const used={}; (g.lab||[]).forEach(l=>{ if(!used[l[2]]){ used[l[2]]=1; tag(l[0],l[1],l[2],'#fff','#8A1C1C'); } });
+  (g.stopIds||[]).map(i=>S.sld.byId[i]).filter(d=>d&&+d[5]).map(d=>[+d[5],+d[6]]).concat(g.stopPts||[]).forEach(b=>{ const [px,py]=P(b[0],b[1]); x.fillStyle='#0B7A3B'; x.fillRect(px-6,py-6,12,12); x.strokeStyle='#fff'; x.lineWidth=2; x.strokeRect(px-6,py-6,12,12); });
+  if(g.cut){ const [px,py]=P(g.cut[0],g.cut[1]); x.beginPath(); x.arc(px,py,13,0,7); x.fillStyle='#fff'; x.fill(); x.lineWidth=2.5; x.strokeStyle='#2B2238'; x.stroke(); x.font='15px sans-serif'; x.textAlign='center'; x.fillStyle='#000'; x.fillText('⚡',px,py+5); x.textAlign='left'; }
+  x.restore();
+  // หัว/ท้าย
+  x.fillStyle=emg?'#A12A2A':'#5C1A63'; x.fillRect(0,0,W,HD); x.fillStyle='#fff'; x.font='700 21px '+F; x.fillText((emg?'⚠️ ดับไฟฉุกเฉิน':'📢 งดจ่ายไฟฟ้า')+' · แผนที่พื้นที่ไฟดับ',14,32);
+  x.font='600 14px '+F; x.fillText(ntDateTh(n.date,true)+' · '+ntHm(n.startAt||n.date+'T'+n.start)+(emg?' น. เป็นต้นไป':'–'+ntHm(n.endAt||n.date+'T'+n.end)+' น.')+(g.fd?' · สาย '+g.fd:''),14,56);
+  x.font='500 12.5px '+F; const ar=ntArea(n); x.fillText(ar.length>58?ar.slice(0,57)+'…':ar,14,72);
+  x.fillStyle='#fff'; x.fillRect(0,HD+MH,W,FT); const y0=HD+MH; x.font='600 12.5px '+F;
+  x.fillStyle='#E03131'; x.fillRect(14,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟดับ',43,y0+22); x.fillStyle='#6B7A8C'; x.fillRect(90,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟปกติ',119,y0+22); x.fillText('⚡ จุดตัดไฟ',172,y0+22);
+  x.font='700 13.5px '+F; x.textAlign='right'; x.fillStyle='#C92A2A'; x.fillText(n.cust?'ผู้ใช้ไฟ ~'+n.cust+' ราย':'',W-14,y0+22); x.textAlign='left';
+  x.font='500 11.5px '+F; x.fillStyle='#6B6478'; x.fillText(c.unit+' · โทร '+c.phone+' · ดูแผนที่ซูมได้จากลิงก์ในข้อความ',14,y0+42); x.fillText('© OpenStreetMap · CARTO'+(sat?' · Esri':''),14,y0+57);
+  return await new Promise(ok=>cv.toBlob(b=>ok(b),'image/jpeg',.9)); }
 async function ntLvPts(g){
   const trs=Object.keys(g.A).map(k=>S.sld.byId[k]).filter(d=>d&&d[1]==='TRANSFORMER'&&+d[5]); if(!trs.length||trs.length>6) return null;
   const J=await ntLv(); const fi=J.feeder.indexOf(g.fd), set={}; trs.forEach(d=>set[d[0]]=1);
@@ -324,10 +364,11 @@ const ntB64Blob=(u)=>{ const [h,b]=u.split(','), mime=(h.match(/data:([^;]+)/)||
 function ntFname(n,x){ return (n.type==='emg'?'ดับไฟฉุกเฉิน':'งดจ่ายไฟ')+' '+n.date+' '+String(n.area||'').replace(/[\\/:*?"<>|→]/g,'-').slice(0,40)+x; }
 function ntText(n){ const c=ntCfg(), st=ntState(n), emg=n.type==='emg';
   const L=[(st==='done'?'✅ ไฟมาแล้ว '+ntHm(n.actualOn)+' น. — ':st==='cancel'?'❎ ยกเลิก — ':'')+(emg?'⚠️ ดับไฟฉุกเฉิน':'📢 ประกาศงดจ่ายไฟฟ้า')+' '+ntDateTh(n.date,true)+' เวลา '+ntHm(n.actualOff||n.startAt)+(n.endAt?'–'+(emg?'~':'')+ntHm(n.endAt):'')+' น.',
-    '📍 '+ntArea(n)+(n.sub?' '+n.sub:''), n.reason?'🔧 '+n.reason:'', n.cust?'🏠 ผู้ใช้ไฟประมาณ '+n.cust+' ราย':'', (()=>{ const g=ntGeo(n); return g?'🗺️ แผนที่: https://maps.google.com/?q='+g.ctr.join(','):''; })(), !emg&&n.doc?'📎 หนังสือประกาศ (ภาพที่ 2)':'',
+    '📍 '+ntArea(n)+(n.sub?' '+n.sub:''), n.reason?'🔧 '+n.reason:'', n.cust?'🏠 ผู้ใช้ไฟประมาณ '+n.cust+' ราย':'', (n.dev||n.cp)&&n.id?'🗺️ ดูแผนที่ไฟดับ (ซูมได้ · เช็กว่าบ้านอยู่ในพื้นที่ไหม): '+ntMapUrl(n):'', !emg&&n.doc?'📎 หนังสือประกาศ (ภาพที่ 2)':'',
     emg?'⚠️ อย่าเข้าใกล้สายไฟที่ขาด/ห้อย · เห็นจุดอันตรายแจ้ง '+c.phone:'ไฟมาเร็วกว่ากำหนดจะจ่ายไฟทันที · สอบถาม '+c.phone, c.unit+' ขออภัยในความไม่สะดวก 🙏'];
   return L.filter(Boolean).join('\n'); }
 async function ntFiles(n,all){ const files=[new File([await ntPosterPng(n)],ntFname(n,'.png'),{type:'image/png'})];
+  if((n.dev||n.cp)&&(all||!(S.ntBigOff||{})[n.id])){ try{ const bl=await ntTimeout(ntBigMapPng(n,LS.get('ntBigSat')===1),30e3,'แผนที่ใหญ่นานเกินไป'); files.push(new File([bl],ntFname(n,' (แผนที่).jpg'),{type:'image/jpeg'})); }catch(e){ toast('ทำภาพแผนที่ใหญ่ไม่สำเร็จ — ส่งโปสเตอร์ไปก่อน'); } }
   if(n.type!=='emg'&&n.doc&&n.doc.fileId){ try{ const u=await ntFile(n.doc.fileId), bl=ntB64Blob(u); files.push(new File([bl],ntFname(n,' (หนังสือ)'+(bl.type==='application/pdf'?'.pdf':'.jpg')),{type:bl.type})); }catch(e){ toast('ดึงหนังสือประกาศไม่สำเร็จ — ส่งเฉพาะโปสเตอร์'); } }
   const P=ntPhSel(n,all); let bad=0;
   for(let i=0;i<P.length;i++){ try{ const bl=ntB64Blob(await ntFile(P[i].fileId,true)); files.push(new File([bl],ntFname(n,' ภาพ '+(i+1)+'.jpg'),{type:bl.type})); }catch(e){ bad++; } }
@@ -336,7 +377,7 @@ async function ntFiles(n,all){ const files=[new File([await ntPosterPng(n)],ntFn
 function ntDl(f){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); }
 const ntTimeout=(p,ms,m)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(m)),ms))]);
 /* iPhone: ถ้าเตรียมไฟล์นานเกิน ระบบจะไม่ยอมเปิดหน้าแชร์ → เตรียมไว้ก่อน แล้วให้แตะอีกครั้ง (แชร์ทันที) */
-async function ntShare(n,b){ const sk=n.id+'|'+(n.tl||[]).length+'|'+ntPhSel(n).map(p=>p.fileId).join(','), P=S.ntPrep;
+async function ntShare(n,b){ const sk=n.id+'|'+(n.tl||[]).length+'|'+ntPhSel(n).map(p=>p.fileId).join(',')+'|'+!!(S.ntBigOff||{})[n.id]+LS.get('ntBigSat'), P=S.ntPrep;
   const send=async(files,text)=>{ if(navigator.canShare&&navigator.canShare({files})){ try{ await navigator.share({files,text}); }catch(e){ if(e.name==='NotAllowedError') return false; if(e.name!=='AbortError') throw e; } }
     else { files.forEach(ntDl); try{ await navigator.clipboard.writeText(text); toast('ดาวน์โหลด '+files.length+' ไฟล์ · คัดลอกข้อความแล้ว'); }catch(e){ toast('ดาวน์โหลด '+files.length+' ไฟล์แล้ว'); } } return true; };
   if(P&&P.k===sk&&Date.now()-P.t<5*60e3){ S.ntPrep=null; b.innerHTML=ntShareLbl(n); try{ await send(P.files,P.text); }catch(e){ alert(e.message); } return; }
@@ -367,6 +408,10 @@ async function ntPhotoQueue(id,files){ const a=ntAuth(); if(!a||!files.length) r
     }catch(e){ U.fail++; U.err=e.message; } U.i++; U.left--; ntPhPaint(id); }
   if(!U.left){ toast(U.fail?'แนบภาพไม่สำเร็จ '+U.fail+' ภาพ — '+(U.err||''):'แนบภาพประกอบครบ '+U.n+' ภาพแล้ว'); delete S.ntUp[id]; ntPhPaint(id); } }
 function ntPutNotice(nn){ if(!nn) return; S.nts=(S.nts||[]).map(x=>x.id===nn.id?nn:x); try{ LS.set('nts',S.nts); }catch(e){} }
+function ntBigHtml(n){ if(!(n.dev||n.cp)) return ''; const off=(S.ntBigOff||{})[n.id], sat=LS.get('ntBigSat')===1;
+  return `<div class="nt-ph"><div class="lb" style="margin-top:0">🗺️ แผนที่ใหญ่ <i>ส่งเป็นภาพที่ 2 ต่อจากโปสเตอร์</i></div>
+    <label class="nt-chk"><input type="checkbox" id="ntBigOn" ${off?'':'checked'}>ส่งภาพแผนที่ใหญ่ด้วย</label>
+    <div class="chips" style="margin-top:6px"><button type="button" class="ch ${sat?'':'on'}" data-bg="0">🗺️ แผนที่ถนน</button><button type="button" class="ch ${sat?'on':''}" data-bg="1">🛰️ ดาวเทียม</button><button type="button" class="ch" id="ntBigPv">👁 ดูตัวอย่าง</button><a class="ch" href="${esc(ntMapUrl(n))}" target="_blank" rel="noopener">🔗 หน้าแผนที่ (ลิงก์)</a></div><div id="ntBigImg"></div></div>`; }
 function ntPhHtml(n,can){ const P=ntPh(n), U=(S.ntUp||{})[n.id], add=can&&n.type==='emg'; if(!P.length&&!add&&!U) return '';
   const ex=(S.ntPhEx||{})[n.id]||[], last=P[P.length-1];
   return `<div class="nt-ph"><div class="lb" style="margin-top:0">📷 ภาพประกอบ ${P.length?P.length+' ภาพ <i>แตะเพื่อดูเต็มจอ</i>':'<i>ยังไม่มี · แนบได้ไม่จำกัด</i>'}</div>
@@ -377,7 +422,7 @@ function ntPhHtml(n,can){ const P=ntPh(n), U=(S.ntUp||{})[n.id], add=can&&n.type
     ${last?`<div class="muted" style="font-size:12px;margin-top:4px">ล่าสุด: ภาพที่ ${P.length} โดย ${esc(last.by||'-')} · ${esc(String(last.at).slice(11))} น.${add?' — เพิ่มได้ระหว่างแก้ไฟ เช่น ภาพหลังซ่อมเสร็จ':''}</div>`:''}
     ${P.length?`<div class="lb">เลือกภาพที่จะแชร์ลงกลุ่ม</div><div class="nt-chk"><span class="bx on">✓</span>โปสเตอร์ประกาศ <span class="ntp o">ภาพหลัก</span></div>
       ${P.map((p,i)=>`<label class="nt-chk"><input type="checkbox" data-phs="${esc(p.fileId)}" ${ex.indexOf(p.fileId)<0?'checked':''}><img src="${ntThumb(p.fileId,120)}" data-fid="${esc(p.fileId)}" onerror="ntImgFix(this)" alt="">ภาพ ${i+1} <small>${esc(p.by||'')}</small></label>`).join('')}`:''}</div>`; }
-function ntShareLbl(n){ const k=ntPhSel(n).length, d=n.type!=='emg'&&n.doc; return '📤 แชร์ '+(d?'2 ภาพ (โปสเตอร์+หนังสือ)':'โปสเตอร์')+(k?' + ภาพประกอบ '+k+' ภาพ':''); }
+function ntShareLbl(n){ const k=ntPhSel(n).length, d=n.type!=='emg'&&n.doc, m=(n.dev||n.cp)&&!(S.ntBigOff||{})[n.id]; return '📤 แชร์ โปสเตอร์'+(m?' + แผนที่':'')+(d?' + หนังสือ':'')+(k?' + ภาพประกอบ '+k+' ภาพ':''); }
 function ntPhPaint(id){ const box=$('ntPhBox'); if(!box||box.dataset.id!==id) return; const n=(S.nts||[]).find(x=>x.id===id); if(!n) return; box.innerHTML=ntPhHtml(n,!!ntAuth()); ntPhBind(n); const b=$('ntShare'); if(b&&!b.disabled) b.innerHTML=ntShareLbl(n); }
 function ntPhBind(n){ const box=$('ntPhBox'); if(!box) return;
   box.querySelectorAll('[data-phv]').forEach(b=>b.onclick=()=>ntViewer(n.id,+b.dataset.phv));
@@ -489,6 +534,7 @@ async function ntDetail(id){
   ntSheet(emg?'⚠️ ดับไฟฉุกเฉิน':'📢 ประกาศงดจ่ายไฟ',`<div id="ntDet">
     <div class="nt-prev" id="ntPrev"><div class="muted">กำลังสร้างโปสเตอร์…</div></div>
     ${!emg?`<div class="nt-doc">${n.doc?`<span>📎 <b>หนังสือประกาศ</b> แนบแล้ว · ส่งเป็นภาพที่ 2</span>${can?'<button type="button" class="lnk" id="ntDocX">เปลี่ยน</button>':''}`:`<span class="ntw">📎 ยังไม่ได้แนบหนังสือประกาศ (ลงนามแล้ว)</span>${can?'<label class="btn sm">แนบไฟล์<input type="file" id="ntDocF" accept="image/*,application/pdf" hidden></label>':''}`}<div id="ntDocM"></div></div>`:''}
+    <div id="ntBigBox">${ntBigHtml(n)}</div>
     <div id="ntPhBox" data-id="${esc(n.id)}">${ntPhHtml(n,can)}</div>
     ${s==='draft'?`<div class="nt-drb"><span>📝 <b>ร่าง</b> · ยังไม่ประกาศ แชร์ออกไม่ได้</span><button type="button" class="btn ghost" id="ntDrImg">⬇️ ภาพร่าง (มีลายน้ำ)</button></div>`:''}
     <div class="nt-sh" ${s==='draft'?'style="display:none"':''}><button type="button" class="btn line" id="ntShare">${ntShareLbl(n)}</button><button type="button" class="btn ghost" id="ntPdfB">📄 PDF</button><button type="button" class="btn ghost" id="ntCopy">💬 คัดลอกข้อความ</button></div>
@@ -499,6 +545,10 @@ async function ntDetail(id){
     ${can&&s!=='live'&&s!=='due'&&(s==='draft'||ntIsAppr())?`<button type="button" class="lnk" id="ntDel" style="color:#A23434;margin-top:10px">🗑 ลบประกาศนี้ <span class="muted">(ย้ายไปถังขยะ · กู้คืนได้ 30 วัน)</span></button>`:''}${can&&(s==='live'||s==='due')?'<div class="muted" style="margin-top:10px;font-size:12.5px">กำลังดับอยู่ — ลบไม่ได้จนกว่าจะกด "ไฟมาแล้ว" หรือยกเลิก</div>':''}</div>`,()=>ntPage());
   ntImgs(n).then(im=>{ const p=$('ntPrev'); if(p) p.innerHTML=`<div class="nt-scale">${ntPoster(n,im)}</div>`; });
   ntPhBind(n);
+  if($('ntBigOn')) $('ntBigOn').onchange=e=>{ S.ntBigOff=S.ntBigOff||{}; S.ntBigOff[n.id]=!e.target.checked; const b=$('ntShare'); if(b&&!b.disabled) b.innerHTML=ntShareLbl(n); };
+  document.querySelectorAll('#ntBigBox [data-bg]').forEach(b=>b.onclick=()=>{ LS.set('ntBigSat',+b.dataset.bg); document.querySelectorAll('#ntBigBox [data-bg]').forEach(x=>x.classList.toggle('on',x===b)); if($('ntBigImg').innerHTML) $('ntBigPv').onclick(); });
+  if($('ntBigPv')) $('ntBigPv').onclick=async()=>{ const el=$('ntBigImg'); el.innerHTML='<div class="muted" style="margin-top:6px"><span class="spin"></span>กำลังทำแผนที่…</div>';
+    try{ const bl=await ntBigMapPng((S.nts||[]).find(x=>x.id===n.id)||n,LS.get('ntBigSat')===1); el.innerHTML='<img src="'+URL.createObjectURL(bl)+'" style="width:100%;border-radius:10px;margin-top:8px" alt="แผนที่ใหญ่">'; }catch(e){ el.innerHTML='<div class="nt-warn">'+esc(e.message)+'</div>'; } };
   $('ntShare').onclick=e=>ntShare((S.nts||[]).find(x=>x.id===n.id)||n,e.currentTarget); $('ntPdfB').onclick=e=>ntPdf((S.nts||[]).find(x=>x.id===n.id)||n,e.currentTarget); $('ntPdfB').onclick=e=>ntPdf(n,e.currentTarget);
   $('ntCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(ntText(n)); toast('คัดลอกข้อความแล้ว'); }catch(e){ prompt('คัดลอกข้อความนี้',ntText(n)); } };
   if($('ntEdit')) $('ntEdit').onclick=()=>ntForm(n);
