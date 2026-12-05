@@ -231,12 +231,13 @@ async function ntCpPicker(F,done){
 const ntMx=(lo,z)=>(lo+180)/360*256*Math.pow(2,z), ntMy=(la,z)=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); };
 /* ---------- แผนที่ใหญ่ (ภาพที่ 2) + ลิงก์หน้าแผนที่ไฟดับ ---------- */
 const ntMapUrl=n=>location.origin+'/duty-roster/ntmap.html?id='+encodeURIComponent(n.id);
-const NT_TILE={road:{u:(z,x,y)=>'https://'+'abcd'[(x+y)%4]+'.basemaps.cartocdn.com/rastertiles/voyager/'+z+'/'+x+'/'+y+'@2x.png',d:0},
-  sat:{u:(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+(z+1)+'/'+y+'/'+x,d:1,lab:(z,x,y)=>'https://'+'abcd'[(x+y)%4]+'.basemaps.cartocdn.com/rastertiles/voyager_only_labels/'+z+'/'+x+'/'+y+'@2x.png'}};
+const NT_TILE={road:{u:(z,x,y)=>'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png',d:0},   // CARTO ต้องใช้คีย์แล้ว → OSM
+  sat:{u:(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+(z+1)+'/'+y+'/'+x,d:1,
+    lab:[(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/'+z+'/'+y+'/'+x,(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/'+z+'/'+y+'/'+x]}};
 const ntImg=u=>new Promise(ok=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=u; setTimeout(()=>ok(null),15000); });
 async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) throw new Error('ประกาศนี้ยังไม่มีแนวสาย/จุดตัดไฟ'); const g=m.g, emg=n.type==='emg', c=ntCfg();
   const W=540, H=675, HD=78, FT=63, MH=H-HD-FT, SC=2, cv=document.createElement('canvas'); cv.width=W*SC; cv.height=H*SC; const x=cv.getContext('2d'); x.scale(SC,SC);
-  const pts=[]; (g.poly||[]).filter(p=>p.a).forEach(p=>p.v.forEach(v=>pts.push(v))); if(g.cut) pts.push([g.cut[0],g.cut[1]]); if(pts.length<2){ const [a0,a1,b0,b1]=g.bb; pts.push([a0,b0],[a1,b1]); }
+  const pts=[]; (g.poly||[]).filter(p=>p.a).forEach(p=>p.v.forEach(v=>pts.push(v))); (g.lv||[]).forEach(v=>pts.push([v[0],v[1]])); if(g.cut) pts.push([g.cut[0],g.cut[1]]); if(pts.length<2){ const [a0,a1,b0,b1]=g.bb; pts.push([a0,b0],[a1,b1]); }
   let la0=Math.min(...pts.map(p=>p[0])), la1=Math.max(...pts.map(p=>p[0])), lo0=Math.min(...pts.map(p=>p[1])), lo1=Math.max(...pts.map(p=>p[1]));
   const pa=Math.max(.0015,(la1-la0)*.12), po=Math.max(.0015,(lo1-lo0)*.12); la0-=pa; la1+=pa; lo0-=po; lo1+=po;
   let z=18; while(z>9&&(ntMx(lo1,z)-ntMx(lo0,z)>W||ntMy(la0,z)-ntMy(la1,z)>MH)) z--;
@@ -244,14 +245,15 @@ async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) thro
   x.fillStyle='#EEF1EC'; x.fillRect(0,HD,W,MH);
   const T=NT_TILE[sat?'sat':'road'], tx0=Math.floor(ox/256), ty0=Math.floor(oy/256), tx1=Math.floor((ox+W)/256), ty1=Math.floor((oy+MH)/256), jobs=[];
   for(let tx=tx0;tx<=tx1;tx++) for(let ty=ty0;ty<=ty1;ty++){ const X0=tx*256-ox, Y0=ty*256-oy+HD;
-    if(T.d){ for(let i=0;i<2;i++) for(let j=0;j<2;j++) jobs.push(ntImg(T.u(z,tx*2+i,ty*2+j)).then(im=>({im,X:X0+i*128,Y:Y0+j*128,S:128,o:0}))); jobs.push(ntImg(T.lab(z,tx,ty)).then(im=>({im,X:X0,Y:Y0,S:256,o:1}))); }
+    if(T.d){ for(let i=0;i<2;i++) for(let j=0;j<2;j++) jobs.push(ntImg(T.u(z,tx*2+i,ty*2+j)).then(im=>({im,X:X0+i*128,Y:Y0+j*128,S:128,o:0}))); T.lab.forEach((f,k)=>jobs.push(ntImg(f(z,tx,ty)).then(im=>({im,X:X0,Y:Y0,S:256,o:1+k})))); }
     else jobs.push(ntImg(T.u(z,tx,ty)).then(im=>({im,X:X0,Y:Y0,S:256,o:0}))); }
   const tl=await Promise.all(jobs); x.save(); x.beginPath(); x.rect(0,HD,W,MH); x.clip();
-  tl.filter(t=>t.im&&!t.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S)); tl.filter(t=>t.im&&t.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S));
+  tl.filter(t=>t.im&&!t.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S)); tl.filter(t=>t.im&&t.o).sort((a,b)=>a.o-b.o).forEach(t=>x.drawImage(t.im,t.X,t.Y,t.S,t.S));
   if(sat){ x.fillStyle='rgba(0,0,0,.12)'; x.fillRect(0,HD,W,MH); }
   const line=(v,col,w)=>{ x.beginPath(); v.forEach((q,i)=>{ const [px,py]=P(q[0],q[1]); i?x.lineTo(px,py):x.moveTo(px,py); }); x.strokeStyle=col; x.lineWidth=w; x.lineCap='round'; x.lineJoin='round'; x.stroke(); };
   const ps=g.poly||[]; ps.filter(p=>!p.a).forEach(p=>line(p.v,'rgba(255,255,255,.85)',4.5)); ps.filter(p=>!p.a).forEach(p=>line(p.v,'#6B7A8C',2.2));
   ps.filter(p=>p.a).forEach(p=>line(p.v,'#fff',9)); ps.filter(p=>p.a).forEach(p=>line(p.v,'#E03131',5.5));
+  (g.lv||[]).forEach(v=>{ const [px,py]=P(v[0],v[1]); x.beginPath(); x.arc(px,py,3.2,0,7); x.fillStyle='rgba(240,140,0,.9)'; x.fill(); x.lineWidth=1; x.strokeStyle='#fff'; x.stroke(); });
   (g.tr||[]).forEach(t=>{ const [px,py]=P(t[0],t[1]); x.beginPath(); x.arc(px,py,4,0,7); x.fillStyle='#C92A2A'; x.fill(); x.lineWidth=1.8; x.strokeStyle='#fff'; x.stroke(); });
   const F="'IBM Plex Sans Thai',sans-serif", tag=(la,lo,t,bg,fg)=>{ const [px,py]=P(la,lo); x.font='700 12px '+F; const w=x.measureText(t).width+12, X=Math.min(W-w-4,Math.max(4,px+7)); let Y=Math.min(HD+MH-22,Math.max(HD+4,py-10));
     const hit=yy=>tag.R.some(r=>X<r[0]+r[2]+4&&r[0]<X+w+4&&yy<r[1]+23&&r[1]<yy+23); if(hit(Y)){ if(!hit(Y+24)&&Y+24<HD+MH-22) Y+=24; else if(!hit(Y-24)&&Y-24>HD+4) Y-=24; else return; } tag.R.push([X,Y,w]);
@@ -265,9 +267,9 @@ async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) thro
   x.font='600 14px '+F; x.fillText(ntDateTh(n.date,true)+' · '+ntHm(n.startAt||n.date+'T'+n.start)+(emg?' น. เป็นต้นไป':'–'+ntHm(n.endAt||n.date+'T'+n.end)+' น.')+(g.fd?' · สาย '+g.fd:''),14,56);
   x.font='500 12.5px '+F; const ar=ntArea(n); x.fillText(ar.length>58?ar.slice(0,57)+'…':ar,14,72);
   x.fillStyle='#fff'; x.fillRect(0,HD+MH,W,FT); const y0=HD+MH; x.font='600 12.5px '+F;
-  x.fillStyle='#E03131'; x.fillRect(14,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟดับ',43,y0+22); x.fillStyle='#6B7A8C'; x.fillRect(90,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟปกติ',119,y0+22); x.fillText('⚡ จุดตัดไฟ',172,y0+22);
+  x.fillStyle='#E03131'; x.fillRect(14,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟดับ',43,y0+22); x.fillStyle='#6B7A8C'; x.fillRect(90,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟปกติ',119,y0+22); x.fillText('⚡ จุดตัดไฟ',172,y0+22); if((g.lv||[]).length){ x.fillStyle='rgba(240,140,0,.9)'; x.beginPath(); x.arc(262,y0+18,4,0,7); x.fill(); x.fillStyle='#2B2238'; x.fillText('บ้านที่ไฟดับ',270,y0+22); }
   x.font='700 13.5px '+F; x.textAlign='right'; x.fillStyle='#C92A2A'; x.fillText(n.cust?'ผู้ใช้ไฟ ~'+n.cust+' ราย':'',W-14,y0+22); x.textAlign='left';
-  x.font='500 11.5px '+F; x.fillStyle='#6B6478'; x.fillText(c.unit+' · โทร '+c.phone+' · ดูแผนที่ซูมได้จากลิงก์ในข้อความ',14,y0+42); x.fillText('© OpenStreetMap · CARTO'+(sat?' · Esri':''),14,y0+57);
+  x.font='500 11.5px '+F; x.fillStyle='#6B6478'; x.fillText(c.unit+' · โทร '+c.phone+' · ดูแผนที่ซูมได้จากลิงก์ในข้อความ',14,y0+42); x.fillText(sat?'© Esri, Maxar, OpenStreetMap':'© OpenStreetMap contributors',14,y0+57);
   return await new Promise(ok=>cv.toBlob(b=>ok(b),'image/jpeg',.9)); }
 async function ntLvPts(g){
   const trs=Object.keys(g.A).map(k=>S.sld.byId[k]).filter(d=>d&&d[1]==='TRANSFORMER'&&+d[5]); if(!trs.length||trs.length>6) return null;
