@@ -59,6 +59,7 @@ function fetchWarnings(show) {
     const sh = sheet_();
     sh.getRange('C:C').setNumberFormat('@');
     repairSortKeys_(sh);
+    if (PropertiesService.getScriptProperties().getProperty('FOCUS_VER') !== FOCUS_VER_) reclassifyAll();   // กติกาใหม่ → จัดย้อนหลังครั้งเดียว
     const items = listItems_(typeof show === 'number' ? show : 20);
     const n0 = sh.getLastRow() - 1;
     const have = new Set(n0 > 0 ? sh.getRange(2, 1, n0, 1).getValues().map(function (r) { return r[0]; }) : []);
@@ -71,7 +72,7 @@ function fetchWarnings(show) {
       row[C.key] = key; row[C.announceDate] = it.date; row[C.issueNo] = issueNo_(it.title);
       row[C.title] = it.title; row[C.summary] = it.summary; row[C.pageUrl] = it.pageUrl;
       row[C.sortKey] = sortKey_(it.dateIso, '', row[C.issueNo]);
-      row[C.focus] = focusOf_(it.title + ' ' + it.summary);
+      row[C.focus] = focusOf_(it.title, it.summary);
       row[C.severity] = sevOf_(it.title + ' ' + it.summary);
       row[C.fetchedAt] = new Date();
       rows.push(row);
@@ -117,11 +118,10 @@ function processPdfs_(sh) {
       const blob = d.pdfUrl ? pdfBlob_(d.pdfUrl) : null;
       if (blob && !r[C.pdfDrive]) { try { r[C.pdfDrive] = backupPdf_(blob, d.pdfUrl, r); } catch (e) { Logger.log('สำรอง PDF ไม่ได้: ' + e); } }
       const txt = blob ? pdfText_(blob) : '';
-      const all = [r[C.title], r[C.summary], d.body, txt].join('\n');
       const k = krabi_(txt || d.body);
       r[C.pdfUrl] = d.pdfUrl;
       r[C.fullText] = (txt || d.body).slice(0, 45000);
-      r[C.focus] = all.indexOf(CFG.FOCUS_WORD) >= 0 ? 'กระบี่' : focusOf_(all);
+      r[C.focus] = k.text ? 'กระบี่' : focusOf_(r[C.title], txt || d.body);
       r[C.krabiDetail] = k.text;
       r[C.severity] = k.level === 'หนักมาก' ? 'สูง' : k.level === 'หนัก' ? 'กลาง' : sevOf_(r[C.title] + ' ' + r[C.summary]);
       r[C.sortKey] = sortKey_(isoOfThai_(r[C.announceDate]), d.hour, r[C.issueNo]);
@@ -331,7 +331,102 @@ function sortKey_(iso, hour, issue) {
   const s = String(issue || '').match(/\((\d+)\s*\/\s*(\d+)\)/);
   return (iso || '0000-00-00') + 'T' + (hour || '00') + '#' + (s ? s[2] + ('000' + s[1]).slice(-4) : '0000000');
 }
-function focusOf_(t) { return String(t).indexOf(CFG.FOCUS_WORD) >= 0 ? 'กระบี่' : /ภาคใต้|อันดามัน/.test(t) ? 'ภาคใต้' : '-'; }
+/* ---------- จัดประกาศว่าเกี่ยวกับ กระบี่ / ภาคใต้ หรือไม่ (v2) ----------
+ * นับเฉพาะเมื่อภาคใต้/จังหวัดภาคใต้อยู่ใน "พื้นที่ที่ได้รับผลกระทบ" ของคำเตือน:
+ *   1) ชื่อประกาศ  2) ตารางจังหวัดที่คาดว่าจะได้รับผลกระทบ  3) ข้อควรระวัง…จังหวัด…
+ *   4) ย่อหน้าแรก (เนื้อหาเตือนหลัก) เฉพาะช่วงที่ภาคใต้มีฝนตกหนัก/น้ำท่วม/ลมแรง/พายุ ฯลฯ
+ * ไม่นับ: สาเหตุ (เนื่องจาก… มรสุม…), คลื่นลมในทะเล (อันดามัน/อ่าวไทย), ย่อหน้า "อนึ่ง" (คาดการณ์ช่วงถัดไป)
+ *   และประโยคทั่วไป เช่น "ภาคใต้ตอนล่างยังคงมีฝนฟ้าคะนองบางพื้นที่"
+ * ข้อความถูกตัดสระบน-ล่าง/วรรณยุกต์ก่อนเทียบ (กันกรณี PDF แปลงแล้วสระหาย)
+ */
+const SOUTH_PROV_ = ['ชุมพร', 'ระนอง', 'สุราษฎร์ธานี', 'นครศรีธรรมราช', 'พังงา', 'ภูเก็ต', 'กระบี่', 'พัทลุง',
+                     'สงขลา', 'สตูล', 'ปัตตานี', 'ยะลา', 'นราธิวาส', 'ประจวบคีรีขันธ์'];
+function thNorm_(s) { return String(s || '').replace(/[ัิ-ฺ็-๎]/g, '').replace(/\s+/g, ' '); }
+const N_ = {
+  south: thNorm_('ภาคใต้'), krabi: thNorm_('กระบี่'),
+  prov: SOUTH_PROV_.map(thNorm_),
+  impact: new RegExp(['ฝนตกหนัก', 'หนักมาก', 'ฝนตกต่อเนื่อง', 'น้ำท่วม', 'น้ำป่า', 'ดินถล่ม', 'ลมกระโชกแรง', 'ลมแรง',
+                      'พายุ', 'ได้รับผลกระทบ', 'สภาพอากาศแปรปรวน', 'อากาศแปรปรวน'].map(thNorm_).join('|')),
+  ownPred: new RegExp(['มีฝน', 'จะมีฝน', 'มีลม', 'มีพายุ', 'ยังคง', 'จะได้รับ', 'มีสภาพ', 'ฝนฟ้าคะนอง'].map(thNorm_).join('|')),
+  stop: new RegExp(['ส่วน', 'เนื่องจาก', 'ขอให้', 'ทั้งนี้', 'ประกอบกับ'].map(thNorm_).join('|'))
+};
+/** มีจังหวัดกระบี่ (ไม่ใช่ "กระบวน/กระบอก/กระบือ/กระบะ") */
+function hasKrabi_(n) { return new RegExp(N_.krabi + '(?!วน|อ|ะ)').test(n); }
+function hasSouthWord_(n) { return n.indexOf(N_.south) >= 0 || hasKrabi_(n) || N_.prov.some(function (p) { return p !== N_.krabi && n.indexOf(p) >= 0; }); }
+
+/** ส่วนของประกาศที่เป็น "พื้นที่ได้รับผลกระทบ" → คืนรายการข้อความ (normalize แล้ว) */
+function impactParts_(title, text) {
+  const parts = [thNorm_(title)];
+  const t = thNorm_(text);
+  // 2) ตารางจังหวัด
+  const th = thNorm_('จังหวัดที่คาดว่าจะได้รับผลกระทบ'), tbl = new RegExp(th, 'g'); let m;
+  while ((m = tbl.exec(t))) {
+    const rest = t.slice(m.index, m.index + 1500);
+    const end = rest.slice(20).search(new RegExp(thNorm_('สอบถามสภาพอากาศ') + '|' + th));
+    parts.push(end >= 0 ? rest.slice(0, end + 20) : rest);
+  }
+  // 3) ข้อควรระวัง
+  const kr = thNorm_('ข้อควรระวัง'); let i = -1;
+  while ((i = t.indexOf(kr, i + 1)) >= 0) {
+    const seg = t.slice(i, i + 600), e = seg.search(new RegExp(['ทั้งนี้', 'ประกาศ ณ', 'อนึ่ง'].map(thNorm_).join('|')));
+    parts.push(e > 0 ? seg.slice(0, e) : seg);
+  }
+  // 4) ย่อหน้าแรก (หลังเส้น ---- ถ้ามี) จนถึงคลื่นลม/อนึ่ง/ทั้งนี้/ประกาศ ณ
+  let body = String(text || '');
+  const dash = body.search(/-{5,}/);
+  if (dash >= 0) body = body.slice(dash).replace(/^-+/, '');
+  let main = thNorm_(body);
+  const cut = main.search(new RegExp(['สำหรับคลื่นลม', 'อนึ่ง', 'ทั้งนี้', 'ประกาศ ณ', 'ข้อควรระวัง', 'คลื่นลมบริเวณ'].map(thNorm_).join('|')));
+  if (cut >= 0) main = main.slice(0, cut);
+  parts.push.apply(parts, mainHits_(main.slice(0, 3000)));
+  return parts;
+}
+/** ในย่อหน้าหลัก เก็บเฉพาะช่วงรอบคำว่าภาคใต้/จังหวัดภาคใต้ ที่มีคำบอกผลกระทบอยู่ในประโยคเดียวกัน */
+function mainHits_(main) {
+  const out = [], names = [N_.south].concat(N_.prov);
+  names.forEach(function (nm) {
+    let i = -1;
+    while ((i = main.indexOf(nm, i + 1)) >= 0) {
+      if (nm === N_.krabi && !hasKrabi_(main.slice(i, i + nm.length + 3))) continue;
+      let fwd = main.slice(i + nm.length, i + nm.length + 120); const fs = fwd.search(N_.stop); if (fs >= 0) fwd = fwd.slice(0, fs);
+      const fwdC = fwd.split(/[.,]/)[0];
+      let ok;
+      if (N_.ownPred.test(fwdC)) ok = N_.impact.test(fwdC);                 // ภาคใต้มีกริยาของตัวเอง → ตัดสินจากท่อนหลัง
+      else {
+        let back = main.slice(Math.max(0, i - 120), i);                      // "มีฝนตกหนักมาก…ใน … และภาคใต้"
+        const bs = back.split(N_.stop); back = bs[bs.length - 1];
+        ok = N_.impact.test(back) || N_.impact.test(fwdC);
+      }
+      if (ok) out.push(main.slice(Math.max(0, i - 5), i + nm.length + fwdC.length));
+    }
+  });
+  return out;
+}
+/** กระบี่ | ภาคใต้ | - */
+function focusOf_(title, text) {
+  const parts = impactParts_(title, text);
+  if (parts.some(hasKrabi_)) return 'กระบี่';
+  return parts.some(hasSouthWord_) ? 'ภาคใต้' : '-';
+}
+
+/* จัดใหม่ทุกฉบับด้วยกติกาปัจจุบัน (ไม่ลบข้อมูล แก้เฉพาะคอลัมน์ focus) — รันเองได้ และรันเองอัตโนมัติ 1 ครั้งเมื่ออัปเดตกติกา */
+const FOCUS_VER_ = '2';
+function reclassifyAll() {
+  const sh = sheet_(), n = sh.getLastRow() - 1; if (n < 1) return;
+  const v = sh.getRange(2, 1, n, HEADERS.length).getValues();
+  const col = [], changed = [];
+  v.forEach(function (r) {
+    const txt = r[C.fullText] ? r[C.fullText] : r[C.summary];
+    let f = focusOf_(r[C.title], txt);
+    if (r[C.krabiDetail]) f = 'กระบี่';
+    if (f !== r[C.focus]) changed.push(r[C.issueNo] + ': ' + r[C.focus] + ' → ' + f);
+    col.push([f]);
+  });
+  sh.getRange(2, C.focus + 1, n, 1).setValues(col);
+  PropertiesService.getScriptProperties().setProperty('FOCUS_VER', FOCUS_VER_);
+  Logger.log('จัดใหม่ ' + n + ' ฉบับ · เปลี่ยน ' + changed.length + '\n' + changed.join('\n'));
+  return changed;
+}
 function sevOf_(t) { return /หนักมาก|พายุ/.test(t) ? 'สูง' : /หนัก|คลื่นลมแรง|คลื่นสูง/.test(t) ? 'กลาง' : 'ทั่วไป'; }
 function md5_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)
