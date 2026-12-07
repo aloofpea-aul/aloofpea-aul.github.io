@@ -7,7 +7,8 @@
   function g(n, d) { try { return eval(n); } catch (e) { return d; } }
   // แยกข้อมูลในเครื่องตามหน่วยงาน (สลับไปคลองท่อม ฯลฯ จะไม่เห็นของอ่าวลึก)
   function brKey(base) { var b = ''; try { b = (JSON.parse(localStorage.getItem('ccl_user_v1') || '{}') || {}).branchId || ''; } catch (e) {} return (!b || b === 'aoluek') ? base : base + ':' + b; }
-  var KEY = brKey('ccl_sapr_v1'), R = null, F = { yr: '', sel: null }, built = false;
+  var KEY = brKey('ccl_sapr_v1'), KYR = brKey('ccl_sapr_yr'), R = null, F = { yr: (function () { try { return localStorage.getItem(KYR) || ''; } catch (e) { return ''; } })(), sel: null }, built = false;
+  function yrLabel(y) { y = y == null ? F.yr : y; return !y ? 'ทุกปี' : y === 'P' ? 'แผนงาน (P)' : 'ปี 25' + y; }
   var SYS = { CRTD: ['CRTD', '#94a3b8', 'สร้าง/รออนุมัติ'], REL: ['REL', '#2563eb', 'ดำเนินการ'], TECO: ['TECO', '#7c3aed', 'แล้วเสร็จทางเทคนิค'], CLSD: ['CLSD', '#16a34a', 'ปิดงาน'] };
   var BUD = { C: ['งบผู้ใช้ไฟ', '#0ea5e9'], I: ['งบลงทุน', '#f59e0b'], P: ['งบโครงการ', '#8b5cf6'] };
   var TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -24,7 +25,10 @@
   }
   function grpOf(u) { return !u ? '?' : /^[AB]/.test(u) ? u[0] : /^C[3-6]$/.test(u) ? 'STOP' : u[0] === 'C' ? 'C' : u === 'E2' ? 'X' : /^(D2|D3|D9|E1|F1|F9)$/.test(u) ? 'T' : u === 'D1' || u === 'F3' ? 'D1' : 'F'; }
 
-  var css = '#sapx{padding:14px 16px}#sapx .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#sapx .hd h2{margin:0;font-size:18px;font-weight:700;color:#1e293b}' +
+  var css = '#sapx .yrb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px;background:#fff;border:2px solid #0d9488;border-radius:14px;padding:8px 12px}#sapx .yrb>b{font-size:13px;color:#0f766e;margin-right:2px}' +
+    '#sapx .yrb button{border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:4px 13px;font:700 12.5px inherit;font-family:inherit;color:#475569;cursor:pointer;text-align:center}#sapx .yrb button em{display:block;font-style:normal;font-size:11px;font-weight:600;color:#94a3b8}#sapx .yrb button.on{background:#0f766e;border-color:#0f766e;color:#fff}#sapx .yrb button.on em{color:#ccfbf1}' +
+    '#sapx .ytag{display:inline-block;background:#ccfbf1;color:#0f766e;border-radius:7px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-right:6px;vertical-align:middle}' +
+    '#sapx{padding:14px 16px}#sapx .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#sapx .hd h2{margin:0;font-size:18px;font-weight:700;color:#1e293b}' +
     '#sapx .src{font-size:12.5px;color:#64748b}#sapx .sp{flex:1}#sapx .bt{border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;color:#334155;cursor:pointer;font-family:inherit}' +
     '#sapx .bt.g{background:#059669;border-color:#059669;color:#fff}' +
     '#sapx .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}' +
@@ -119,7 +123,7 @@
     stop: ['หยุดงาน (C3–C6)', function (j) { return j.open && j.g === 'STOP'; }],
     teco: ['TECO รอปิดบัญชี', function (j) { return j.s === 'TECO'; }]
   };
-  function view() { return F.yr ? JOBS.filter(function (j) { return j.y === F.yr; }) : JOBS; }
+  function view() { return !F.yr ? JOBS : JOBS.filter(function (j) { return F.yr === 'P' ? !j.y : j.y === F.yr; }); }
 
   function render() {
     if (!build()) return;
@@ -137,15 +141,19 @@
       return;
     }
     prep();
+    if (F.yr && !view().length) F.yr = '';   // ปีที่จำไว้ไม่มีในไฟล์นี้แล้ว
     var A = view(), op = A.filter(function (j) { return j.open; }), yrs = {};
     JOBS.forEach(function (j) { if (j.y) yrs[j.y] = 1; });
     var nProj = Object.keys(A.reduce(function (o, j) { o[j.p] = 1; return o; }, {})).length;
     var h = '<div class="hd"><h2>📊 รายงานสถานะงานจาก SAP · ' + esc(R.branch || 'กฟส.อ่าวลึก') + (R.code ? ' <small style="font-size:12px;color:#64748b;font-weight:600">(รหัส ' + esc(R.code) + ')</small>' : '') + '</h2><span class="src">ไฟล์: ' + esc(R.file || '-') + ' · สร้างรายงาน ' + esc(dth(R.at)) + '</span><span class="sp"></span>' +
-      '<select class="bt" id="saprYr"><option value="">ทุกปีงบ</option>' + Object.keys(yrs).sort().reverse().map(function (y) { return '<option value="' + y + '"' + (F.yr === y ? ' selected' : '') + '>ปี ' + y + '</option>'; }).join('') + '</select>' +
       '<button class="bt" data-a="line" style="color:#06c755"><i class="fa-brands fa-line"></i> ส่ง/แชร์</button><button class="bt" data-a="csv">⬇ Excel</button>' + (isAdm() ? '<button class="bt" data-a="rebuild" title="อ่านไฟล์ SAP ล่าสุดในโฟลเดอร์อีกครั้ง">↻ สร้างใหม่</button>' : '') + '</div>';
+    // 📅 กรองปี — ปีจากหมายเลขงาน (C-69-K… = 2569) · แผนงาน P ไม่มีปี แยกกลุ่ม
+    var yChip = function (y, a) { var o = cnt(a, function (j) { return j.open; }); return '<button data-yr="' + y + '" class="' + (F.yr === y ? 'on' : '') + '">' + (y ? yrLabel(y) : 'ทั้งหมด') + '<em>' + a.length + ' งาน' + (y === 'P' ? ' · ไม่ระบุปี' : y ? ' · เปิด ' + o : '') + '</em></button>'; };
+    var noY = JOBS.filter(function (j) { return !j.y; });
+    h += '<div class="yrb"><b>📅 ปีงบ</b>' + yChip('', JOBS) + Object.keys(yrs).sort().reverse().map(function (y) { return yChip(y, JOBS.filter(function (j) { return j.y === y; })); }).join('') + (noY.length ? yChip('P', noY) : '') + '</div>';
     var tot = A.length, cl = tot - op.length, noc = cnt(A, FILT.noccl[1]);
     h += '<div class="kp">' +
-      '<button class="k" data-f="all"><small>งานทั้งหมดใน SAP</small><b>' + tot + '</b><span>' + Object.keys(BUD).filter(function (b) { return cnt(A, function (j) { return j.b === b; }); }).length + ' งบ · ' + nProj + ' โครงการ</span></button>' +
+      '<button class="k" data-f="all"><small>งานทั้งหมดใน SAP' + (F.yr ? ' · ' + yrLabel() : '') + '</small><b>' + tot + '</b><span>' + Object.keys(BUD).filter(function (b) { return cnt(A, function (j) { return j.b === b; }); }).length + ' งบ · ' + nProj + ' โครงการ</span></button>' +
       '<button class="k" data-f="open"><small>ยังเปิดอยู่</small><b style="color:#2563eb">' + op.length + '</b><span>CRTD ' + cnt(op, function (j) { return j.s === 'CRTD'; }) + ' · REL ' + cnt(op, function (j) { return j.s === 'REL'; }) + ' · TECO ' + cnt(op, function (j) { return j.s === 'TECO'; }) + '</span></button>' +
       '<button class="k" data-f="clsd"><small>ปิดแล้ว (CLSD)</small><b style="color:#16a34a">' + cl + '</b><span>' + (tot ? Math.round(cl / tot * 100) : 0) + '% ของทั้งหมด</span></button>' +
       '<button class="k" data-f="noccl"><small>เปิดอยู่แต่ยังไม่มีใน CCL</small><b style="color:#dc2626">' + noc + '</b><span>ควรบันทึกเข้า CCL</span></button></div>';
@@ -186,8 +194,9 @@
       }).join('') + '</table></div></div></div>';
     h += '<div class="cd ls" id="saprList"></div>';
     h += '<div class="note">นับ "งาน" = WBS ระดับงาน (ไม่นับหัวโครงการ Z0) · PREL นับเป็น REL · รายงานสร้างใหม่ทุกครั้งที่นำเข้าไฟล์ SAP (แบบ WBS) — ทั้งนำเข้าที่หน้าปิดงาน (Admin) และจากโฟลเดอร์ CCL-SAP · เทียบกับ CCL ตามหมายเลขงาน</div>';
+    if (F.yr) h = h.replace(/<h4>/g, '<h4><span class="ytag">' + yrLabel() + '</span>');
     X.innerHTML = h;
-    var ys = $('saprYr'); if (ys) ys.onchange = function () { F.yr = this.value; render(); };
+    Array.prototype.forEach.call(document.querySelectorAll('#sapx [data-yr]'), function (b) { b.onclick = function () { F.yr = b.dataset.yr; F.sel = null; try { localStorage.setItem(KYR, F.yr); } catch (e) {} render(); }; });
     list();
   }
 
@@ -208,7 +217,7 @@
     var sub = { all: a, open: a.filter(function (j) { return j.open; }), noccl: a.filter(FILT.noccl[1]), clsd: a.filter(function (j) { return !j.open; }) };
     if (!sub[LF].length && LF !== 'all') LF = sub.open.length ? 'open' : 'all';
     var rows = sub[LF].slice().sort(function (x, y) { return (x.p.localeCompare(y.p)) || x.w.localeCompare(y.w); });
-    CARD = { t: r[0], lf: { open: 'เปิดอยู่', noccl: 'ยังไม่มีใน CCL', clsd: 'ปิดแล้ว', all: 'ทั้งหมด' }[LF], rows: rows };
+    CARD = { t: r[0] + (F.yr ? ' · ' + yrLabel() : ''), lf: { open: 'เปิดอยู่', noccl: 'ยังไม่มีใน CCL', clsd: 'ปิดแล้ว', all: 'ทั้งหมด' }[LF], rows: rows };
     L.innerHTML = '<h4 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">📋 ' + esc(r[0]) + ' <small style="margin-left:0">' + rows.length + ' งาน</small><span style="flex:1"></span>' +
       (rows.length ? '<button class="bt" data-a="cline" style="color:#06c755" title="ส่งรายการนี้ทาง LINE"><i class="fa-brands fa-line"></i> ส่ง LINE</button><button class="bt" data-a="cfile" title="ไฟล์ Excel (CSV) ของรายการนี้ — บนมือถือแชร์เข้า LINE ได้เลย">📄 ส่งเป็นไฟล์</button>' : '') + '</h4><div class="chips">' +
       [['open', 'เปิดอยู่'], ['noccl', 'ยังไม่มีใน CCL'], ['clsd', 'ปิดแล้ว'], ['all', 'ทั้งหมด']].map(function (c) { return '<button class="ch' + (LF === c[0] ? ' on' : '') + '" data-lf="' + c[0] + '">' + c[1] + ' ' + sub[c[0]].length + '</button>'; }).join('') + '</div>' +
@@ -247,7 +256,7 @@
   function lineShare() {
     if (!window.cclLineShare) return;
     var A = view(), op = A.filter(function (j) { return j.open; }), c = function (a, f) { return cnt(a, f); };
-    var m = '📊 รายงานสถานะงาน SAP · ' + (R.branch || 'กฟส.อ่าวลึก') + (F.yr ? ' (ปี ' + F.yr + ')' : '') + '\n📁 ' + (R.file || '-') + ' · ' + dth(R.at) + '\n\n';
+    var m = '📊 รายงานสถานะงาน SAP · ' + (R.branch || 'กฟส.อ่าวลึก') + (F.yr ? ' (' + yrLabel() + ')' : '') + '\n📁 ' + (R.file || '-') + ' · ' + dth(R.at) + '\n\n';
     m += 'งานทั้งหมด ' + A.length + ' · เปิดอยู่ ' + op.length + ' · ปิดแล้ว ' + (A.length - op.length) + ' (' + (A.length ? Math.round((A.length - op.length) / A.length * 100) : 0) + '%)\n';
     Object.keys(BUD).forEach(function (b) { var a = A.filter(function (j) { return j.b === b; }); if (a.length) m += '• ' + BUD[b][0] + ' ' + a.length + ' งาน · เปิดอยู่ ' + c(a, function (j) { return j.open; }) + '\n'; });
     m += '\n⚠️ ต้องติดตาม\n• งานปีเก่ายังค้าง ' + c(A, FILT.old[1]) + '\n• หยุดงาน (C3–C6) ' + c(A, FILT.stop[1]) + '\n• TECO รอปิดบัญชี ' + c(A, FILT.teco[1]) + '\n• อยู่ใน SAP ยังไม่มีใน CCL ' + c(A, FILT.noccl[1]) + '\n';
