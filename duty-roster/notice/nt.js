@@ -111,7 +111,13 @@ function ntGeo(n){
   // ช่วงที่ดับ: จุดเริ่ม (n.dev + n.more[]) ลงไปตามสาย จนถึงจุดสิ้นสุด (n.stops[] — อุปกรณ์ที่เปิดไว้ หลังจุดนั้นยังมีไฟ)
   const stops={}; (n.stops||[]).forEach(x=>{ if(x&&s.byId[x.id||x]) stops[x.id||x]=1; });
   const cuts=[id].concat((n.more||[]).map(x=>x.id||x).filter(x=>s.byId[x]&&x!==id));
-  const A={}, st=cuts.slice(); while(st.length){ const x=st.pop(); if(A[x]||stops[x]) continue; A[x]=1; if(!leaf(x)) (s.kids[x]||[]).forEach(k=>st.push(k)); }
+  // มีจุด B ใต้จุด A → ดับเฉพาะแนวสายจาก A ไป B (+ หม้อแปลงที่ต่อตรงบนแนวนั้น) · กิ่งอื่นถือว่ามีไฟ (อาจรับไฟจากทางอื่น)
+  //  ไม่มีจุด B → ดับจาก A ลงไปจนสุดสาย
+  const A={}, under=(x,a)=>{ let d=s.byId[x], g=0; while(d&&g++<300){ if(d[0]===a) return true; d=s.byId[d[7]]; } return false; };
+  cuts.forEach(a=>{ const bs=Object.keys(stops).filter(b=>b!==a&&under(b,a));
+    if(!bs.length){ const st=[a]; while(st.length){ const x=st.pop(); if(A[x]||stops[x]) continue; A[x]=1; if(!leaf(x)) (s.kids[x]||[]).forEach(k=>st.push(k)); } return; }
+    const path={}; bs.forEach(b=>{ let d=s.byId[s.byId[b][7]], g=0; while(d&&g++<300){ path[d[0]]=1; if(d[0]===a) break; d=s.byId[d[7]]; } });
+    Object.keys(path).forEach(x=>{ A[x]=1; if(!leaf(x)) (s.kids[x]||[]).forEach(k=>{ if(!path[k]&&!stops[k]&&leaf(k)) A[k]=1; }); }); });
   const ok=d=>d&&+d[5]&&+d[6];
   const aff=Object.keys(A).map(k=>s.byId[k]).filter(ok); if(!aff.length) return null;
   let la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9; aff.forEach(d=>{la0=Math.min(la0,+d[5]);la1=Math.max(la1,+d[5]);lo0=Math.min(lo0,+d[6]);lo1=Math.max(lo1,+d[6]);});
@@ -158,7 +164,13 @@ async function ntCpCalc(fd,pt,bPts){ const G=await ntGraph(fd), s=S.sld, c=ntNea
   if(!live[c.a]&&!live[c.b]) throw new Error('แนวสายช่วงนี้ในข้อมูลยังไม่ต่อถึงสถานี — ลองแตะจุดอื่น หรือเลือกอุปกรณ์แทน');
   const down=live[c.a]?c.b:c.a, up=down===c.a?c.b:c.a, A=G.V[c.a], B=G.V[c.b], P=[+(A[0]+(B[0]-A[0])*c.t).toFixed(6),+(A[1]+(B[1]-A[1])*c.t).toFixed(6)];
   const bs=[]; (bPts||[]).forEach(q=>{ const n=ntNearSeg(G,q); if(n&&n.d<.06){ ban.add(ntEk(n.a,n.b)); bs.push(q); } });
-  const dead=ntBfs(G,down,ban); if(dead[G.src]) return {loop:1};
+  let dead=ntBfs(G,down,ban); if(dead[G.src]) return {loop:1};
+  if(bs.length){ // ดับเฉพาะแนวจากจุดตัดไปจุด B (กิ่งอื่นถือว่ามีไฟ)
+    const par=new Int32Array(G.V.length).fill(-1), q=[down], seen=new Uint8Array(G.V.length); seen[down]=1;
+    while(q.length){ const x=q.shift(); for(const y of G.adj[x]){ if(seen[y]||ban.has(ntEk(x,y))) continue; seen[y]=1; par[y]=x; q.push(y); } }
+    const keep=new Uint8Array(G.V.length); keep[down]=1;
+    (bPts||[]).forEach(p=>{ const n=ntNearSeg(G,p); if(!n||n.d>=.06) return; let e=seen[n.a]?n.a:seen[n.b]?n.b:-1; let g=0; while(e>=0&&g++<1e5){ keep[e]=1; if(e===down) break; e=par[e]; } });
+    dead=keep; }
   // อุปกรณ์ SLD ในช่วงที่ดับ = อุปกรณ์ของสายนี้ที่จุดบนสายที่ใกล้ที่สุด (≤150 ม.) อยู่ในช่วงดับ
   const cell=.002, grid={}; G.V.forEach((p,i)=>{ const k=Math.floor(p[0]/cell)+','+Math.floor(p[1]/cell); (grid[k]=grid[k]||[]).push(i); });
   const nv=(la,lo)=>{ const gx=Math.floor(la/cell), gy=Math.floor(lo/cell); let b=-1,e=1e9; for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) (grid[(gx+dx)+','+(gy+dy)]||[]).forEach(i=>{ const x=ntKm(la,lo,G.V[i][0],G.V[i][1]); if(x<e){ e=x; b=i; } }); return e<=.15?b:-1; };
@@ -176,6 +188,17 @@ function ntGeoCp(n){ const s=S.sld; if(!s||!s.dev||!s.dev.length) return null; i
   const all=aff.concat([[0,0,0,0,0,cp.la,cp.lo]]), cx=all.reduce((a,d)=>a+ +d[5],0)/all.length, cy=all.reduce((a,d)=>a+ +d[6],0)/all.length;
   return {cp:1, A, cuts:[], stopIds:[], stopPts:cp.b||[], fd:cp.fd, id:null, bb:[la0,la1,lo0,lo1], segs:[], cut:[cp.la,cp.lo,cp.lab?'ตัดไฟใกล้ '+cp.lab:'จุดตัดไฟ'], lab,
     tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]}; }
+/* มีจุด B: วาดเส้นแดงตามแนวสายจริงจาก A ไป B (ทางที่สั้นที่สุดบนแนวสาย) แทนการเดาจากอุปกรณ์ที่ใกล้ที่สุด */
+async function ntAbPolys(n,poly){ const s=S.sld, id=n.dev&&n.dev.id; if(!id||!(n.stops||[]).length) return poly;
+  const starts=[id].concat((n.more||[]).map(x=>x.id||x)).filter(x=>s.byId[x]), stops=(n.stops||[]).map(x=>x.id||x).filter(x=>s.byId[x]), secs=[], fds={};
+  starts.forEach(a=>{ const bs=stops.filter(b=>b!==a&&ntIsUnder(b,a)); if(bs.length){ secs.push([a,bs]); fds[s.byId[a][4]]=1; } }); if(!secs.length) return poly;
+  const out=secs.length===starts.length?poly.map(p=>({a:0,v:p.v})):poly.slice();   // ทุกจุด A มีจุด B → เส้นแดงมาจากแนวสายจริงเท่านั้น
+  for(const [a,bs] of secs){ const d=s.byId[a], G=await ntGraph(d[4]); if(!+d[5]) continue;
+    const near=q=>{ let b=-1,e=1e9; G.V.forEach((v,i)=>{ const x=ntKm(+q[5],+q[6],v[0],v[1]); if(x<e){ e=x; b=i; } }); return e<.2?b:-1; }, va=near(d); if(va<0) continue;
+    const par=new Int32Array(G.V.length).fill(-1), seen=new Uint8Array(G.V.length), q=[va]; seen[va]=1;
+    while(q.length){ const x=q.shift(); for(const y of G.adj[x]) if(!seen[y]){ seen[y]=1; par[y]=x; q.push(y); } }
+    bs.forEach(b=>{ let e=near(s.byId[b]); const pts=[]; let g=0; while(e>=0&&g++<1e5){ pts.push(G.V[e]); if(e===va) break; e=par[e]; } if(pts.length>1) out.push({a:1,v:pts}); }); }
+  return out; }
 async function ntCpPolys(n,g){ const r=await ntCpCalc(n.cp.fd,[n.cp.la,n.cp.lo],n.cp.b); if(!r||r.loop) return null; const {G,dead,up,down,P}=r, [la0,la1,lo0,lo1]=g.bb, pa=(la1-la0)*.3, po=(lo1-lo0)*.3;
   const inB=x=>x[0]>=la0-pa&&x[0]<=la1+pa&&x[1]>=lo0-po&&x[1]<=lo1+po, out=[], LN=await ntLines();
   Object.keys(LN.lines).forEach(f=>{ if(f===n.cp.fd) return; LN.lines[f].forEach(l=>{ const v=l.v||[]; if(v.some(inB)) out.push({a:0,v}); }); });
@@ -298,7 +321,7 @@ async function ntMapData(n){
   const P=(la,lo)=>[+((ntMx(lo,z)-ox)*k).toFixed(1),+((ntMy(la,z)-oy)*k).toFixed(1)];
   const tiles=[]; for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+NT_MW/k)/256);tx++) for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+NT_MH/k)/256);ty++) tiles.push({x:(tx*256-ox)*k,y:(ty*256-oy)*k,s:256*k,u:`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`});
   const toData=u=>fetch(u,{mode:'cors'}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b);}));
-  g.poly=await (g.cp?ntCpPolys(n,g):ntPolys(g)).catch(()=>null);
+  g.poly=await (g.cp?ntCpPolys(n,g):ntPolys(g)).catch(()=>null); if(!g.cp&&g.poly) g.poly=await ntAbPolys(n,g.poly).catch(()=>g.poly);
   const got=await Promise.all(tiles.map(t=>Promise.race([toData(t.u),new Promise((_,j)=>setTimeout(j,6000))]).then(d=>(t.d=d,1)).catch(()=>0)));
   return {g,P,z,tiles:got.every(Boolean)?tiles:[],all:tiles};
 }
@@ -628,8 +651,8 @@ function ntSum(F){ if(F.cp) return ntSumCp(F); const s=S.sld; if(!F.dev||!s||!s.
   const tr=[], places=[]; Object.keys(g.A).forEach(k=>{ const d=s.byId[k]; if(d&&/^(TRANSFORMER|MVMETER|MR)$/.test(d[1])){ tr.push(d); } });
   // ชื่อพื้นที่เรียงตามลำดับจากจุดเริ่ม (ใช้ลำดับแบบเดียวกับ ntBelow)
   ntSecs(F).forEach(x=>{ const B=ntBelow(x.a.id); (B?B.places:[]).forEach(p=>{ if(places.indexOf(p)<0&&tr.some(d=>ntPlace(d[3])===p)) places.push(p); }); });
-  let cust=0; const per=ntSecs(F).map(x=>{ const B=ntBelow(x.a.id)||{cust:0}; let c=+B.cust||0; x.b.forEach(b=>{ const Bb=ntBelow(b.id); c-=+(Bb&&Bb.cust)||0; });
-    const t=tr.filter(d=>ntIsUnder(d[0],x.a.id)||d[0]===x.a.id); if(c<0||(x.b.length&&!c)) c=t.reduce((a,d)=>a+(+d[8]||0),0); cust+=Math.max(0,c); return {tr:t.filter(d=>d[1]==='TRANSFORMER').length, cust:Math.max(0,c)}; });
+  let cust=0; const per=ntSecs(F).map(x=>{ const B=ntBelow(x.a.id)||{cust:0}, t=tr.filter(d=>ntIsUnder(d[0],x.a.id)||d[0]===x.a.id);
+    let c=x.b.length?t.reduce((a,d)=>a+(+d[8]||0),0):(+B.cust||0); cust+=Math.max(0,c); return {tr:t.filter(d=>d[1]==='TRANSFORMER').length, cust:Math.max(0,c)}; });
   return {per, dev:s.byId[F.dev.id], tr:tr.filter(d=>d[1]==='TRANSFORMER').length, mv:tr.filter(d=>d[1]!=='TRANSFORMER').length, cust:cust||null, places,
     noname:tr.filter(d=>d[1]==='TRANSFORMER'&&!ntPlace(d[3])).map(d=>d[0])}; }
 function ntApplySum(F){ const B=ntSum(F); if(!B) return; F._sld=B; if(B.cust) F.cust=B.cust;
