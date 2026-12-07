@@ -189,12 +189,15 @@ function ntGeoCp(n){ const s=S.sld; if(!s||!s.dev||!s.dev.length) return null; i
   return {cp:1, A, cuts:[], stopIds:[], stopPts:cp.b||[], fd:cp.fd, id:null, bb:[la0,la1,lo0,lo1], segs:[], cut:[cp.la,cp.lo,cp.lab?'ตัดไฟใกล้ '+cp.lab:'จุดตัดไฟ'], lab,
     tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]}; }
 /* มีจุด B: วาดเส้นแดงตามแนวสายจริงจาก A ไป B (ทางที่สั้นที่สุดบนแนวสาย) แทนการเดาจากอุปกรณ์ที่ใกล้ที่สุด */
-async function ntAbPolys(n,poly){ const s=S.sld, id=n.dev&&n.dev.id; if(!id||!(n.stops||[]).length) return poly;
+async function ntAbPolys(n,poly,g){ const s=S.sld, id=n.dev&&n.dev.id; if(!id||!(n.stops||[]).length) return poly;
   const starts=[id].concat((n.more||[]).map(x=>x.id||x)).filter(x=>s.byId[x]), stops=(n.stops||[]).map(x=>x.id||x).filter(x=>s.byId[x]), secs=[], fds={};
   starts.forEach(a=>{ const bs=stops.filter(b=>b!==a&&ntIsUnder(b,a)); secs.push([a,bs]); if(bs.length) fds[1]=1; }); if(!fds[1]) return poly;
   const out=poly.map(p=>({a:0,v:p.v}));   // มีจุด B → เส้นแดงทั้งหมดมาจากแนวสายจริง
   for(const [a,bs] of secs){ if(bs.length) continue; const d=s.byId[a]; if(!+d[5]) continue;   // จุด A ที่ไม่มี B: ดับจาก A ไปปลายสาย (ตามแนวสาย)
-    try{ const r=await ntCpCalc(d[4],[+d[5],+d[6]],[]); if(r&&!r.loop){ r.G.seg.forEach(([x,y])=>{ if(r.dead[x]&&r.dead[y]) out.push({a:1,v:[r.G.V[x],r.G.V[y]]}); }); out.push({a:1,v:[r.P,r.G.V[r.down]]}); } else throw 0; }catch(e){ if(!out._fb){ out._fb=1; poly.filter(p=>p.a).forEach(p=>out.push({a:1,v:p.v})); } } }   // สายวงรอบ/ข้อมูลไม่ต่อ → ใช้วิธีเดิม (อุปกรณ์ที่ใกล้สุด)
+    try{ const r=await ntCpCalc(d[4],[+d[5],+d[6]],[]); if(r&&!r.loop){ r.G.seg.forEach(([x,y])=>{ if(r.dead[x]&&r.dead[y]) out.push({a:1,v:[r.G.V[x],r.G.V[y]]}); }); out.push({a:1,v:[r.P,r.G.V[r.down]]}); } else throw 0; }catch(e){   // สายวงรอบ/ข้อมูลไม่ต่อ → ระบายแดงตามอุปกรณ์ที่ใกล้สุด (เฉพาะสายของจุดนี้)
+      const LN=await ntLines(), dv=s.dev.filter(x=>x[4]===d[4]&&+x[5]&&+x[6]), sub={}; const st=[a]; while(st.length){ const x=st.pop(); if(sub[x]||!g.A[x]) continue; sub[x]=1; (s.kids[x]||[]).forEach(k=>st.push(k)); }
+      const red=q=>{ let b=null,e=1e9; for(const x of dv){ const t=(x[5]-q[0])*(x[5]-q[0])+(x[6]-q[1])*(x[6]-q[1]); if(t<e){ e=t; b=x; } } return b&&sub[b[0]]; };
+      ((LN.lines||{})[d[4]]||[]).forEach(l=>{ const v=l.v||[]; for(let i=0;i<v.length-1;i++) if(red(v[i])&&red(v[i+1])) out.push({a:1,v:[v[i],v[i+1]]}); }); } }
   for(const [a,bs] of secs){ if(!bs.length) continue; const d=s.byId[a], G=await ntGraph(d[4]); if(!+d[5]) continue;
     const near=q=>{ let b=-1,e=1e9; G.V.forEach((v,i)=>{ const x=ntKm(+q[5],+q[6],v[0],v[1]); if(x<e){ e=x; b=i; } }); return e<.2?b:-1; }, va=near(d); if(va<0) continue;
     const par=new Int32Array(G.V.length).fill(-1), seen=new Uint8Array(G.V.length), q=[va]; seen[va]=1;
@@ -323,7 +326,7 @@ async function ntMapData(n){
   const P=(la,lo)=>[+((ntMx(lo,z)-ox)*k).toFixed(1),+((ntMy(la,z)-oy)*k).toFixed(1)];
   const tiles=[]; for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+NT_MW/k)/256);tx++) for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+NT_MH/k)/256);ty++) tiles.push({x:(tx*256-ox)*k,y:(ty*256-oy)*k,s:256*k,u:`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`});
   const toData=u=>fetch(u,{mode:'cors'}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b);}));
-  g.poly=await (g.cp?ntCpPolys(n,g):ntPolys(g)).catch(()=>null); if(!g.cp&&g.poly) g.poly=await ntAbPolys(n,g.poly).catch(()=>g.poly);
+  g.poly=await (g.cp?ntCpPolys(n,g):ntPolys(g)).catch(()=>null); if(!g.cp&&g.poly) g.poly=await ntAbPolys(n,g.poly,g).catch(()=>g.poly);
   const got=await Promise.all(tiles.map(t=>Promise.race([toData(t.u),new Promise((_,j)=>setTimeout(j,6000))]).then(d=>(t.d=d,1)).catch(()=>0)));
   return {g,P,z,tiles:got.every(Boolean)?tiles:[],all:tiles};
 }
