@@ -1657,11 +1657,13 @@ function repTrack_(month) {
       const fd = r && r.filledAt ? String(r.filledAt).slice(0, 10) : (r && r._at ? (function (s) { const m = String(s).match(/^(\d+)\/(\d+)\/(\d+)/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : today; })(r._at) : today);
       const inspDue = addDays_(fd, REP_DUE_DAYS_);
       let st = !filled ? 'fill' : !inspected ? 'insp' : !(r.received) ? 'recv' : 'done';
+      const paper = (st === 'fill' || st === 'insp') && !!r && repPrints_(r).length > 0;   // พิมพ์ออกไปกรอก/ตรวจในกระดาษแล้ว = ไม่ค้าง → รอรับเอกสาร
+      if (paper) st = r.received ? 'done' : 'recv';
       const d0 = st === 'fill' ? due : st === 'insp' ? inspDue : '';
       const left = d0 ? dayDiff_(today, d0) : null;
       out.push({ k: k, d: i + 1, p: p, label: p === 'p1' ? 'ช่วง 1' : (names.some(function (n) { return cHas_(mo.data.emp[n][i], '2'); }) ? 'ช่วง 2+3' : 'ช่วง 3'),
         names: names, insp: insp, st: st, due: d0, left: left, over: left != null && left < 0,
-        printed: r && r.printed ? r.printed : null, printedBy: r && r.printedBy ? r.printedBy : null, nPrint: r ? repPrints_(r).length : 0, received: r && r.received ? r.received : null });
+        paper: paper, printed: r && r.printed ? r.printed : null, printedBy: r && r.printedBy ? r.printedBy : null, nPrint: r ? repPrints_(r).length : 0, received: r && r.received ? r.received : null });
     });
   });
   return out;
@@ -1715,7 +1717,10 @@ function repSetMeta_(k, patch) {
     Object.keys(patch).forEach(function (f) { if (patch[f] === null) delete cur[f]; else cur[f] = patch[f]; });
     sh.getRange(i + 2, 2).setValue(JSON.stringify(cur)); return true;
   }
-  return false;
+  // ยังไม่มีแถว (ไม่ได้กรอกในระบบ เช่น กรอกในกระดาษแล้วพิมพ์) → สร้างแถวเก็บเฉพาะข้อมูลประกอบ (ไม่นับว่ากรอกแล้ว)
+  if (!/^\d{4}-\d{2}-\d{2}\|p[13]$/.test(k)) return false;
+  const cur = {}; Object.keys(patch).forEach(function (f) { if (patch[f] !== null) cur[f] = patch[f]; });
+  sh.appendRow(["'" + k, JSON.stringify(cur), new Date(), '']); return true;
 }
 /** ประวัติการพิมพ์ของชุดเวร (ข้อมูลเก่ามีแค่ printed = เวลา) */
 function repPrints_(r) { return Array.isArray(r.prints) ? r.prints : (r.printed ? [{ at: String(r.printed), by: String(r.printedBy || '') }] : []); }
@@ -1741,7 +1746,7 @@ function repMark_(b) {
     if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(b.qAt || ''))) { const t = Date.parse(String(b.qAt).replace(' ', 'T') + ':00+07:00'); if (t <= Date.now() + 6e4 && t > Date.now() - 7 * 864e5) pat = String(b.qAt); }
     keys.forEach(function (k) {
       const m = k.slice(0, 7); if (!RM[m]) RM[m] = reportsOf_(m);
-      const r = RM[m][k]; if (!r) return;
+      const r = RM[m][k] || {};
       const e = { at: pat, by: by }; if (b.src === 'manual' || b.src === 'browser') e.src = b.src;
       const L = repPrints_(r).concat([e]).slice(-20);
       if (repSetMeta_(k, { printed: pat, printedBy: by, prints: L })) cnt[k] = L.length;
@@ -1757,7 +1762,7 @@ function repMark_(b) {
       if (b.what === 'received') {   // รับเอกสารแล้ว = กระดาษถูกพิมพ์แน่นอน → ถ้ายังไม่มีประวัติพิมพ์ ให้ลงว่าพิมพ์แล้วด้วย
         const m = k.slice(0, 7); if (!RM[m]) RM[m] = reportsOf_(m);
         const r = RM[m][k];
-        if (r && !repPrints_(r).length && !r.printed) { patch.printed = at; patch.printedBy = wn + ' (รับเอกสาร)'; patch.prints = [{ at: at, by: wn, src: 'recv' }]; }
+        if (!r || (!repPrints_(r).length && !r.printed)) { patch.printed = at; patch.printedBy = wn + ' (รับเอกสาร)'; patch.prints = [{ at: at, by: wn, src: 'recv' }]; }
       }
       if (repSetMeta_(k, patch)) n++;
     });
