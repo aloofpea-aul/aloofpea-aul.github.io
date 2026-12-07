@@ -47,7 +47,7 @@ async function sldData(){
   return S.sld;
 }
 </script>
-<script src="notice/nt.js?v=29"></script>
+<script src="notice/nt.js?v=30"></script>
 <script>
 (async()=>{ const id=new URLSearchParams(location.search).get('id'), M=$('msg');
   try{ const j=await apiGet({action:'notices'}); const n=(j.notices||[]).find(x=>x.id===id&&!x.deleted);
@@ -66,7 +66,7 @@ async function sldData(){
     ps.filter(p=>p.a).forEach(p=>L.polyline(p.v,{color:'#fff',weight:10,opacity:.9}).addTo(map)); const red=L.featureGroup(ps.filter(p=>p.a).map(p=>L.polyline(p.v,{color:'#E03131',weight:6}))).addTo(map);
     (g.lv||[]).forEach(v=>L.circleMarker([v[0],v[1]],{radius:4.5,color:'#fff',weight:1,fillColor:'#F08C00',fillOpacity:.9}).addTo(map));
     (g.tr||[]).forEach(t=>L.circleMarker(t,{radius:5,color:'#fff',weight:2,fillColor:'#C92A2A',fillOpacity:1}).addTo(map));
-    const used={}; (g.lab||[]).forEach(l=>{ if(used[l[2]]) return; used[l[2]]=1; L.marker([l[0],l[1]],{icon:L.divIcon({className:'',html:'<span class="lb">'+esc(l[2])+'</span>',iconAnchor:[-6,10]}),interactive:false}).addTo(map); });
+    const used={}; (g.lab||[]).filter(l=>ntLabOk(l[2])).forEach(l=>{ if(used[l[2]]) return; used[l[2]]=1; L.marker([l[0],l[1]],{icon:L.divIcon({className:'',html:'<span class="lb">'+esc(l[2])+'</span>',iconAnchor:[-6,10]}),interactive:false}).addTo(map); });
     (g.stopIds||[]).map(i=>S.sld.byId[i]).filter(d=>d&&+d[5]).map(d=>[+d[5],+d[6]]).concat(g.stopPts||[]).forEach(b=>L.marker(b,{icon:L.divIcon({className:'',html:'<div style="width:13px;height:13px;background:#0B7A3B;border:2px solid #fff"></div>',iconSize:[13,13]}),title:'ไฟถึงแค่นี้'}).addTo(map));
     if(g.cut) L.marker([g.cut[0],g.cut[1]],{icon:L.divIcon({className:'',html:'<div class="cut">⚡</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(esc(g.cut[2]||'จุดตัดไฟ'));
     const lvB=(g.lv||[]).length?L.latLngBounds(g.lv.map(v=>[v[0],v[1]])):null; const fit=()=>{ const b=red.getLayers().length?red.getBounds():lvB?lvB.extend(g.cut?[g.cut[0],g.cut[1]]:lvB.getCenter()):L.latLngBounds([[g.bb[0],g.bb[2]],[g.bb[1],g.bb[3]]]); map.fitBounds(b.pad(.15),{paddingTopLeft:[0,90],paddingBottomRight:[0,70]}); }; fit();

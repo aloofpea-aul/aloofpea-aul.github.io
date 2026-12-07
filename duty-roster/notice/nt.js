@@ -121,7 +121,7 @@ function ntGeo(n){
   // ป้ายชื่อ: จุดตัดไฟ + หม้อแปลงที่อยู่ไกลกันที่สุด (ไม่ซ้ำชื่อ)
   const tr=aff.filter(d=>d[1]==='TRANSFORMER'||d[1]==='MVMETER'); const lab=[]; const seen={};
   const far=(d)=>lab.reduce((m,l)=>Math.min(m,Math.hypot(l[0]-d[5],l[1]-d[6])),1e9);
-  for(let k=0;k<3&&tr.length;k++){ let best=null,bd=-1; tr.forEach(d=>{ const t=ntPlace(d[3]); if(!t||seen[t]) return; const f=lab.length?far(d):Math.hypot(d[5]-me[5],d[6]-me[6]); if(f>bd){bd=f;best=d;} }); if(!best||bd<(la1-la0)*.12) break; const bt=ntPlace(best[3]); seen[bt]=1; lab.push([+best[5],+best[6],bt]); }
+  for(let k=0;k<3&&tr.length;k++){ let best=null,bd=-1; tr.forEach(d=>{ const t=ntPlace(d[3]); if(!t||seen[t]||!ntLabOk(t)) return; const f=lab.length?far(d):Math.hypot(d[5]-me[5],d[6]-me[6]); if(f>bd){bd=f;best=d;} }); if(!best||bd<(la1-la0)*.12) break; const bt=ntPlace(best[3]); seen[bt]=1; lab.push([+best[5],+best[6],bt]); }
   const cx=aff.reduce((a,d)=>a+ +d[5],0)/aff.length, cy=aff.reduce((a,d)=>a+ +d[6],0)/aff.length;
   return {A, cuts, stopIds:Object.keys(stops), fd:me[4], id, bb:[la0,la1,lo0,lo1], segs, cut:ok(me)?[+me[5],+me[6],ntPlace(me[3])]:null, lab, tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]};
 }
@@ -172,7 +172,7 @@ function ntGeoCp(n){ const s=S.sld; if(!s||!s.dev||!s.dev.length) return null; i
   const pa=Math.max(.004,(la1-la0)*.18), po=Math.max(.004,(lo1-lo0)*.18); la0-=pa;la1+=pa;lo0-=po;lo1+=po;
   const tr=aff.filter(d=>d[1]==='TRANSFORMER'||d[1]==='MVMETER'), lab=[], seen={}; if(cp.lab) seen[cp.lab]=1;
   const far=d=>lab.reduce((m,l)=>Math.min(m,Math.hypot(l[0]-d[5],l[1]-d[6])),Math.hypot(cp.la-d[5],cp.lo-d[6]));
-  for(let k=0;k<3&&tr.length;k++){ let best=null,bd=-1; tr.forEach(d=>{ const t=ntPlace(d[3]); if(!t||seen[t]) return; const f=far(d); if(f>bd){bd=f;best=d;} }); if(!best||bd<(la1-la0)*.12) break; const bt=ntPlace(best[3]); seen[bt]=1; lab.push([+best[5],+best[6],bt]); }
+  for(let k=0;k<3&&tr.length;k++){ let best=null,bd=-1; tr.forEach(d=>{ const t=ntPlace(d[3]); if(!t||seen[t]||!ntLabOk(t)) return; const f=far(d); if(f>bd){bd=f;best=d;} }); if(!best||bd<(la1-la0)*.12) break; const bt=ntPlace(best[3]); seen[bt]=1; lab.push([+best[5],+best[6],bt]); }
   const all=aff.concat([[0,0,0,0,0,cp.la,cp.lo]]), cx=all.reduce((a,d)=>a+ +d[5],0)/all.length, cy=all.reduce((a,d)=>a+ +d[6],0)/all.length;
   return {cp:1, A, cuts:[], stopIds:[], stopPts:cp.b||[], fd:cp.fd, id:null, bb:[la0,la1,lo0,lo1], segs:[], cut:[cp.la,cp.lo,cp.lab?'ตัดไฟใกล้ '+cp.lab:'จุดตัดไฟ'], lab,
     tr:aff.filter(d=>d[1]==='TRANSFORMER').map(d=>[+d[5],+d[6]]), ctr:[+cx.toFixed(5),+cy.toFixed(5)]}; }
@@ -262,7 +262,7 @@ async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) thro
   const F="'IBM Plex Sans Thai',sans-serif", tag=(la,lo,t,bg,fg)=>{ const [px,py]=P(la,lo); x.font='700 12px '+F; const w=x.measureText(t).width+12, X=Math.min(W-w-4,Math.max(4,px+7)); let Y=Math.min(HD+MH-22,Math.max(HD+4,py-10));
     const hit=yy=>tag.R.some(r=>X<r[0]+r[2]+4&&r[0]<X+w+4&&yy<r[1]+23&&r[1]<yy+23); if(hit(Y)){ if(!hit(Y+24)&&Y+24<HD+MH-22) Y+=24; else if(!hit(Y-24)&&Y-24>HD+4) Y-=24; else return; } tag.R.push([X,Y,w]);
     x.fillStyle=bg; x.strokeStyle='#C92A2A'; x.lineWidth=1.3; x.beginPath(); x.roundRect?x.roundRect(X,Y,w,19,6):x.rect(X,Y,w,19); x.fill(); x.stroke(); x.fillStyle=fg; x.fillText(t,X+6,Y+14); };
-  tag.R=[]; const used={}; (g.lab||[]).forEach(l=>{ if(!used[l[2]]){ used[l[2]]=1; tag(l[0],l[1],l[2],'#fff','#8A1C1C'); } });
+  tag.R=[]; const used={}; (g.lab||[]).filter(l=>ntLabOk(l[2])).forEach(l=>{ if(!used[l[2]]){ used[l[2]]=1; tag(l[0],l[1],ntLabCut(l[2]),'#fff','#8A1C1C'); } });
   (g.stopIds||[]).map(i=>S.sld.byId[i]).filter(d=>d&&+d[5]).map(d=>[+d[5],+d[6]]).concat(g.stopPts||[]).forEach(b=>{ const [px,py]=P(b[0],b[1]); x.fillStyle='#0B7A3B'; x.fillRect(px-6,py-6,12,12); x.strokeStyle='#fff'; x.lineWidth=2; x.strokeRect(px-6,py-6,12,12); });
   if(g.cut){ const [px,py]=P(g.cut[0],g.cut[1]); x.beginPath(); x.arc(px,py,13,0,7); x.fillStyle='#fff'; x.fill(); x.lineWidth=2.5; x.strokeStyle='#2B2238'; x.stroke(); x.font='15px sans-serif'; x.textAlign='center'; x.fillStyle='#000'; x.fillText('⚡',px,py+5); x.textAlign='left'; }
   x.restore();
@@ -303,14 +303,18 @@ async function ntMapData(n){
   return {g,P,z,tiles:got.every(Boolean)?tiles:[],all:tiles};
 }
 let NT_CX=null; function ntTW(t,px){ try{ NT_CX=NT_CX||document.createElement('canvas').getContext('2d'); NT_CX.font=`700 ${px}px 'IBM Plex Sans Thai',sans-serif`; return NT_CX.measureText(t).width; }catch(e){ return String(t).length*px*.55; } }
+/* ป้ายบนแผนที่: ไม่เอาชื่อบุคคล/ที่อยู่อาศัย · ตัดยาว */
+const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/^(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย/.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
+const ntLabCut=t=>{ t=String(t); return t.length>24?t.slice(0,23)+'…':t; };
 function ntMapHtml(m,emg){
   if(!m) return ''; const {g,P,tiles}=m, red=emg?'#E8590C':'#E03131';
   const L=(f)=>g.poly?g.poly.filter(q=>q.a===f).map(q=>q.v.map((x,i)=>{ const a=P(x[0],x[1]); return (i?'L':'M')+a[0]+' '+a[1]; }).join('')).join(''):g.segs.filter(s=>s[4]===f).map(s=>{ const a=P(s[0],s[1]), b=P(s[2],s[3]); return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }).join('');
   const cut=g.cut&&P(g.cut[0],g.cut[1]), okd=d=>d&&+d[5]&&+d[6], xc=(g.cuts||[]).slice(1).map(x=>S.sld.byId[x]).filter(okd), sp=(g.stopIds||[]).map(x=>S.sld.byId[x]).filter(okd).concat((g.stopPts||[]).map(p=>['จุด B','','','',g.fd,p[0],p[1]]));
-  const R=[]; const pin=(xy,t,cls)=>{ t=String(t); const tw=Math.ceil(ntTW(t,cls?8.5:8))+12, w=Math.min(124,tw), hgt=Math.ceil(tw/124)*10.5+4, l=xy[0]+7+w>NT_MW-4;
+  const R=[], seen={}; const pin=(xy,t,cls,must)=>{ t=String(t); if(seen[t]&&!must) return ''; seen[t]=1; const tw=Math.ceil(ntTW(t,cls?8.5:8))+12, w=Math.min(124,tw), hgt=Math.ceil(tw/124)*10.5+4, l=xy[0]+7+w>NT_MW-4;
     let x=l?xy[0]-7-w:xy[0]+7, y=Math.max(2,Math.min(NT_MH-22-hgt,xy[1]-hgt/2));
-    for(let i=0;i<10&&R.some(r=>x<r[0]+r[2]&&r[0]<x+w&&y<r[1]+r[3]&&r[1]<y+hgt);i++) y=Math.max(2,Math.min(NT_MH-22-hgt,y+(i%2?-1:1)*(i+1)*9));
-    x=Math.max(3,Math.min(NT_MW-w-3,x)); R.push([x,y,w,hgt]);
+    const hit=()=>R.some(r=>x<r[0]+r[2]+2&&r[0]<x+w+2&&y<r[1]+r[3]+2&&r[1]<y+hgt+2); const y0=y;
+    for(let i=0;i<10&&hit();i++) y=Math.max(2,Math.min(NT_MH-22-hgt,y0+(i%2?-1:1)*(Math.floor(i/2)+1)*(hgt+3)));
+    x=Math.max(3,Math.min(NT_MW-w-3,x)); if(hit()&&!must) return ''; R.push([x,y,w,hgt]);
     return `<span class="np-mpin ${cls||''}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w.toFixed(0)}px">${esc(t)}</span>`; };
   return `<div class="np-mapbox${tiles.length?'':' vec'}">${tiles.map(t=>`<img src="${t.d}" style="left:${t.x.toFixed(1)}px;top:${t.y.toFixed(1)}px;width:${t.s.toFixed(1)}px;height:${t.s.toFixed(1)}px" alt="">`).join('')}<i class="np-wash"></i>
    <svg viewBox="0 0 ${NT_MW} ${NT_MH}" width="${NT_MW}" height="${NT_MH}"><path d="${L(0)}" stroke="#6B5A78" stroke-width="2.2" stroke-opacity=".75" fill="none" stroke-linecap="round"/>
@@ -319,7 +323,7 @@ function ntMapHtml(m,emg){
    ${g.tr.map(t=>{const p=P(t[0],t[1]);return `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#fff" stroke="${red}" stroke-width="1.6"/>`;}).join('')}
    ${[cut].concat(xc.map(d=>P(+d[5],+d[6]))).filter(Boolean).map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="8" fill="#4A1B66" stroke="#EBD592" stroke-width="2.5"/><path d="M${c[0]+1.5} ${c[1]-5}l-4 5.5h3l-1.5 4.5 4.5-6h-3z" fill="#FFD43B"/>`).join('')}
    ${sp.map(d=>{const c=P(+d[5],+d[6]);return `<rect x="${c[0]-7}" y="${c[1]-7}" width="14" height="14" rx="3" fill="#0B7A3B" stroke="#fff" stroke-width="2"/>`;}).join('')}</svg>
-   ${cut&&g.cut[2]?pin(cut,'⚡ '+g.cut[2],'cut'):''}${xc.map(d=>pin(P(+d[5],+d[6]),'⚡ '+(ntPlace(d[3])||d[0]),'cut')).join('')}${sp.map(d=>pin(P(+d[5],+d[6]),'■ ไฟถึงแค่นี้ · '+(ntPlace(d[3])||d[0]),'end')).join('')}${g.lab.map(l=>pin(P(l[0],l[1]),l[2])).join('')}
+   ${cut&&g.cut[2]?pin(cut,'⚡ '+ntLabCut(g.cut[2]),'cut',1):''}${xc.map(d=>pin(P(+d[5],+d[6]),'⚡ '+ntLabCut(ntPlace(d[3])||d[0]),'cut')).join('')}${sp.map(d=>{ const pl=ntPlace(d[3]); return pin(P(+d[5],+d[6]),'■ ไฟถึงแค่นี้'+(pl&&ntLabOk(pl)?' · '+ntLabCut(pl):''),'end'); }).join('')}${g.lab.filter(l=>ntLabOk(l[2])).map(l=>pin(P(l[0],l[1]),ntLabCut(l[2]))).join('')}
    <span class="np-mlg"><b style="background:${red}"></b>ไฟดับ <b style="background:#6B5A78;height:2px"></b>ไฟปกติ${(g.lv||[]).length?`<b style="background:${red};width:7px;height:7px;border-radius:50%"></b>บ้านที่ไฟดับ`:''}</span>${tiles.length?'<span class="np-osm">© OpenStreetMap</span>':''}</div>`;
 }
 /* ---------- โปสเตอร์ (กว้าง 400 · สูง 545) ---------- */
