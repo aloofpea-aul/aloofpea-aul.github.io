@@ -191,9 +191,11 @@ function ntGeoCp(n){ const s=S.sld; if(!s||!s.dev||!s.dev.length) return null; i
 /* มีจุด B: วาดเส้นแดงตามแนวสายจริงจาก A ไป B (ทางที่สั้นที่สุดบนแนวสาย) แทนการเดาจากอุปกรณ์ที่ใกล้ที่สุด */
 async function ntAbPolys(n,poly){ const s=S.sld, id=n.dev&&n.dev.id; if(!id||!(n.stops||[]).length) return poly;
   const starts=[id].concat((n.more||[]).map(x=>x.id||x)).filter(x=>s.byId[x]), stops=(n.stops||[]).map(x=>x.id||x).filter(x=>s.byId[x]), secs=[], fds={};
-  starts.forEach(a=>{ const bs=stops.filter(b=>b!==a&&ntIsUnder(b,a)); if(bs.length){ secs.push([a,bs]); fds[s.byId[a][4]]=1; } }); if(!secs.length) return poly;
-  const out=secs.length===starts.length?poly.map(p=>({a:0,v:p.v})):poly.slice();   // ทุกจุด A มีจุด B → เส้นแดงมาจากแนวสายจริงเท่านั้น
-  for(const [a,bs] of secs){ const d=s.byId[a], G=await ntGraph(d[4]); if(!+d[5]) continue;
+  starts.forEach(a=>{ const bs=stops.filter(b=>b!==a&&ntIsUnder(b,a)); secs.push([a,bs]); if(bs.length) fds[1]=1; }); if(!fds[1]) return poly;
+  const out=poly.map(p=>({a:0,v:p.v}));   // มีจุด B → เส้นแดงทั้งหมดมาจากแนวสายจริง
+  for(const [a,bs] of secs){ if(bs.length) continue; const d=s.byId[a]; if(!+d[5]) continue;   // จุด A ที่ไม่มี B: ดับจาก A ไปปลายสาย (ตามแนวสาย)
+    try{ const r=await ntCpCalc(d[4],[+d[5],+d[6]],[]); if(r&&!r.loop){ r.G.seg.forEach(([x,y])=>{ if(r.dead[x]&&r.dead[y]) out.push({a:1,v:[r.G.V[x],r.G.V[y]]}); }); out.push({a:1,v:[r.P,r.G.V[r.down]]}); } }catch(e){} }
+  for(const [a,bs] of secs){ if(!bs.length) continue; const d=s.byId[a], G=await ntGraph(d[4]); if(!+d[5]) continue;
     const near=q=>{ let b=-1,e=1e9; G.V.forEach((v,i)=>{ const x=ntKm(+q[5],+q[6],v[0],v[1]); if(x<e){ e=x; b=i; } }); return e<.2?b:-1; }, va=near(d); if(va<0) continue;
     const par=new Int32Array(G.V.length).fill(-1), seen=new Uint8Array(G.V.length), q=[va]; seen[va]=1;
     while(q.length){ const x=q.shift(); for(const y of G.adj[x]) if(!seen[y]){ seen[y]=1; par[y]=x; q.push(y); } }
