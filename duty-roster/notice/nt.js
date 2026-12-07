@@ -305,7 +305,7 @@ async function ntMapData(n){
 let NT_CX=null; function ntTW(t,px){ try{ NT_CX=NT_CX||document.createElement('canvas').getContext('2d'); NT_CX.font=`700 ${px}px 'IBM Plex Sans Thai',sans-serif`; return NT_CX.measureText(t).width; }catch(e){ return String(t).length*px*.55; } }
 /* ป้ายบนแผนที่: ไม่เอาชื่อบุคคล/ที่อยู่อาศัย · ตัดยาว */
 const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/^(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย/.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
-const ntLabCut=t=>{ t=String(t); return t.length>24?t.slice(0,23)+'…':t; };
+const ntLabCut=t=>{ t=String(t); return t.length>30?t.slice(0,29)+'…':t; };
 function ntMapHtml(m,emg){
   if(!m) return ''; const {g,P,tiles}=m, red=emg?'#E8590C':'#E03131';
   const L=(f)=>g.poly?g.poly.filter(q=>q.a===f).map(q=>q.v.map((x,i)=>{ const a=P(x[0],x[1]); return (i?'L':'M')+a[0]+' '+a[1]; }).join('')).join(''):g.segs.filter(s=>s[4]===f).map(s=>{ const a=P(s[0],s[1]), b=P(s[2],s[3]); return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }).join('');
