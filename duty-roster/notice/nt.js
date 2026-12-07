@@ -660,10 +660,10 @@ function ntSum(F){ if(F.cp) return ntSumCp(F); const s=S.sld; if(!F.dev||!s||!s.
 function ntRecalcHtml(F,B){ if(!B||!B.cust||!F.id) return ''; const old=+F.cust||0; if(Math.abs(old-B.cust)<=Math.max(2,B.cust*.02)) return '';
   return `<div class="nt-warn" style="background:#FFF8E8;border-color:#E8C27A;color:#5A3A00">ตัวเลขในประกาศ <b>~${old||'-'} ราย</b> ไม่ตรงกับที่คำนวณใหม่ <b>~${B.cust} ราย</b><br><button type="button" class="btn" id="ntRecalc" style="height:34px;margin-top:6px;font-size:13px">🔄 คำนวณใหม่ — ใช้ตัวเลขและพื้นที่ใหม่</button></div>`; }
 function ntApplySum(F){ const B=ntSum(F); if(!B) return; F._sld=B; if(B.cust) F.cust=B.cust;
-  if(F.cp){ const a=F.cp.lab||B.places[0]||'', z=B.places[B.places.length-1]||''; if(!F.area||F._autoArea){ F.area=a&&z&&z!==a?a+' → '+z:(a||z); F._autoArea=1; } if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.slice(0,6); F._autoV=1; } return; }
-  const secs=ntSecs(F), nm=x=>ntPlace(x.desc)||x.id;
-  if(!F.area||F._autoArea){ F.area=secs.map(x=>{ const a=nm(x.a); if(x.b.length) return a+' → ก่อนถึง '+x.b.map(nm).join(', '); const B=ntBelow(x.a.id), pl=B?B.places:[]; return pl.length&&pl[pl.length-1]!==a?a+' → '+pl[pl.length-1]:a; }).join(' · '); F._autoArea=1; }
-  if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.slice(0,6); F._autoV=1; } }
+  if(F.cp){ const a=F.cp.lab||B.places[0]||'', z=B.places[B.places.length-1]||''; if(!F.area||F._autoArea){ F.area=a&&z&&z!==a?a+' → '+z:(a||z); F._autoArea=1; } if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.filter(ntLabOk).slice(0,6); F._autoV=1; } return; }
+  const secs=ntSecs(F), nm=x=>{ const p=ntPlace(x.desc); if(p&&ntLabOk(p)&&!/riser|^ala\d/i.test(p)) return p; const d=S.sld.byId[x.id]; const t=d&&+d[5]?ntNearTr(d[4],+d[5],+d[6]):null; const q=t&&t[1]<800?ntPlace(t[0][3]):''; return q&&ntLabOk(q)?'ใกล้'+q:''; };   // ชื่อสถานที่ ไม่ใช่ชื่ออุปกรณ์
+  if(!F.area||F._autoArea){ F.area=secs.map(x=>{ const a=nm(x.a); if(!a) return ''; if(x.b.length){ const bb=x.b.map(nm).filter(Boolean); return bb.length?a+' → ก่อนถึง '+bb.join(', '):a; } const B=ntBelow(x.a.id), pl=B?B.places:[]; return pl.length&&pl[pl.length-1]!==a?a+' → '+pl[pl.length-1]:a; }).filter(Boolean).filter((v,i,A)=>A.indexOf(v)===i).join(' · ')||B.places.filter(ntLabOk).slice(0,3).join(', '); F._autoArea=1; }
+  if(!(F.villages||[]).length||F._autoV){ F.villages=B.places.filter(ntLabOk).slice(0,6); F._autoV=1; } }
 /* ---------- ฟอร์มสร้าง/แก้ประกาศ ---------- */
 /* ดับไฟฉุกเฉิน: เวลาเริ่มจากปุ่ม (อีก N นาที) หรือพิมพ์เอง — พิมพ์เวลา: ย้อนหลังไม่เกิน 12 ชม. = ดับไปแล้ว (วันนี้/เมื่อวาน) · ที่เหลือ = ข้างหน้า (ข้ามเที่ยงคืนให้เอง) */
 function ntEmgAt(F){

@@ -47,7 +47,7 @@ async function sldData(){
   return S.sld;
 }
 </script>
-<script src="notice/nt.js?v=34"></script>
+<script src="notice/nt.js?v=35"></script>
 <script>
 (async()=>{ const id=new URLSearchParams(location.search).get('id'), M=$('msg');
   try{ const j=await apiGet({action:'notices'}); const n=(j.notices||[]).find(x=>x.id===id&&!x.deleted);
