@@ -194,7 +194,7 @@ async function ntAbPolys(n,poly){ const s=S.sld, id=n.dev&&n.dev.id; if(!id||!(n
   starts.forEach(a=>{ const bs=stops.filter(b=>b!==a&&ntIsUnder(b,a)); secs.push([a,bs]); if(bs.length) fds[1]=1; }); if(!fds[1]) return poly;
   const out=poly.map(p=>({a:0,v:p.v}));   // มีจุด B → เส้นแดงทั้งหมดมาจากแนวสายจริง
   for(const [a,bs] of secs){ if(bs.length) continue; const d=s.byId[a]; if(!+d[5]) continue;   // จุด A ที่ไม่มี B: ดับจาก A ไปปลายสาย (ตามแนวสาย)
-    try{ const r=await ntCpCalc(d[4],[+d[5],+d[6]],[]); if(r&&!r.loop){ r.G.seg.forEach(([x,y])=>{ if(r.dead[x]&&r.dead[y]) out.push({a:1,v:[r.G.V[x],r.G.V[y]]}); }); out.push({a:1,v:[r.P,r.G.V[r.down]]}); } }catch(e){} }
+    try{ const r=await ntCpCalc(d[4],[+d[5],+d[6]],[]); if(r&&!r.loop){ r.G.seg.forEach(([x,y])=>{ if(r.dead[x]&&r.dead[y]) out.push({a:1,v:[r.G.V[x],r.G.V[y]]}); }); out.push({a:1,v:[r.P,r.G.V[r.down]]}); } else throw 0; }catch(e){ if(!out._fb){ out._fb=1; poly.filter(p=>p.a).forEach(p=>out.push({a:1,v:p.v})); } } }   // สายวงรอบ/ข้อมูลไม่ต่อ → ใช้วิธีเดิม (อุปกรณ์ที่ใกล้สุด)
   for(const [a,bs] of secs){ if(!bs.length) continue; const d=s.byId[a], G=await ntGraph(d[4]); if(!+d[5]) continue;
     const near=q=>{ let b=-1,e=1e9; G.V.forEach((v,i)=>{ const x=ntKm(+q[5],+q[6],v[0],v[1]); if(x<e){ e=x; b=i; } }); return e<.2?b:-1; }, va=near(d); if(va<0) continue;
     const par=new Int32Array(G.V.length).fill(-1), seen=new Uint8Array(G.V.length), q=[va]; seen[va]=1;
