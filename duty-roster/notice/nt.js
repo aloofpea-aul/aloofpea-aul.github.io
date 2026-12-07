@@ -271,7 +271,7 @@ async function ntBigMapPng(n,sat){ const m=await ntMapData(n); if(!m||!m.g) thro
   x.font='600 14px '+F; x.fillText(ntDateTh(n.date,true)+' · '+ntHm(n.startAt||n.date+'T'+n.start)+(emg?' น. เป็นต้นไป':'–'+ntHm(n.endAt||n.date+'T'+n.end)+' น.')+(g.fd?' · สาย '+g.fd:''),14,56);
   x.font='500 12.5px '+F; const ar=ntArea(n); x.fillText(ar.length>58?ar.slice(0,57)+'…':ar,14,72);
   x.fillStyle='#fff'; x.fillRect(0,HD+MH,W,FT); const y0=HD+MH; x.font='600 12.5px '+F;
-  x.fillStyle='#E03131'; x.fillRect(14,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟดับ',43,y0+22); x.fillStyle='#6B7A8C'; x.fillRect(90,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟปกติ',119,y0+22); x.fillText('⚡ จุดตัดไฟ',172,y0+22); if((g.lv||[]).length){ x.fillStyle='rgba(240,140,0,.9)'; x.beginPath(); x.arc(262,y0+18,4,0,7); x.fill(); x.fillStyle='#2B2238'; x.fillText('บ้านที่ไฟดับ',270,y0+22); }
+  x.fillStyle='#E03131'; x.fillRect(14,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟดับ',43,y0+22); x.fillStyle='#6B7A8C'; x.fillRect(90,y0+16,24,5); x.fillStyle='#2B2238'; x.fillText('ไฟปกติ',119,y0+22); x.fillText('⚡ จุดเริ่มดับ',172,y0+22); if((g.lv||[]).length){ x.fillStyle='rgba(240,140,0,.9)'; x.beginPath(); x.arc(262,y0+18,4,0,7); x.fill(); x.fillStyle='#2B2238'; x.fillText('บ้านที่ไฟดับ',270,y0+22); }
   x.font='700 13.5px '+F; x.textAlign='right'; x.fillStyle='#C92A2A'; x.fillText(n.cust?'ผู้ใช้ไฟ ~'+n.cust+' ราย':'',W-14,y0+22); x.textAlign='left';
   x.font='500 11.5px '+F; x.fillStyle='#6B6478'; x.fillText(c.unit+' · โทร '+c.phone+' · ดูแผนที่ซูมได้จากลิงก์ในข้อความ',14,y0+42); x.fillText(sat?'© Esri, Maxar, OpenStreetMap':'© OpenStreetMap contributors',14,y0+57);
   return await new Promise(ok=>cv.toBlob(b=>ok(b),'image/jpeg',.9)); }
@@ -304,7 +304,7 @@ async function ntMapData(n){
 }
 let NT_CX=null; function ntTW(t,px){ try{ NT_CX=NT_CX||document.createElement('canvas').getContext('2d'); NT_CX.font=`700 ${px}px 'IBM Plex Sans Thai',sans-serif`; return NT_CX.measureText(t).width; }catch(e){ return String(t).length*px*.55; } }
 /* ป้ายบนแผนที่: ไม่เอาชื่อบุคคล/ที่อยู่อาศัย · ตัดยาว */
-const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/^(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย/.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
+const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/(^|\s)(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย/.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
 const ntLabCut=t=>{ t=String(t); return t.length>30?t.slice(0,29)+'…':t; };
 function ntMapHtml(m,emg){
   if(!m) return ''; const {g,P,tiles}=m, red=emg?'#E8590C':'#E03131';
@@ -323,8 +323,8 @@ function ntMapHtml(m,emg){
    ${g.tr.map(t=>{const p=P(t[0],t[1]);return `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#fff" stroke="${red}" stroke-width="1.6"/>`;}).join('')}
    ${[cut].concat(xc.map(d=>P(+d[5],+d[6]))).filter(Boolean).map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="8" fill="#4A1B66" stroke="#EBD592" stroke-width="2.5"/><path d="M${c[0]+1.5} ${c[1]-5}l-4 5.5h3l-1.5 4.5 4.5-6h-3z" fill="#FFD43B"/>`).join('')}
    ${sp.map(d=>{const c=P(+d[5],+d[6]);return `<rect x="${c[0]-7}" y="${c[1]-7}" width="14" height="14" rx="3" fill="#0B7A3B" stroke="#fff" stroke-width="2"/>`;}).join('')}</svg>
-   ${cut&&g.cut[2]?pin(cut,'⚡ '+ntLabCut(g.cut[2]),'cut',1):''}${xc.map(d=>pin(P(+d[5],+d[6]),'⚡ '+ntLabCut(ntPlace(d[3])||d[0]),'cut')).join('')}${sp.map(d=>{ const pl=ntPlace(d[3]); return pin(P(+d[5],+d[6]),'■ ไฟถึงแค่นี้'+(pl&&ntLabOk(pl)?' · '+ntLabCut(pl):''),'end'); }).join('')}${g.lab.filter(l=>ntLabOk(l[2])).map(l=>pin(P(l[0],l[1]),ntLabCut(l[2]))).join('')}
-   <span class="np-mlg"><b style="background:${red}"></b>ไฟดับ <b style="background:#6B5A78;height:2px"></b>ไฟปกติ${(g.lv||[]).length?`<b style="background:${red};width:7px;height:7px;border-radius:50%"></b>บ้านที่ไฟดับ`:''}</span>${tiles.length?'<span class="np-osm">© OpenStreetMap</span>':''}</div>`;
+   ${[cut].concat(xc.map(d=>P(+d[5],+d[6])),sp.map(d=>P(+d[5],+d[6]))).filter(Boolean).forEach(c=>R.push([c[0]-9,c[1]-9,18,18]))||''}${g.lab.filter(l=>ntLabOk(l[2])).map(l=>pin(P(l[0],l[1]),ntLabCut(l[2]))).join('')}
+   <span class="np-mlg"><b style="background:${red}"></b>ไฟดับ <b style="background:#6B5A78;height:2px"></b>ไฟปกติ${(g.lv||[]).length?`<b style="background:${red};width:7px;height:7px;border-radius:50%"></b>บ้านที่ไฟดับ`:''}${cut||xc.length?'<b style="background:#4A1B66;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px #EBD592"></b>จุดเริ่มดับ':''}${sp.length?'<b style="background:#0B7A3B;width:8px;height:8px;border-radius:2px"></b>ไฟถึงแค่นี้':''}</span>${tiles.length?'<span class="np-osm">© OpenStreetMap</span>':''}</div>`;
 }
 /* ---------- โปสเตอร์ (กว้าง 400 · สูง 545) ---------- */
 const NT_KARST='<svg viewBox="0 0 400 70" preserveAspectRatio="none" style="position:absolute;left:0;right:0;top:0;width:100%;height:50px"><path d="M0 70 L0 48 C18 46 22 20 34 18 C44 16 46 40 58 42 C66 30 70 8 84 6 C98 4 100 34 110 40 C122 44 128 26 140 28 C150 30 152 46 166 46 C176 30 182 12 196 10 C212 8 214 36 226 42 C238 46 246 30 258 32 C270 34 272 48 286 48 C296 36 300 20 314 18 C328 16 330 40 342 44 C354 46 362 34 374 36 C386 38 390 50 400 50 L400 70Z" fill="#4A1B66"/></svg>';
