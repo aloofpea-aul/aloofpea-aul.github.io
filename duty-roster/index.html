@@ -1075,7 +1075,7 @@ async function drawTrack(){
     $('trkClr').onclick=()=>{ SEL.clear(); PA.querySelectorAll('[data-sel]').forEach(c=>c.checked=false); upd(); };
     $('trkRecv').onclick=()=>{ const K=[...SEL]; if(K.length&&confirm('บันทึก "รับเอกสารแล้ว" '+K.length+' ชุด?\n(ชุดที่ยังไม่มีบันทึกการพิมพ์ จะถูกบันทึกว่าพิมพ์แล้วด้วย)')) run('received',K); };
     $('trkPr').onclick=async()=>{ const K=[...SEL]; if(!K.length||!confirm('บันทึกว่า "พิมพ์แล้ว (นอกระบบ)" '+K.length+' ชุด?\n(ชุดที่ยังไม่กรอก/ไม่ตรวจ = กรอกในกระดาษ → ไม่นับว่าค้าง · รอรับเอกสารต่อ)')) return;
-      for(let i=0;i<K.length;i+=60) await run('printed',K.slice(i,i+60),{src:'manual'}); };
+      for(let i=0;i<K.length;i+=15) await run('printed',K.slice(i,i+15),{src:'manual'}); };
     PA.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>run('nudge',b.dataset.nudge));
     PA.querySelectorAll('[data-recv]').forEach(b=>b.onclick=()=>run('received',b.dataset.recv));
     PA.querySelectorAll('[data-unrecv]').forEach(b=>b.onclick=()=>{ if(confirm('ยกเลิก "รับเอกสารแล้ว" ของรายการนี้?')) run('unreceive',b.dataset.unrecv); });
