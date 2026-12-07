@@ -332,7 +332,7 @@ async function ntMapData(n){
 }
 let NT_CX=null; function ntTW(t,px){ try{ NT_CX=NT_CX||document.createElement('canvas').getContext('2d'); NT_CX.font=`700 ${px}px 'IBM Plex Sans Thai',sans-serif`; return NT_CX.measureText(t).width; }catch(e){ return String(t).length*px*.55; } }
 /* ป้ายบนแผนที่: ไม่เอาชื่อบุคคล/ที่อยู่อาศัย · ตัดยาว */
-const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/(^|\s)(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย/.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
+const ntLabOk=t=>{ t=String(t||'').trim(); return t&&!/(^|\s)(นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/.test(t)&&!/ที่อยู่อาศัย|หม้อแปลง|kva|riser/i.test(t)&&!/^[A-Z0-9_-]+$/i.test(t); };
 const ntLabCut=t=>{ t=String(t); return t.length>30?t.slice(0,29)+'…':t; };
 function ntMapHtml(m,emg){
   if(!m) return ''; const {g,P,tiles}=m, red=emg?'#E8590C':'#E03131';
