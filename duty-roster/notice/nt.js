@@ -651,7 +651,8 @@ function ntSum(F){ if(F.cp) return ntSumCp(F); const s=S.sld; if(!F.dev||!s||!s.
   const tr=[], places=[]; Object.keys(g.A).forEach(k=>{ const d=s.byId[k]; if(d&&/^(TRANSFORMER|MVMETER|MR)$/.test(d[1])){ tr.push(d); } });
   // ชื่อพื้นที่เรียงตามลำดับจากจุดเริ่ม (ใช้ลำดับแบบเดียวกับ ntBelow)
   ntSecs(F).forEach(x=>{ const B=ntBelow(x.a.id); (B?B.places:[]).forEach(p=>{ if(places.indexOf(p)<0&&tr.some(d=>ntPlace(d[3])===p)) places.push(p); }); });
-  let cust=0; const per=ntSecs(F).map(x=>{ const B=ntBelow(x.a.id)||{cust:0}, t=tr.filter(d=>ntIsUnder(d[0],x.a.id)||d[0]===x.a.id);
+  const SS=ntSecs(F), nest=x=>SS.filter(y=>y.a.id!==x.a.id&&ntIsUnder(y.a.id,x.a.id)).map(y=>y.a.id);   // จุดเริ่มที่ซ้อนอยู่ใต้จุดเริ่มอื่น — ไม่นับซ้ำ
+  let cust=0; const per=SS.map(x=>{ const B=ntBelow(x.a.id)||{cust:0}, ns=nest(x), t=tr.filter(d=>(ntIsUnder(d[0],x.a.id)||d[0]===x.a.id)&&!ns.some(c=>ntIsUnder(d[0],c)||d[0]===c));
     let c=x.b.length?t.reduce((a,d)=>a+(+d[8]||0),0):(+B.cust||0); cust+=Math.max(0,c); return {tr:t.filter(d=>d[1]==='TRANSFORMER').length, cust:Math.max(0,c)}; });
   return {per, dev:s.byId[F.dev.id], tr:tr.filter(d=>d[1]==='TRANSFORMER').length, mv:tr.filter(d=>d[1]!=='TRANSFORMER').length, cust:cust||null, places,
     noname:tr.filter(d=>d[1]==='TRANSFORMER'&&!ntPlace(d[3])).map(d=>d[0])}; }
