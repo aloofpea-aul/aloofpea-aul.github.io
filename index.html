@@ -620,16 +620,6 @@
             <i class="chev"></i>
           </a>
 
-          <a class="app-tile" href="medical/index.html?from=hub" data-app="medical" data-track="self"
-             data-short="ค่ารักษา" data-kw="ใบเบิกค่ารักษาพยาบาล สก.5 สก.๕ เบิกค่ารักษา สวัสดิการ">
-            <span class="icon">🩺</span>
-            <span class="app-txt">
-              <span class="name">ใบเบิกค่ารักษาพยาบาล</span>
-              <span class="desc">กรอกแบบ สก.๕ พิมพ์ได้ทันที · ส่งตัดงบให้</span>
-            </span>
-            <i class="chev"></i>
-          </a>
-
           <a class="app-tile" href="procure/index.html?from=hub" data-app="procure" data-track="self"
              data-short="จัดซื้อจ้าง" data-kw="จัดซื้อ จัดจ้าง พัสดุ TOR ราคากลาง รายงานขอซื้อ ตรวจรับ เบิกจ่าย เฉพาะเจาะจง">
             <span class="icon">🛒</span>
@@ -688,6 +678,33 @@
               <span class="desc">เบิก-คืน จองรถ · ซ่อมบำรุงตามระยะทาง</span>
             </span>
             <i class="chev"></i>
+          </a>
+
+        </div>
+      </section>
+
+      <section class="grp">
+        <div class="grp-h">สวัสดิการพนักงาน</div>
+        <div class="grp-box">
+
+          <a class="app-tile" href="medical/index.html?from=hub" data-app="medical" data-track="self"
+             data-short="ค่ารักษา" data-kw="ใบเบิกค่ารักษาพยาบาล สก.5 สก.๕ เบิกค่ารักษา สวัสดิการ">
+            <span class="icon">🩺</span>
+            <span class="app-txt">
+              <span class="name">ใบเบิกค่ารักษาพยาบาล</span>
+              <span class="desc">กรอกแบบ สก.๕ พิมพ์ได้ทันที · ส่งตัดงบให้</span>
+            </span>
+            <i class="chev"></i>
+          </a>
+
+          <a class="app-tile" href="tuition/index.html?from=hub" data-app="tuition" data-track="self"
+             data-short="ค่าเล่าเรียน" data-kw="ใบเบิกค่าเล่าเรียน ค่าเล่าเรียนบุตร ค่าการศึกษาบุตร สก.6 ค่าบำรุงการศึกษา ค่าธรรมเนียม โรงเรียน สวัสดิการ">
+            <span class="icon">🎓</span>
+            <span class="app-txt">
+              <span class="name">ใบเบิกค่าเล่าเรียนบุตร</span>
+              <span class="desc">กรอกแบบ สก.6 พิมพ์ได้ทันที · จำข้อมูลบุตรให้</span>
+            </span>
+            <span class="status-badge live">ใหม่</span>
           </a>
 
         </div>
@@ -1035,7 +1052,7 @@ function buildFavRow(){
   try{
     const cats = (typeof HUB_CATS !== 'undefined') ? HUB_CATS : [];
     const grpIdx = t=> Array.from(document.querySelectorAll('.app-grid .grp')).indexOf(t.closest('.grp'));
-    lsSet('pea_hub_favs', hits.map(x=>{ const c = cats[grpIdx(x.t)] || []; const ic = x.t.querySelector('.icon');
+    lsSet('pea_hub_favs', hits.map(x=>{ const c = (cats.length ? hubCat(x.t.closest('.grp')) : null) || []; const ic = x.t.querySelector('.icon');
       return { app:x.t.dataset.app, href:new URL(x.t.getAttribute('href'), location.href).pathname, name:(x.t.dataset.short || x.t.querySelector('.name').textContent).trim(), icon: ic ? ic.textContent.trim() : '', tint:c[1] || '#F1EAFE' }; }));
   }catch(e){}
   if(typeof setupDesktop === 'function') try{ setupDesktop(); }catch(e){}
@@ -1097,13 +1114,23 @@ function setupSearch(){
 
 /* ===================== หน้าจอคอม: แถบหมวด · คำทักทาย · สีประจำหมวด · Ctrl+K ===================== */
 const HUB_CATS = [['#6D3FC0','#F1EAFE','⚡'],['#E07B00','#FFF1DE','🏗'],['#0E7CC2','#E2F2FC','🚨'],['#1E9E5A','#E2F6EB','⏰'],['#C2410C','#FDEBDD','💼'],['#2563EB','#E5EDFE','📈'],['#D9365C','#FDE7EC','🛡']];
+// สีประจำหมวด: หมวดที่มีสีของตัวเองระบุชื่อไว้ที่นี่ หมวดอื่นวนสีตามลำดับเดิม (เพิ่มหมวดใหม่แล้วสีหมวดเดิมไม่เลื่อน)
+const HUB_CAT_FIXED = { 'สวัสดิการพนักงาน': ['#0E7490','#E0F2F6','🎓'] };
+function hubCat(g){
+  const name = h => h ? Array.from(h.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim() : '';
+  const nm = name(g && g.querySelector('.grp-h'));
+  if(HUB_CAT_FIXED[nm]) return HUB_CAT_FIXED[nm];
+  const rest = Array.from(document.querySelectorAll('.app-grid .grp')).filter(x=>!HUB_CAT_FIXED[name(x.querySelector('.grp-h'))]);
+  const i = Math.max(0, rest.indexOf(g));
+  return HUB_CATS[i % HUB_CATS.length];
+}
 function setupDesktop(){
   const side = document.getElementById('hubSide');
   const groups = Array.from(document.querySelectorAll('.app-grid .grp'));
   const appCat = {};
   const txt = h => h ? Array.from(h.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim() : '';
   groups.forEach((g,i)=>{
-    const c = HUB_CATS[i % HUB_CATS.length], h = g.querySelector('.grp-h');
+    const c = hubCat(g), h = g.querySelector('.grp-h');
     g.id = g.id || ('grp' + i);
     g.style.setProperty('--c', c[0]); g.style.setProperty('--t', c[1]);
     g.querySelectorAll('.app-tile[data-app]').forEach(a=>{ appCat[a.dataset.app + '|' + a.getAttribute('href')] = c; appCat[a.dataset.app] = appCat[a.dataset.app] || c; });
@@ -1131,7 +1158,7 @@ function setupDesktop(){
     side.dataset.ready = '1';
     const total = document.querySelectorAll('.app-grid .grp .app-tile').length;
     side.innerHTML = '<div class="sh">หมวดงาน</div><a data-go="top" class="on" style="--c:#3F1F7A;--t:#EEE8F8"><span class="si">✦</span><span class="sl">ทั้งหมด</span><em>' + total + '</em></a>' +
-      groups.map((g,i)=>{ const c = HUB_CATS[i % HUB_CATS.length];
+      groups.map((g,i)=>{ const c = hubCat(g);
         return '<a data-go="' + g.id + '" style="--c:' + c[0] + ';--t:' + c[1] + '"><span class="si">' + c[2] + '</span><span class="sl">' + txt(g.querySelector('.grp-h')) + '</span><em>' + g.querySelectorAll('.app-tile').length + '</em></a>'; }).join('') +
       '<div class="tip">💡 กดการ์ดแล้วเปิดในแท็บใหม่ หน้านี้ยังเปิดค้างไว้ · กด Ctrl + K เพื่อค้นหา</div>';
     side.addEventListener('click', e=>{
