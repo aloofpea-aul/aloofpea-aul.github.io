@@ -137,6 +137,7 @@ details.more>.g{margin-top:10px}
 .t1 .sm{padding:0 .4mm}
 .t1 .wrapc.sm{padding:0}
 .box2 .s.lbl{display:flex}
+.prebar{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--bad);margin-top:-4px}
 .box2 .s.lbl i{flex:1;overflow:hidden;font-style:normal}
 .t1 .ds{border-top:.6pt solid #000;border-bottom:.6pt solid #000}
 .t1 .dsl{border-left:.6pt solid #000}
@@ -158,7 +159,7 @@ details.more>.g{margin-top:10px}
 .t2{width:276.5mm;border-collapse:collapse;table-layout:fixed;font-size:10.48pt;line-height:1.25}
 .t2 th{border:1.4pt solid #000;font-weight:700;height:8.3mm;font-size:10.48pt}
 .t2 td{height:8.5mm;padding:0 .6mm;white-space:nowrap;overflow:hidden;vertical-align:middle}
-.t2 td.d{text-align:center;font-size:9.17pt;border-left:1.4pt solid #000;border-right:.6pt solid #000;border-bottom:.6pt solid #000}
+.t2 td.d{text-align:center;font-size:10.48pt;border-left:1.4pt solid #000;border-right:.6pt solid #000;border-bottom:.6pt solid #000}
 .t2 td.t{border-right:.6pt solid #000;border-bottom:.6pt solid #000}
 .t2 td.j{text-align:center;border-right:1.4pt solid #000;border-bottom:.6pt solid #000}
 .t2 tr.last td{border-bottom:1.4pt solid #000}
@@ -401,6 +402,7 @@ function fill(c) {
   FIELDS.forEach(k => $(k).value = cur[k] == null ? '' : cur[k]);
   CHECKS.forEach(k => $(k).checked = !!cur[k]);
   renderLegs(); renderItems(); renderReportRows();
+  ['name', 'sup1Name', 'sup2Name'].forEach(id => { if ($('pre_' + id)) showPre($(id)); });
 }
 
 /* ====== ช่วงเดินทาง ====== */
@@ -523,6 +525,7 @@ function boxes(s, f) {
   return `<span class="dl" data-f="${f}">${b(0)}${b(1)}<span class="sl">/</span>${b(2)}${b(3)}<span class="sl">/</span>${b(4)}${b(5)}${b(6)}${b(7)}</span>`;
 }
 function page1(c) {
+  c = fixNames(c);
   const T = totals(c), words = T.t ? bahtWords(T.t) : '';
   const legs = c.legs, first = legs[0] || {}, last = legs[legs.length - 1] || {};
   const items = c.items, n = Math.max(BASE_ROWS, legs.length, items.length);
@@ -602,9 +605,16 @@ function page1(c) {
   <div class="foot1"><u>หมายเหตุ</u> ค่าเบี้ยเลี้ยงส่วนเพิ่ม&nbsp; หมายถึง&nbsp; ค่าใช้จ่ายส่วนที่เกิน&nbsp; ${esc(allowanceRate(c))}.- บาท</div>
   </div>`;
 }
+function fixNames(c) {
+  const d = Object.assign({}, c), dup = s => String(s || '').replace(/((?:กฟส|กฟจ|กฟต)\.[^\s.]+)\1+/g, '$1');
+  ['name', 'sup1Name', 'sup2Name'].forEach(k => { if (d[k]) d[k] = withPre(d[k]); });
+  ['signPos', 'sup1Pos', 'sup2Pos'].forEach(k => { if (d[k]) d[k] = dup(d[k]); });
+  return d;
+}
 function allowanceRate(c) { const it = c.items.find(x => !x.text && /เบี้ยเลี้ยงวันละ/.test(x.desc || '') && num(x.rate) != null); return it ? num(it.rate).toLocaleString('en-US') : '270'; }
 
 function page2(c) {
+  c = fixNames(c);
   const content = c.repAuto ? autoReport(c) : c.report;
   const sign = [
     { t: '', cls: '' },
@@ -671,25 +681,60 @@ $('sheet').addEventListener('click', e => {
 });
 
 /* ====== ผู้เบิก / รายชื่อพนักงาน ====== */
+/* ---- ชื่อ + คำนำหน้า + ตำแหน่ง ---- */
+const PRE_RE = /^\s*(นางสาว|นาง|นาย|ว่าที่\s*ร\.ต\.|ว่าที่ร้อยตรี)\s*/;
+const preOf = s => ((String(s || '').match(PRE_RE) || [])[1] || '').replace(/\s+/g, '');
 function staffOf(n) { const k = normName(n); return staff.find(p => normName(p.full || p.name) === k); }
+function prefixOf(n) {
+  const k = normName(n); if (!k) return '';
+  const p = staffOf(n); if (p && preOf(p.full)) return preOf(p.full);
+  const pr = profiles[k]; if (pr && preOf(pr.name)) return preOf(pr.name);
+  for (const c of list) for (const f of ['name', 'sup1Name', 'sup2Name']) if (c[f] && normName(c[f]) === k && preOf(c[f])) return preOf(c[f]);
+  if (normName(MGR.name) === k) return preOf(MGR.name);
+  return ((lsJ('med_prefix_v1') || {})[k]) || '';
+}
+function rememberPrefix(full) { const pre = preOf(full); if (!pre) return; const m = lsJ('med_prefix_v1') || {}; m[normName(full)] = pre; ls('med_prefix_v1', JSON.stringify(m)); }
+// ชื่อเต็มพร้อมคำนำหน้า (ถ้ารู้) — มีวรรคระหว่างชื่อกับนามสกุล
+const withPre = n => { if (!n) return ''; const b = normName(n), pre = preOf(n) || prefixOf(b); return (pre ? pre : '') + b; };
+const OFFICE_RE = /(กฟส|กฟจ|กฟต|กฟฟ|กฟย)\./;
+const isMgr = p => /ผู้จัดการ/.test(p.position || '') || /^ผจก\./.test(p.newsPos || '');
+// ตำแหน่งย่อ (หน้าใบ): ตัดชื่อหน่วยงานท้ายออก
+const shortPos = s => String(s || '').replace(/(กฟส|กฟจ|กฟต|กฟฟ)\..*$/, '').trim();
+// ตำแหน่งลงนาม: ต่อชื่อหน่วยงานเฉพาะเมื่อยังไม่มี
+const signPosOf = (pos, office) => { pos = String(pos || '').trim(); if (!pos) return ''; return OFFICE_RE.test(pos) ? pos : pos + (office || 'กฟส.อ่าวลึก'); };
+function staffPos(p) { if (!p) return ''; if (isMgr(p) && !p.newsPos) return 'ผจก.'; return p.newsPos || p.position || ''; }
 function buildLists() {
-  const names = [...new Set(staff.map(p => p.full || p.name).concat(Object.keys(profiles).map(k => profiles[k].name)).filter(Boolean))];
-  $('staffList').innerHTML = names.map(n => { const p = staffOf(n); return `<option value="${esc(n)}">${esc(p ? (p.newsPos || p.position || '') : '')}</option>`; }).join('');
+  const names = [...new Set(staff.map(p => withPre(p.full || p.name)).concat(Object.keys(profiles).map(k => withPre(profiles[k].name))).filter(Boolean))]
+    .filter((n, i, a) => a.findIndex(x => normName(x) === normName(n)) === i);
+  $('staffList').innerHTML = names.map(n => { const p = staffOf(n); return `<option value="${esc(n)}">${esc(p ? staffPos(p) : '')}</option>`; }).join('');
   $('vehList').innerHTML = [...new Set(list.map(c => c.vehicle).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
 }
+function showPre(inp) {
+  const box = $('pre_' + inp.id); if (!box) return;
+  const v = inp.value.trim(); box.hidden = !v || !!preOf(v);
+}
 function pickName(inp, posId) {
-  const n = inp.value.trim(); if (!n) return;
+  let n = inp.value.trim(); if (!n) { showPre(inp); render(); return; }
+  if (preOf(n)) rememberPrefix(n);
+  const full = withPre(n); if (full !== n.replace(/\s+/g, ' ')) inp.value = full;
   const p = staffOf(n), pr = profiles[normName(n)];
   if (inp.id === 'name') {
     if (pr) ['empId', 'pos', 'dept', 'office', 'signPos', 'sup1Name', 'sup1Pos'].forEach(k => { if (pr[k]) $(k).value = pr[k]; });
     else if (p) {
-      $('pos').value = p.newsPos || p.position || $('pos').value;
+      $('pos').value = shortPos(staffPos(p)) || $('pos').value;
       if (p.dept) $('dept').value = p.dept;
-      $('signPos').value = ($('pos').value || '') + ($('office').value || 'กฟส.อ่าวลึก');
+      $('signPos').value = signPosOf(staffPos(p), $('office').value);
     }
-  } else if (posId && p && !$(posId).value) $(posId).value = (p.newsPos || p.position || '') + 'กฟส.อ่าวลึก';
-  render();
+  } else if (posId && p) $(posId).value = signPosOf(staffPos(p), 'กฟส.อ่าวลึก');
+  showPre(inp); render();
 }
+['name', 'sup1Name', 'sup2Name'].forEach(id => {
+  const inp = $(id);
+  inp.closest('label').insertAdjacentHTML('afterend', `<div class="prebar" id="pre_${id}" hidden>ยังไม่มีคำนำหน้า:
+    <button type="button" class="btn mini" data-pre="นาย">นาย</button><button type="button" class="btn mini" data-pre="นาง">นาง</button><button type="button" class="btn mini" data-pre="นางสาว">นางสาว</button></div>`);
+  $('pre_' + id).addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; inp.value = b.dataset.pre + normName(inp.value); rememberPrefix(inp.value); showPre(inp); buildLists(); render(); });
+  inp.addEventListener('input', () => showPre(inp));
+});
 $('name').addEventListener('change', e => pickName(e.target));
 $('sup1Name').addEventListener('change', e => pickName(e.target, 'sup1Pos'));
 $('sup2Name').addEventListener('change', e => pickName(e.target, 'sup2Pos'));
