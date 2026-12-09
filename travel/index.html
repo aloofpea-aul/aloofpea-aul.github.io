@@ -110,61 +110,66 @@ details.more>.g{margin-top:10px}
 }
 @media (max-width:440px){.g3{grid-template-columns:1fr 1fr}.item{grid-template-columns:repeat(4,minmax(0,1fr))}.s3{grid-column:span 2}.s4{grid-column:1/-1}.rrow{grid-template-columns:92px minmax(0,1fr) auto}}
 
-/* ====================== กระดาษ (A4 แนวนอน) ====================== */
-.page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'THSN',serif;position:relative;overflow:hidden;box-sizing:border-box}
+/* ====================== กระดาษ (A4 แนวนอน) — ตามตัวอย่าง PDF ====================== */
+@font-face{font-family:'NST';src:url('fonts/NotoSansThai-thai-400.woff2') format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC;font-display:block}
+@font-face{font-family:'NST';src:url('fonts/NotoSansThai-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+25A1;font-display:block}
+@font-face{font-family:'NST';font-weight:700;src:url('fonts/NotoSansThai-thai-700.woff2') format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC;font-display:block}
+@font-face{font-family:'NST';font-weight:700;src:url('fonts/NotoSansThai-latin-700.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+25A1;font-display:block}
+.page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'NST','THSN',sans-serif;position:relative;overflow:hidden;box-sizing:border-box}
 .page *{box-sizing:border-box}
 .page [data-f]{cursor:pointer}
 .page [data-f]:hover{background:rgba(91,33,182,.08)}
 /* หน้า 1 */
-.p1{padding:13mm 10mm 0 10mm}
-.t1{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:13pt;line-height:1.25;border:.75pt solid #000}
-.t1 td{padding:0 1mm;height:6.25mm;vertical-align:middle;white-space:nowrap;overflow:hidden}
-.t1 .b{border:.75pt solid #000}
+.p1{padding:25mm 0 0 6.5mm}
+.t1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:7.9pt;line-height:1.35;border:.75pt solid #000}
+.t1 td{padding:0 .8mm;height:5.9mm;vertical-align:middle;white-space:nowrap;overflow:hidden}
+.t1 tr.h td{height:6.05mm}
+.t1 .b{border:.6pt solid #000}
 .t1 .bb{border-bottom:.75pt solid #000}
-.t1 .bl{border-left:.75pt solid #000}
-.t1 .c{text-align:center}.t1 .r{text-align:right}
-.t1 .lb{text-align:center;border-right:.75pt solid #000;font-size:12.5pt;padding:0}
-.t1 .r7{font-size:11.5pt;letter-spacing:-.1pt}
-.t1 .ds{font-size:12pt}
-.t1 .logo{height:25mm;vertical-align:middle;text-align:center}
-.t1 .logo img{height:21mm}
-.t1 .hd{border-bottom:.75pt solid #000}
-.t1 .hd .fx{display:flex;width:100%}
-.t1 .hd .fx>span{overflow:hidden;white-space:nowrap}
-.t1 .para{white-space:normal;line-height:6.25mm;vertical-align:top;text-indent:13mm;height:12.5mm}
+.t1 .c{text-align:center}.t1 .r{text-align:right;padding-right:1.2mm}
+.t1 .lb{text-align:center;border-right:.75pt solid #000}
+.t1 .logo{vertical-align:middle;text-align:center;padding-top:1mm}
+.t1 .logo img{height:19mm;display:block;margin:0 auto}
+.t1 .hd{border-bottom:.6pt solid #000}
+.t1 .fx{display:flex;width:100%}
+.t1 .fx>span{overflow:hidden;white-space:nowrap}
+.t1 .para{white-space:normal;line-height:6.05mm;vertical-align:top;text-indent:9.5mm}
 .t1 .dig{padding:0;text-align:center}
-.t1 .hh{white-space:normal;line-height:1.1;padding:0}
-.t1 .wrapc{white-space:normal;line-height:1.2;text-align:center;font-size:12pt;padding:0 .5mm;word-break:break-all}
-.bx{display:inline-block;width:4.1mm;height:5.2mm;border:.75pt solid #000;text-align:center;line-height:5.2mm;vertical-align:middle;margin:0 -.4pt}
-.sl{display:inline-block;width:3mm;text-align:center}
-.t1 .tl{font-size:11.5pt;padding:0 .3mm;text-overflow:clip}
+.t1 .hh{white-space:normal;line-height:1.5;padding:0}
+.t1 .wrapc{white-space:normal;line-height:2;text-align:center;padding:0 .5mm;word-break:normal;overflow-wrap:anywhere}
 .t1 .np{padding:0}
-.t1 .sm{font-size:11pt}
-.sg1{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:13pt;line-height:1.25;border:.75pt solid #000;border-top:0}
-.sg1 td{border-left:.75pt solid #000;text-align:center;padding:0 1mm;vertical-align:bottom;white-space:nowrap;overflow:hidden}
-.sg1 .dots{border-bottom:.75pt dotted #000}
-.foot1{font-size:13pt;margin-top:1.2mm;padding-left:1mm}
-.foot1 u{margin-right:4mm}
+.t1 .ds{border-top:.6pt solid #000;border-bottom:.6pt solid #000}
+.t1 .dsl{border-left:.6pt solid #000}
+.dl{display:inline-flex;align-items:center;vertical-align:middle}
+.bx{display:inline-block;width:4.4mm;height:5mm;border:.6pt solid #000;text-align:center;line-height:4.8mm;margin-right:-.6pt}
+.sl{display:inline-block;width:4.4mm;text-align:center}
+.sg1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:7.9pt;line-height:1.35;border:.75pt solid #000;border-top:0}
+.sg1 td{border-left:.6pt solid #000;text-align:center;padding:0;vertical-align:top;height:33.5mm;position:relative}
+.sg1 td:first-child{border-left:0}
+.sg1 .ap{position:absolute;top:1.6mm;left:0;right:0;font-weight:700}
+.sg1 .dt{position:absolute;top:16.5mm;left:0;right:0}
+.sg1 .tt{position:absolute;top:22.4mm;left:0;right:0}
+.sg1 .dd{position:absolute;top:28.2mm;left:0;right:0}
+.foot1{font-size:7.9pt;margin-top:1mm;padding-left:1.5mm}
+.foot1 u{margin-right:3mm}
 /* หน้า 2 */
-.p2{padding:10mm 10mm 0 10mm}
-.p2 h2{font-size:18pt;font-weight:700;text-align:center;margin:0 0 .5mm;line-height:1}
-.t2{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:16pt;line-height:1.25}
-.t2 th{border:1.5pt solid #000;font-weight:700;height:8.2mm;font-size:16pt}
-.t2 td{height:8.6mm;padding:0 1.2mm;white-space:nowrap;overflow:hidden;vertical-align:middle}
-.t2 td.d{text-align:center;font-size:14pt;border-left:1.5pt solid #000;border-right:.75pt solid #000;border-bottom:.75pt solid #000}
-.t2 td.t{border-right:.75pt solid #000;border-bottom:.75pt solid #000}
-.t2 td.j{text-align:center;border-right:1.5pt solid #000;border-bottom:.75pt solid #000}
-.t2 tr.last td{border-bottom:1.5pt solid #000}
-.t2 td.cl{padding-left:44mm}
-.t2 td.sg{text-align:center;padding-left:54mm}
-.box2{border:1.5pt solid #000;border-top:0;width:calc(277mm + .75pt);font-size:15pt;line-height:1.25}
-.box2 .rm{height:24mm;padding:1.5mm 1.5mm;border-bottom:.75pt solid #000;white-space:pre-wrap;overflow:hidden}
-.box2 .rm b{display:block;margin-bottom:1.5mm}
-.box2 .cert{padding:2mm 1.5mm 0}
-.box2 .sigs{display:grid;grid-template-columns:1fr 1fr 1fr;padding:5mm 1mm 3mm;text-align:center}
-.box2 .sigs div{line-height:1.25}
-.box2 .sigs .ln{white-space:nowrap;font-size:13.5pt}
-.cb{display:inline-block;width:4mm;height:4mm;border:.75pt solid #000;vertical-align:-.3mm;margin-right:1.5mm;text-align:center;line-height:3.6mm;font-size:12pt}
+.p2{padding:15.2mm 0 0 6.5mm}
+.p2 h2{font-size:10.5pt;font-weight:700;text-align:center;margin:0 0 1.6mm;line-height:1.2;width:276.5mm}
+.t2{width:276.5mm;border-collapse:collapse;table-layout:fixed;font-size:10.2pt;line-height:1.3}
+.t2 th{border:1.4pt solid #000;font-weight:700;height:8.3mm;font-size:10.2pt}
+.t2 td{height:8.5mm;padding:0 .6mm;white-space:nowrap;overflow:hidden;vertical-align:middle}
+.t2 td.d{text-align:center;font-size:8.6pt;border-left:1.4pt solid #000;border-right:.6pt solid #000;border-bottom:.6pt solid #000}
+.t2 td.t{border-right:.6pt solid #000;border-bottom:.6pt solid #000}
+.t2 td.j{text-align:center;border-right:1.4pt solid #000;border-bottom:.6pt solid #000}
+.t2 tr.last td{border-bottom:1.4pt solid #000}
+.t2 td.cl{padding-left:30mm}
+.t2 td.sg{text-align:center}
+.box2{border:1.4pt solid #000;border-top:0;width:calc(276.5mm + .7pt);font-size:10.2pt;line-height:1.3}
+.box2 .rm{height:23.8mm;padding:2mm 1.2mm;border-bottom:1.4pt solid #000;white-space:pre-wrap;overflow:hidden}
+.box2 .rm b{display:block;margin-bottom:1mm}
+.box2 .cert{height:45.3mm;position:relative;padding:2.6mm 1.2mm 0}
+.box2 .s{position:absolute;text-align:center;white-space:nowrap}
+.cb{display:inline-block;width:3.6mm;height:3.6mm;border:.9pt solid #000;vertical-align:-.5mm;margin-right:1.6mm;text-align:center;line-height:3.2mm;font-size:9pt}
 
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -515,7 +520,7 @@ const F = (k, html) => `<span data-f="${k}">${html}</span>`;
 function boxes(s, f) {
   const d = s || '        ';
   const b = i => `<span class="bx">${esc((d[i] || '').trim())}</span>`;
-  return `<span data-f="${f}">${b(0)}${b(1)}<span class="sl">/</span>${b(2)}${b(3)}<span class="sl">/</span>${b(4)}${b(5)}${b(6)}${b(7)}</span>`;
+  return `<span class="dl" data-f="${f}">${b(0)}${b(1)}<span class="sl">/</span>${b(2)}${b(3)}<span class="sl">/</span>${b(4)}${b(5)}${b(6)}${b(7)}</span>`;
 }
 function page1(c) {
   const T = totals(c), words = T.t ? bahtWords(T.t) : '';
@@ -523,22 +528,23 @@ function page1(c) {
   const items = c.items, n = Math.max(BASE_ROWS, legs.length, items.length);
   const ccRows = Math.min(4, n);
   const dot = (v, w) => v ? esc(v) : '.'.repeat(w || 10);
+  const tm = t => t ? esc(tFmt(t)) + ' น.' : '';
   let rows = '';
   for (let i = 0; i < n; i++) {
     const L = legs[i] || {}, it = items[i];
-    let r = `<td class="b tl">${F('legs', esc(L.from || ''))}</td><td class="b c tl">${F('legs', esc(dShort(L.d1)))}</td><td class="b c tl">${F('legs', L.t1 ? esc(tFmt(L.t1)) : '')}</td>`
-      + `<td class="b tl">${F('legs', esc(L.to || ''))}</td><td class="b c tl">${F('legs', esc(dShort(L.d2)))}</td><td class="b c tl">${F('legs', L.t2 ? esc(tFmt(L.t2)) : '')}</td>`
-      + `<td class="b c tl">${F('legs', esc(L.rcpt || ''))}</td>`;
+    let r = `<td class="b">${F('legs', esc(L.from || ''))}</td><td class="b c">${F('legs', esc(dShort(L.d1)))}</td><td class="b c">${F('legs', tm(L.t1))}</td>`
+      + `<td class="b">${F('legs', esc(L.to || ''))}</td><td class="b c">${F('legs', esc(dShort(L.d2)))}</td><td class="b c">${F('legs', tm(L.t2))}</td>`
+      + `<td class="b c">${F('legs', esc(L.rcpt || ''))}</td>`;
     const ac = it && !it.text ? String(it.acct || '').replace(/\D/g, '') : '';
     for (let k = 0; k < 8; k++) r += `<td class="b dig">${F('items', esc(ac[k] || ''))}</td>`;
     if (it && it.text) r += `<td class="b" colspan="5">${F('items', esc(it.desc))}</td>`;
     else if (it) {
       const rt = num(it.rate), q = num(it.qty);
-      r += `<td class="ds" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000;border-left:.75pt solid #000">${F('items', esc(it.desc))}</td>`
-        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', rt == null ? '-' : esc(rt.toLocaleString('en-US')))}</td>`
-        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">บาท</td>`
-        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', q == null ? '-' : esc(q))}</td>`
-        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', esc(it.unit || ''))}</td>`;
+      r += `<td class="ds dsl np" style="padding-left:.4mm">${F('items', esc(it.desc))}</td>`
+        + `<td class="ds c np">${F('items', rt == null ? '-' : esc(rt.toLocaleString('en-US')))}</td>`
+        + `<td class="ds c np">บาท</td>`
+        + `<td class="ds c np">${F('items', q == null ? '-' : esc(q))}</td>`
+        + `<td class="ds c np">${F('items', esc(it.unit || ''))}</td>`;
     } else r += `<td class="b" colspan="5"></td>`;
     if (i === 0) r += `<td class="b wrapc" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
     else if (i >= ccRows) r += `<td class="b"></td>`;
@@ -548,52 +554,49 @@ function page1(c) {
   }
   const loanAmt = num(c.loanAmt);
   const para = `ตามคำสั่ง/อนุมัติที่ ${F('orderNo', dot(c.orderNo, 14))}&nbsp;&nbsp; ลงวันที่ ${F('orderDate', dot(dLong(c.orderDate), 18))} ให้ข้าพเจ้าเดินทาง ${F('purpose', dot(c.purpose, 40))}&nbsp; ข้าพเจ้าได้ออกจากที่พักโดยพาหนะ ${F('vehicle', dot(c.vehicle, 30))}`;
-  const sig = (top, t) => `<td>${top}</td>`;
+  const blankDots = '…………………………………………..', dateDots = '………./……...…./………….';
+  const sgc = (title, dots, ap) => `<td>${ap ? '<div class="ap">อนุมัติจ่ายเงินได้</div>' : ''}${dots ? `<div class="dt">${blankDots}</div>` : ''}<div class="tt">${title}</div><div class="dd">${dateDots}</div></td>`;
   return `<div class="page p1">
   <table class="t1">
     <colgroup>
-      <col style="width:14mm"><col style="width:13mm"><col style="width:11mm"><col style="width:14mm"><col style="width:13mm"><col style="width:11mm">
-      <col style="width:24.8mm">${'<col style="width:4.1mm">'.repeat(8)}
-      <col style="width:38mm"><col style="width:9mm"><col style="width:7mm"><col style="width:5mm"><col style="width:6mm">
-      <col style="width:21.4mm"><col style="width:18mm"><col style="width:13mm"><col style="width:23.5mm">
+      <col style="width:15.2mm"><col style="width:13.4mm"><col style="width:13.2mm"><col style="width:15.2mm"><col style="width:13.6mm"><col style="width:12.5mm">
+      <col style="width:24.2mm">${'<col style="width:4.19mm">'.repeat(8)}
+      <col style="width:30.9mm"><col style="width:9.7mm"><col style="width:8mm"><col style="width:5.3mm"><col style="width:5.8mm">
+      <col style="width:21.5mm"><col style="width:17.6mm"><col style="width:14.7mm"><col style="width:24.2mm">
     </colgroup>
-    <tr>
+    <tr class="h">
       <td colspan="4" rowspan="4" class="lb logo"><img src="pea-logo.png" alt=""></td>
       <td colspan="20" class="hd"><div class="fx">
-        <span style="width:28%">เลขที่ ${F('docNo', esc(c.docNo))}</span><span style="width:24%">เลขที่ ตจ./กฟฟ. ${F('tjNo', esc(c.tjNo))}</span>
-        <span style="width:22%">งบ ${F('budgetNo', esc(c.budgetNo))}</span><span style="width:26%">หมายเลขงาน ${F('jobNo', esc(c.jobNo))}</span></div></td>
+        <span style="width:24.5%">เลขที่ ${F('docNo', esc(c.docNo))}</span><span style="width:20.1%">เลขที่ ตจ./กฟฟ. ${F('tjNo', esc(c.tjNo))}</span>
+        <span style="width:20.3%">งบ ${F('budgetNo', esc(c.budgetNo))}</span><span style="width:35.1%">หมายเลขงาน ${F('jobNo', esc(c.jobNo))}</span></div></td>
     </tr>
-    <tr><td colspan="20" class="hd"><div class="fx">
-        <span style="width:33%">ชื่อผู้เบิก&nbsp; ${F('name', esc(c.name))}</span><span style="width:20%">เลขประจำตัว&nbsp; ${F('empId', esc(c.empId))}</span>
-        <span style="width:17%">ตำแหน่ง ${F('pos', esc(c.pos))}</span><span style="width:17%">สังกัด ${F('office', esc(c.office))}</span><span style="width:13%">แผนก ${F('dept', esc(c.dept))}</span></div></td></tr>
-    <tr><td colspan="20">เรียน ${F('to', esc(c.to))}</td></tr>
-    <tr><td colspan="20" rowspan="2" class="para">${para}</td></tr>
-    <tr><td colspan="4" class="lb">ใบสำคัญจ่ายเงิน</td></tr>
-    <tr><td colspan="4" class="lb sm">ค่าใช้จ่ายในการเดินทางไปปฏิบัติงาน</td>
-      <td colspan="20" class="r7">ตั้งแต่วันที่ ${boxes(dDigits(first.d1), 'legs')}&nbsp; เวลา ${F('legs', tFmt(first.t1) || '.......')} น. ถึงวันที่ ${boxes(dDigits(last.d2 || last.d1), 'legs')}&nbsp; เวลา ${F('legs', tFmt(last.t2) || '.......')} น. รวมเวลาปฏิบัติงานครั้งนี้ ${F('days', esc(c.days) || '....')} วัน ${F('nights', esc(c.nights) || '....')} คืน</td></tr>
-    <tr><td colspan="4" class="lb bb">และรายงานการเดินทาง</td><td colspan="20" class="bb">&nbsp;จึงขอเบิกเงินค่าใช้จ่ายในการปฏิบัติงานครั้งนี้ และได้แนบเอกสารประกอบการเบิกจ่ายมาพร้อมนี้ด้วยแล้ว</td></tr>
+    <tr class="h"><td colspan="20" class="hd"><div class="fx">
+        <span style="width:33.9%">ชื่อผู้เบิก&nbsp; ${F('name', esc(c.name))}</span><span style="width:15.5%">เลขประจำตัว&nbsp; ${F('empId', esc(c.empId))}</span>
+        <span style="width:15.5%">ตำแหน่ง ${F('pos', esc(c.pos))}</span><span style="width:17.3%">สังกัด ${F('office', esc(c.office))}</span><span style="width:17.8%">แผนก ${F('dept', esc(c.dept))}</span></div></td></tr>
+    <tr class="h"><td colspan="20">เรียน ${F('to', esc(c.to))}</td></tr>
+    <tr class="h"><td colspan="20" rowspan="2" class="para">${para}</td></tr>
+    <tr class="h"><td colspan="4" class="lb">ใบสำคัญจ่ายเงิน</td></tr>
+    <tr class="h"><td colspan="4" class="lb">ค่าใช้จ่ายในการเดินทางไปปฏิบัติงาน</td>
+      <td colspan="20"><span style="display:inline-block;width:12.5mm">ตั้งแต่วันที่</span>${boxes(dDigits(first.d1), 'legs')}<span style="display:inline-block;width:41.5mm;padding-left:3mm">เวลา ${F('legs', tFmt(first.t1) || '.......')} น. ถึงวันที่</span>${boxes(dDigits(last.d2 || last.d1), 'legs')}&nbsp;&nbsp; เวลา ...${F('legs', tFmt(last.t2) || '.......')}... น.รวมเวลาปฏิบัติงานครั้งนี้ ...${F('days', esc(c.days) || '..')}... วัน ..${F('nights', esc(c.nights) || '..')}... คืน</td></tr>
+    <tr class="h"><td colspan="4" class="lb bb">และรายงานการเดินทาง</td><td colspan="20" class="bb">จึงขอเบิกเงินค่าใช้จ่ายในการปฏิบัติงานครั้งนี้ และได้แนบเอกสารประกอบการเบิกจ่ายมาพร้อมนี้ด้วยแล้ว</td></tr>
     <tr>
       <td colspan="3" class="b c">ออกจาก</td><td colspan="3" class="b c">ถึง</td>
       <td rowspan="2" class="b c hh">เลขที่ใบเสร็จ<br>/ใบกำกับภาษี</td>
       <td colspan="8" rowspan="2" class="b c">รหัสบัญชี</td>
       <td colspan="5" rowspan="2" class="b c">รายการค่าใช้จ่าย</td>
       <td rowspan="2" class="b c hh">รหัส<br>ศูนย์ต้นทุน</td>
-      <td rowspan="2" class="b c np">จำนวนเงิน</td><td rowspan="2" class="b c hh">ภาษี<br>มูลค่าเพิ่ม</td><td rowspan="2" class="b c">รวม</td>
+      <td rowspan="2" class="b c">จำนวนเงิน</td><td rowspan="2" class="b c hh">ภาษี<br>มูลค่าเพิ่ม</td><td rowspan="2" class="b c">รวม</td>
     </tr>
     <tr><td class="b c">กฟฟ.</td><td class="b c">วันที่</td><td class="b c">เวลา</td><td class="b c">กฟฟ.</td><td class="b c">วันที่</td><td class="b c">เวลา</td></tr>
     ${rows}
-    <tr><td colspan="20" class="b" style="border-right:0">&nbsp;รวมเงินที่ขอเบิก (<span style="display:inline-block;width:150mm;text-align:center">${esc(words)}</span>)</td>
+    <tr><td colspan="20" class="b" style="border-right:0">รวมเงินที่ขอเบิก (<span style="display:inline-block;width:177mm;text-align:center">${esc(words)}</span>)</td>
       <td class="b"></td><td class="b r">${money(T.a)}</td><td class="b r">${money(T.v)}</td><td class="b r">${money(T.t)}</td></tr>
-    <tr><td colspan="24" class="bb">&nbsp;ข้าพเจ้าได้ยืมเงินเมื่อวันที่${F('loanDate', c.loanDate ? ' ' + esc(dLong(c.loanDate)) + ' ' : '...................................')} ตามเลขที่เอกสารการยืม${F('loanDoc', c.loanDoc ? ' ' + esc(c.loanDoc) + ' ' : '.................................')}&nbsp;&nbsp; จำนวนเงิน&nbsp; ${F('loanAmt', loanAmt ? money(loanAmt) : '<span style="display:inline-block;width:22mm"></span>')}&nbsp; บาท&nbsp; (<span style="display:inline-block;width:80mm;text-align:center">${loanAmt ? esc(bahtWords(loanAmt)) : ''}</span>)</td></tr>
-    <tr><td colspan="24">&nbsp;ได้รับเงินจำนวน&nbsp; ${F('showRcv', c.showRcv && T.t ? money(T.t) : '<span style="display:inline-block;width:22mm"></span>')} บาท&nbsp; (<span style="display:inline-block;width:72mm;text-align:center">${c.showRcv ? esc(words) : ''}</span>) ไว้ถูกต้องแล้ว เมื่อวันที่ ${F('rcvDate', c.rcvDate ? esc(dLong(c.rcvDate)) : '...........................')} ตามเอกสารการจ่ายเงินเลขที่ ${F('payDoc', c.payDoc ? esc(c.payDoc) : '.............................')}</td></tr>
+    <tr><td colspan="24" class="b"><span style="display:inline-block;width:70mm">ข้าพเจ้าได้ยืมเงินเมื่อวันที่${F('loanDate', c.loanDate ? ' ' + esc(dLong(c.loanDate)) : '..................................')}</span><span style="display:inline-block;width:56mm">ตามเลขที่เอกสารการยืม${F('loanDoc', c.loanDoc ? ' ' + esc(c.loanDoc) : '.................................')}</span><span style="display:inline-block;width:35mm">จำนวนเงิน ${F('loanAmt', loanAmt ? money(loanAmt) : '')}</span>บาท&nbsp;&nbsp; (<span style="display:inline-block;width:80mm;text-align:center">${loanAmt ? esc(bahtWords(loanAmt)) : ''}</span>)</td></tr>
+    <tr><td colspan="24" class="b"><span style="display:inline-block;width:70mm">ได้รับเงินจำนวน&nbsp; ${F('showRcv', c.showRcv && T.t ? money(T.t) + ' บาท' : '.............................. บาท')}</span>(<span style="display:inline-block;width:84mm;text-align:center">${c.showRcv ? esc(words) : ''}</span>)&nbsp;&nbsp; ไว้ถูกต้องแล้ว เมื่อวันที่ ${F('rcvDate', c.rcvDate ? esc(dLong(c.rcvDate)) : '...........................')} ตามเอกสารการจ่ายเงินเลขที่ ${F('payDoc', c.payDoc ? esc(c.payDoc) : '.............................')}</td></tr>
   </table>
   <table class="sg1">
-    <colgroup><col style="width:42mm"><col style="width:37mm"><col style="width:45mm"><col style="width:48.5mm"><col style="width:49mm"><col style="width:55.5mm"></colgroup>
-    <tr><td style="border-left:0;height:6mm"></td><td></td><td style="font-weight:700;vertical-align:middle">อนุมัติจ่ายเงินได้</td><td></td><td></td><td></td></tr>
-    <tr><td style="border-left:0;height:11mm"></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td style="border-left:0" class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td></tr>
-    <tr><td style="border-left:0;height:7mm">ผู้ตรวจ</td><td>หผ.</td><td></td><td>หผ.</td><td>ผู้จ่ายเงิน</td><td>ผู้รับเงิน</td></tr>
-    <tr><td style="border-left:0;height:6.5mm;vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td></tr>
+    <colgroup><col style="width:41.8mm"><col style="width:37.2mm"><col style="width:45mm"><col style="width:48.6mm"><col style="width:49.4mm"><col style="width:56.5mm"></colgroup>
+    <tr>${sgc('ผู้ตรวจ', 1)}${sgc('หผ.', 1)}${sgc('', 0, 1)}${sgc('หผ.', 1)}${sgc('ผู้จ่ายเงิน', 1)}${sgc('ผู้รับเงิน', 1)}</tr>
   </table>
   <div class="foot1"><u>หมายเหตุ</u> ค่าเบี้ยเลี้ยงส่วนเพิ่ม&nbsp; หมายถึง&nbsp; ค่าใช้จ่ายส่วนที่เกิน&nbsp; ${esc(allowanceRate(c))}.- บาท</div>
   </div>`;
@@ -611,33 +614,34 @@ function page2(c) {
     { t: '', cls: '' }
   ];
   const total = Math.max(REP_ROWS, content.length + sign.length + 1);
+  const rh = total > REP_ROWS ? Math.max(6, 8.1 * REP_ROWS / total) : 8.1;
+  const td = (cls, inner, f) => `<td class="${cls}" style="height:${rh}mm"${f ? ` data-f="${f}"` : ''}>${inner}</td>`;
   let tr = '';
-  content.forEach(r => tr += `<tr><td class="d" data-f="rrows">${esc(r.d)}</td><td class="t" data-f="rrows">${esc(r.t)}</td><td class="j" data-f="costCenter">${esc(r.j || '')}</td></tr>`);
-  for (let i = content.length; i < total - sign.length - 1; i++) tr += `<tr><td class="d"></td><td class="t"></td><td class="j"></td></tr>`;
-  sign.forEach(s => tr += `<tr><td class="d"></td><td class="t ${s.cls}"${s.f ? ` data-f="${s.f}"` : ''}>${s.t}</td><td class="j"></td></tr>`);
-  tr += `<tr class="last"><td class="d"></td><td class="t" data-f="plane"><span class="cb">${c.plane ? '✓' : ''}</span>ขอรับรองว่าเดินทางโดยเครื่องบิน เพื่อไปปฏิบัติงานจริง</td><td class="j"></td></tr>`;
-  const rh = total > REP_ROWS ? Math.max(6.4, 8.6 * REP_ROWS / total) : 8.6;
-  const sg = (nm, pos, role, f1, f2) => `<div><div class="ln">(ลงชื่อ)..................................${role}</div>
-      <div data-f="${f1}">${nm ? '(' + esc(nm) + ')' : '(....................................)'}</div><div data-f="${f2}">${esc(pos)}</div></div>`;
-  return `<div class="page p2" style="--rh:${rh}mm">
+  content.forEach(r => tr += `<tr>${td('d', esc(r.d), 'rrows')}${td('t', esc(r.t), 'rrows')}${td('j', esc(r.j || ''), 'costCenter')}</tr>`);
+  for (let i = content.length; i < total - sign.length - 1; i++) tr += `<tr>${td('d', '')}${td('t', '')}${td('j', '')}</tr>`;
+  sign.forEach(s => tr += `<tr>${td('d', '')}${td('t ' + s.cls, s.t, s.f)}${td('j', '')}</tr>`);
+  tr += `<tr class="last">${td('d', '')}${td('t', `<span class="cb">${c.plane ? '✓' : ''}</span>ขอรับรองว่าเดินทางโดยเครื่องบิน เพื่อไปปฏิบัติงานจริง`, 'plane')}${td('j', '')}</tr>`;
+  const dots = '.'.repeat(52);
+  const sg = (x, cx, nm, pos, role, f1, f2) => `<div class="s" style="left:${x}mm;top:14.6mm">(ลงชื่อ)${dots}${role}</div>
+      <div class="s" data-f="${f1}" style="left:${cx - 40}mm;width:80mm;top:23.4mm">${nm ? '(' + esc(nm) + ')' : ''}</div>
+      <div class="s" data-f="${f2}" style="left:${cx - 40}mm;width:80mm;top:31.3mm">${esc(pos)}</div>`;
+  return `<div class="page p2">
     <h2>รายงานปฏิบัติงาน</h2>
     <table class="t2">
-      <colgroup><col style="width:34mm"><col style="width:161mm"><col style="width:82mm"></colgroup>
+      <colgroup><col style="width:33.5mm"><col style="width:161mm"><col style="width:82mm"></colgroup>
       <tr><th>วัน เดือน ปี</th><th>รายการ</th><th>หมายเลขงาน</th></tr>
-      ${tr.replace(/<td /g, `<td style="height:${rh}mm" `)}
+      ${tr}
     </table>
     <div class="box2">
       <div class="rm" data-f="remark"><b>หมายเหตุ</b>${esc(c.remark)}</div>
-      <div class="cert">ขอรับรองว่ารายงานการเดินทางและรายการปฏิบัติงานถูกต้องเป็นตามจริงทุกประการ</div>
-      <div class="sigs">
-        ${sg(c.name, c.signPos, 'ผู้ขอเบิก', 'name', 'signPos')}
-        ${sg(c.sup1Name, c.sup1Pos, 'ผู้บังคับบัญชาชั้นต้น', 'sup1Name', 'sup1Pos')}
-        ${sg(c.sup2Name, c.sup2Pos, 'ผู้บังคับบัญชาหน่วยงาน', 'sup2Name', 'sup2Pos')}
+      <div class="cert">ขอรับรองว่ารายงานการเดินทางและรายการปฏิบัติงานถูกต้องเป็นตามจริงทุกประการ
+        ${sg(6.5, 40, c.name, c.signPos, 'ผู้ขอเบิก', 'name', 'signPos')}
+        ${sg(85, 114, c.sup1Name, c.sup1Pos, 'ผู้บังคับบัญชาชั้นต้น', 'sup1Name', 'sup1Pos')}
+        ${sg(180, 210, c.sup2Name, c.sup2Pos, 'ผู้บังคับบัญชาหน่วยงาน', 'sup2Name', 'sup2Pos')}
       </div>
     </div>
   </div>`;
 }
-
 let rT;
 function render() {
   applyAuto();
