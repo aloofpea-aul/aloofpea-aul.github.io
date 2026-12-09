@@ -52,6 +52,16 @@ main{flex:1;padding:12px 12px calc(80px + env(safe-area-inset-bottom))}
 .title{font-size:15px;line-height:1.55;font-weight:500}
 .card.cxd .title{color:#8d8794;text-decoration:line-through;text-decoration-color:#c9c3cf}
 mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+mark.k0{background:#ffe08a}mark.k1{background:#b8ecd6}mark.k2{background:#cfe0ff}mark.k3{background:#ffd3de}
+.seg{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}.seg button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;color:var(--ink)}.seg button.on{background:var(--pea);border-color:var(--pea);color:#fff}
+.legend{font-size:12px;color:var(--sub);margin-bottom:6px}
+.near{font-size:11px;background:#e1f5ee;color:#085041;border-radius:6px;padding:1px 7px}
+.spots{margin-top:7px}.sp-h{font-size:12px;color:var(--sub);margin-bottom:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.kc{font-size:11px;border-radius:5px;padding:0 6px;color:#3b2f00}.kc.k0{background:#ffe08a}.kc.k1{background:#b8ecd6;color:#08402f}.kc.k2{background:#cfe0ff;color:#0c3570}.kc.k3{background:#ffd3de;color:#6b1530}
+.spot{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#faf7fb;border-radius:8px;padding:7px 9px;margin-top:5px;font-size:13px;line-height:1.6;color:#3a3340;font-family:inherit;position:relative;padding-right:22px}
+.spot .go{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--pea);font-size:18px}
+.clab{display:inline-block;font-size:11px;background:#eeedfe;color:#3c3489;border-radius:4px;padding:0 6px;margin-right:6px;font-weight:600;white-space:nowrap}
+.sp-tg{border:0;background:none;color:var(--pea);font-size:12px;padding:6px 0 0;font-family:inherit}
 .cat{font-size:12px;color:var(--sub);margin-top:5px}
 .more{display:block;margin:10px auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 18px;color:var(--pea);font-weight:600}
 .empty{text-align:center;color:var(--sub);padding:40px 20px}
@@ -195,7 +205,7 @@ function looseSrc(t){
   const out=[];for(const c of [...t]){
     if(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(c)){out.push(c+'?');continue}
     if(/[0-9๐-๙]/.test(c)){const d=/[0-9]/.test(c)?+c:thaiDigits.indexOf(c);out.push('['+d+thaiDigits[d]+']');continue}
-    if(c==='ำ'){out.push('(?:ำ|ํา)');continue}
+    if(c==='ำ'){out.push('(?:ำ|ํา|า)');continue}
     out.push(c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
   }
   return out.join('[\\s.\\u200b'+MK+']*');
@@ -235,7 +245,7 @@ const docs=DATA.rows.map(r=>{
 document.getElementById('totalTxt').textContent=docs.length.toLocaleString();
 
 // ---------- state ----------
-const st={q:'',grp:'all',cats:new Set(),types:new Set(),y1:'',y2:'',hideCx:LS.get('reg.hideCx',true),sort:'rel',view:'search',limit:40};
+const st={seg:'all',q:'',grp:'all',cats:new Set(),types:new Set(),y1:'',y2:'',hideCx:LS.get('reg.hideCx',true),sort:'rel',view:'search',limit:40};
 let fav=new Set(LS.get('reg.fav',[]));
 const $=id=>document.getElementById(id);
 
@@ -274,23 +284,24 @@ function search(){
       score+=best;
     }
     if(!ok)continue;
-    if(body&&ts.length){ // นับจำนวนครั้ง + ตัวอย่างข้อความ จากคำแรก
-      const re=res[0];re.lastIndex=0;let m;
-      while((m=re.exec(body))&&hits<99){if(hits===0)snip=m.index;hits++;if(m[0].length===0)re.lastIndex++}
-      if(hits){score+=Math.min(hits,30)*0.4;inBody=inBody||true}
+    let f=null;
+    if(body&&ts.length){ // ทุกคำ: นับครั้ง + จุดที่พบ (คำค้นอยู่ใกล้กันมาก่อน)
+      f=findSpots(body,res);hits=f.total;
+      if(hits){score+=Math.min(hits,30)*0.4+(f.near?12:0);snip=f.spots[0]}
     }
+    const inTitle=ts.length>0&&ts.every(x=>x.a.some(y=>d.nt.includes(y)));
     if(ts.length>1){const ph=ts.map(x=>x.t).join('');if(d.nt.includes(ph))score+=15}
     score+=(d.year||2500)/1000; if(d.cx)score-=8;
-    out.push({d,score,hits,snip});
+    out.push({d,score,hits,snip,f,inTitle});
   }
   let fuzzy=false;
   if(!out.length&&ts.length>1){
     fuzzy=true;
     for(const d of docs){ if(st.hideCx&&d.cx)continue; let sc=0;const body=useFT?FT.get(d.no):'';
       ts.forEach((x,k)=>{if(x.a.some(y=>d.hay.includes(y)))sc+=10;else if(body){res[k].lastIndex=0;if(res[k].test(body))sc+=3}});
-      if(sc)out.push({d,score:sc+(d.year||0)/1000,hits:0,snip:null}) }
+      if(sc)out.push({d,score:sc+(d.year||0)/1000,hits:0,snip:null,f:null,inTitle:false}) }
   }
-  const by={rel:(a,b)=>b.score-a.score,new:(a,b)=>(b.d.year||0)-(a.d.year||0)||b.d.no.localeCompare(a.d.no),old:(a,b)=>(a.d.year||9999)-(b.d.year||9999),no:(a,b)=>b.d.no.localeCompare(a.d.no)};
+  const by={rel:(a,b)=>b.score-a.score,new:(a,b)=>(b.d.year||0)-(a.d.year||0)||b.d.no.localeCompare(a.d.no),old:(a,b)=>(a.d.year||9999)-(b.d.year||9999),no:(a,b)=>b.d.no.localeCompare(a.d.no),hits:(a,b)=>b.hits-a.hits||b.score-a.score};
   out.sort(st.q||st.sort!=='rel'?by[st.sort]:by.new);
   return {res:out,ts,fuzzy,regs:res};
 }
@@ -302,12 +313,38 @@ function snippetHTML(text,at,regs,len){
 }
 function hl(d,ts){
   const ranges=[];
-  for(const {a} of ts)for(const x of a){let p=d.nt.indexOf(x);while(p>=0){ranges.push([d.map[p],d.map[p+x.length-1]+1]);p=d.nt.indexOf(x,p+1)}}
+  ts.forEach(({a},k)=>{for(const x of a){let p=d.nt.indexOf(x);while(p>=0){ranges.push([d.map[p],d.map[p+x.length-1]+1,k]);p=d.nt.indexOf(x,p+1)}}});
   if(!ranges.length)return esc(d.title);
   ranges.sort((a,b)=>a[0]-b[0]);const m=[];for(const r of ranges){if(m.length&&r[0]<=m[m.length-1][1])m[m.length-1][1]=Math.max(m[m.length-1][1],r[1]);else m.push(r.slice())}
-  let o='',i=0;for(const [s,e] of m){o+=esc(d.title.slice(i,s))+'<mark>'+esc(d.title.slice(s,e))+'</mark>';i=e}return o+esc(d.title.slice(i));
+  let o='',i=0;for(const [s,e,k] of m){o+=esc(d.title.slice(i,s))+'<mark class="'+(ts.length>1?KC[k%4]:'')+'">'+esc(d.title.slice(s,e))+'</mark>';i=e}return o+esc(d.title.slice(i));
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// ---------- ค้นในเนื้อหา: หลายจุด + เลขข้อ ----------
+const KC=['k0','k1','k2','k3'];
+function hlMulti(t,regs){let h=esc(t);regs.forEach((re,i)=>{const r2=new RegExp(re.source,'gi');h=h.replace(r2,m=>m?'<mark class="'+KC[i%4]+'">'+m+'</mark>':m)});return h}
+const _N='[0-9๐-๙]{1,3}';
+const reClause=new RegExp('(ตาม|แห่ง|และ|หรือ|ใน)?\\s*(ข้อ|มาตรา)\\s*('+_N+'(?:\\s?\\.\\s?'+_N+'){0,4})(?!\\s*(?:วรรค|\\(|ถึง|-|,|แห่ง))|(?:^|\\s)('+_N+'(?:\\.'+_N+'){1,4})\\.?\\s+(?=[ก-ฮ“"(])|(?:^|\\s)('+_N+')\\.\\s+(?=[ก-ฮ])','g');
+function clause(t,pos){
+  const b0=Math.max(0,pos-3000),s=t.slice(b0,pos+25);let m,last=null;reClause.lastIndex=0;
+  const tn=x=>x.replace(/[๐-๙]/g,c=>thaiDigits.indexOf(c)).replace(/\s+/g,'');
+  while((m=reClause.exec(s))){if(b0+m.index>pos)break;if(m[2]){if(m[1])continue;last=(m[2]==='มาตรา'?'มาตรา ':'ข้อ ')+tn(m[3])}else last='ข้อ '+tn(m[4]||m[5])}
+  return last;
+}
+function findSpots(body,regs){
+  const pos=regs.map(re=>{const a=[];const r=new RegExp(re.source,'gi');let m;while((m=r.exec(body))&&a.length<300){a.push(m.index);if(!m[0].length)r.lastIndex++}return a});
+  const counts=pos.map(a=>a.length);let near=[];
+  if(regs.length>1&&counts.every(c=>c)){
+    const base=pos.reduce((x,y)=>y.length<x.length?y:x);
+    for(const p of base)if(pos.every(a=>a.some(q=>Math.abs(q-p)<=300)))near.push(p);
+  }
+  const cand=near.concat(pos.find(a=>a.length)||[]);const spots=[];
+  for(const p of cand){if(spots.every(q=>Math.abs(q-p)>400))spots.push(p);if(spots.length>=6)break}
+  return {counts,near:near.length,spots,total:counts.reduce((a,b)=>a+b,0)};
+}
+function spotHTML(no,text,p,regs){
+  const s0=Math.max(0,p-60),t=text.slice(s0,p+170).replace(/\s+/g,' ');const cl=clause(text,p);
+  return `<button class="spot" data-no="${no}" data-spot="${p}">${cl?`<span class="clab">${esc(cl)}</span>`:''}${s0>0?'… ':''}${hlMulti(t,regs)} …<span class="go">›</span></button>`;
+}
 
 // ---------- render ----------
 function cardHTML(d,ts,r,regs){
@@ -316,8 +353,15 @@ function cardHTML(d,ts,r,regs){
   if(d.cx)tags.push('<span class="tag cx">ยกเลิกแล้ว</span>');
   if(d.grp==='I'&&d.review>=5)tags.push(`<span class="tag old">ไม่ได้ทบทวน ${d.review} ปี</span>`);
   if(fav.has(d.no))tags.push('<span class="tag" style="background:#fff7d6">⭐</span>');
-  if(r&&r.hits)tags.push(`<span class="hits">พบในเนื้อหา ${r.hits>=99?'99+':r.hits} ครั้ง</span>`);
-  const sn=(r&&r.snip!=null&&regs)?`<div class="snip">${snippetHTML(FT.get(d.no),r.snip,regs)}</div>`:'';
+  if(r&&r.f&&r.f.near&&ts&&ts.length>1)tags.push('<span class="near">คำค้นอยู่ใกล้กัน</span>');
+  let sn='';
+  if(r&&r.f&&r.f.spots.length&&regs){
+    const text=FT.get(d.no),sp=r.f.spots;
+    const cnt=r.f.counts.map((c,i)=>`<span class="kc ${KC[i%4]}">${esc(ts[i].t)} ${c>=300?'300+':c}</span>`).join('');
+    sn=`<div class="spots"><div class="sp-h">พบ ${sp.length>=6?'6+':sp.length} จุด · ${cnt}</div>`+
+      sp.slice(0,2).map(p=>spotHTML(d.no,text,p,regs)).join('')+
+      (sp.length>2?`<div class="sp-more" hidden>${sp.slice(2).map(p=>spotHTML(d.no,text,p,regs)).join('')}</div><button class="sp-tg" data-morespots>ดูอีก ${sp.length-2} จุด ▾</button>`:'')+'</div>';
+  }
   return `<div class="card${d.cx?' cxd':''}" data-no="${d.no}"><div class="meta">${tags.join('')}</div><div class="title">${ts?hl(d,ts):esc(d.title)}</div>${sn}<div class="cat">${CAT_ICON[d.cat]||'📁'} ${esc(d.cat)}</div></div>`;
 }
 function activeFilters(){return st.cats.size+st.types.size+(st.y1?1:0)+(st.y2?1:0)+(st.grp!=='all'?1:0)}
@@ -338,8 +382,13 @@ function render(){
   }
   if(st.view==='cats'){m.innerHTML=homeCats(true);return}
   if(!st.q&&!activeFilters()){m.innerHTML=home();return}
-  const {res,ts,fuzzy,regs}=search();
-  let h=`<div class="bar"><span>พบ <b>${res.length.toLocaleString()}</b> รายการ</span><select id="sort">${[['rel','เกี่ยวข้องที่สุด'],['new','ใหม่ → เก่า'],['old','เก่า → ใหม่'],['no','เลขที่เอกสาร']].map(([k,l])=>`<option value="${k}"${st.sort===k?' selected':''}>${l}</option>`).join('')}</select></div>`;
+  const sr=search(),{ts,fuzzy,regs}=sr;
+  const nT=sr.res.filter(r=>r.inTitle).length,nB=sr.res.filter(r=>r.hits).length;
+  if(!ts.length)st.seg='all';
+  const res=st.seg==='title'?sr.res.filter(r=>r.inTitle):st.seg==='body'?sr.res.filter(r=>r.hits):sr.res;
+  let h=ts.length?`<div class="seg">${[['all','ทั้งหมด',sr.res.length],['title','ชื่อเรื่อง',nT],['body','ในเนื้อหา',nB]].map(([k,l,n])=>`<button data-seg="${k}" class="${st.seg===k?'on':''}">${l} ${n}</button>`).join('')}</div>`:'';
+  if(ts.length>1)h+=`<div class="legend">คำค้น: ${ts.map((x,i)=>`<mark class="${KC[i%4]}">${esc(x.t)}</mark>`).join(' ')}</div>`;
+  h+=`<div class="bar"><span>พบ <b>${res.length.toLocaleString()}</b> รายการ</span><select id="sort">${[['rel','เกี่ยวข้องที่สุด'],['hits','พบในเนื้อหามากสุด'],['new','ใหม่ → เก่า'],['old','เก่า → ใหม่'],['no','เลขที่เอกสาร']].map(([k,l])=>`<option value="${k}"${st.sort===k?' selected':''}>${l}</option>`).join('')}</select></div>`;
   if(fuzzy)h+=`<div class="notice">ไม่พบเอกสารที่มีครบทุกคำ — แสดงเอกสารที่มีบางคำแทน</div>`;
   if(!res.length)h+=`<div class="empty"><div class="big">🔎</div>ไม่พบเอกสาร<br><small>ลองคำที่สั้นลง หรือล้างตัวกรอง</small></div>`;
   h+=res.slice(0,st.limit).map(r=>cardHTML(r.d,ts,r,regs)).join('');
@@ -417,6 +466,9 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,.card,.stat,a[data-allcats]');if(!t)return;const ds=t.dataset;
   if(t.matches('nav button')){if(ds.v==='filter')openFilter();else{setView(ds.v)}return}
+  if(ds.spot!=null){if(st.q)saveHist();openDoc(ds.no,+ds.spot);return}
+  if('morespots' in ds){const m=t.previousElementSibling;if(!ds.lbl)ds.lbl=t.textContent;m.hidden=!m.hidden;t.textContent=m.hidden?ds.lbl:'ซ่อน ▴';return}
+  if(ds.seg){st.seg=ds.seg;st.limit=40;render();return}
   if(t.classList.contains('card')){if(st.q)saveHist();openDoc(ds.no);return}
   if(ds.grp){st.grp=ds.grp;st.view='search';setView('search');return}
   if('oldrev' in ds){st.grp='I';st.sort='old';$('q').value='';st.q='';setView('search');toast('ระเบียบ กฟภ. — ดูช่อง "ไม่ได้ทบทวน"');return}
@@ -482,9 +534,9 @@ function copyText(t){
   const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){toast('คัดลอกไม่ได้')}ta.remove()};
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
 }
-function openDoc(no){
+function openDoc(no,pos){
   const d=docs.find(x=>x.no===no);if(!d)return;
-  RD.d=d;RD.cur=0;RD.fileIdx=0;
+  RD.d=d;RD.cur=0;RD.fileIdx=0;RD.jump=pos==null?null:pos;
   RD.tab=FT.get(d.no)?'text':'file';
   if(st.q)saveHist();
   drawReader();document.getElementById('rd').classList.add('show');
@@ -523,12 +575,14 @@ function drawText(){
   if(ts.length){const src=ts.map(x=>x.a.map(looseSrc).join('|')).join('|');try{h=h.replace(new RegExp(src,'gi'),m=>'<mark>'+m+'</mark>')}catch(e){}}
   body.innerHTML=`<div class="rtext" style="font-size:${RD.fs}px">${h}</div>`;
   RD.marks=[...body.querySelectorAll('mark')];RD.cur=0;
-  const n=RD.marks.length;
+  const n=RD.marks.length;RD.mpos=[];
+  if(ts.length&&n){try{const r=new RegExp(ts.map(x=>x.a.map(looseSrc).join('|')).join('|'),'gi');let m;while((m=r.exec(text))){RD.mpos.push(m.index);if(!m[0].length)r.lastIndex++}}catch(e){}}
+  let start=0;if(RD.jump!=null){start=RD.mpos.filter(q=>q<RD.jump).length;RD.jump=null}
   tool.style.display='flex';
-  tool.innerHTML=(ts.length?(n?`<span>พบ "${esc(st.q)}"</span><span class="cnt" id="rCnt">1 / ${n}</span><button id="rUp">▲</button><button id="rDn">▼</button>`:`<span>ไม่พบ "${esc(st.q)}" ในข้อความ</span>`):'<span>ทั้งฉบับ '+text.length.toLocaleString()+' ตัวอักษร</span>')+
+  tool.innerHTML=(ts.length?(n?`<span>พบ "${esc(st.q)}"</span><span class="cnt" id="rCnt">1 / ${n}</span><span class="clab" id="rCl"></span><button id="rUp">▲</button><button id="rDn">▼</button>`:`<span>ไม่พบ "${esc(st.q)}" ในข้อความ</span>`):'<span>ทั้งฉบับ '+text.length.toLocaleString()+' ตัวอักษร</span>')+
     `<span style="margin-left:auto"></span><button id="rSm">ก-</button><button id="rLg">ก+</button>`;
-  const go=i=>{if(!n)return;RD.marks[RD.cur]&&RD.marks[RD.cur].classList.remove('cur');RD.cur=(i+n)%n;const m=RD.marks[RD.cur];m.classList.add('cur');m.scrollIntoView({block:'center'});const c=document.getElementById('rCnt');if(c)c.textContent=(RD.cur+1)+' / '+n};
-  if(n){document.getElementById('rUp').onclick=()=>go(RD.cur-1);document.getElementById('rDn').onclick=()=>go(RD.cur+1);setTimeout(()=>go(0),30)}
+  const go=i=>{if(!n)return;RD.marks[RD.cur]&&RD.marks[RD.cur].classList.remove('cur');RD.cur=(i+n)%n;const m=RD.marks[RD.cur];m.classList.add('cur');m.scrollIntoView({block:'center'});const c=document.getElementById('rCnt');if(c)c.textContent=(RD.cur+1)+' / '+n;const cl=document.getElementById('rCl');if(cl){const v=RD.mpos.length===n?clause(text,RD.mpos[RD.cur]):null;cl.textContent=v||'';cl.style.display=v?'':'none'}};
+  if(n){document.getElementById('rUp').onclick=()=>go(RD.cur-1);document.getElementById('rDn').onclick=()=>go(RD.cur+1);setTimeout(()=>go(start),30)}
   const fs=v=>{RD.fs=Math.max(12,Math.min(26,RD.fs+v));LS.set('reg.fs',RD.fs);body.querySelector('.rtext').style.fontSize=RD.fs+'px'};
   document.getElementById('rSm').onclick=()=>fs(-2);document.getElementById('rLg').onclick=()=>fs(2);
 }
