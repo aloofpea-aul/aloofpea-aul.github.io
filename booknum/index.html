@@ -95,7 +95,7 @@
     .dept-tag { display: inline-block; font-size: 13px; font-weight: 600; color: #5b4a78; background: #f1edf7; border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
     .note-sub { display: block; font-size: 13px; color: #8a8698; margin-top: 2px; }
     .col-dept { width: 82px; } .col-doc { width: 118px; }
-    .fhint { font-size: 13.5px; color: #6b21a8; font-weight: 600; margin-top: 3px; min-height: 0; }
+    .fhint { font-size: 13.5px; color: var(--acc, #6b21a8); font-weight: 600; margin-top: 3px; min-height: 0; }
     .fhint:empty { display: none; }
     .pea-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
     .pea-badge img { width: 46px; height: 46px; display: block; }
@@ -147,6 +147,63 @@
       #tabBar button { font-size: 15px !important; flex-direction: column; gap: 3px; padding: 8px 2px !important; }
       #tabBar button i { font-size: 17px; }
     }
+
+    /* ===== V4.5: สีประจำเมนู + ตารางจัดรูปแบบเฉพาะเมนู + ฟอร์มสวยขึ้น ===== */
+    body { --acc: #6b21a8; --acc2: #f3ecfd; --acc3: #e2d3f7; }
+    body[data-cat="con"] { --acc: #0f766e; --acc2: #e6f6f4; --acc3: #bfe6e1; }
+    body[data-cat="ord"] { --acc: #b45309; --acc2: #fdf3e4; --acc3: #f6dcb4; }
+    body[data-cat="pay"] { --acc: #1d4ed8; --acc2: #eaf0fe; --acc3: #c9d8fb; }
+    #tabBar button.tab-active { background: var(--acc) !important; box-shadow: 0 6px 14px -6px var(--acc); }
+    #tab-gen i { color: #8b5cf6; } #tab-con i { color: #14b8a6; } #tab-ord i { color: #f59e0b; } #tab-pay i { color: #3b82f6; }
+    #tabBar button.tab-active i { color: #fff !important; }
+    .cat-ico { width: 48px; height: 48px; border-radius: 14px; background: var(--acc2); color: var(--acc); display: inline-flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+    .cat-h { font-size: 20px; font-weight: 700; color: #1f2937; line-height: 1.2; }
+    .cat-d { font-size: 13.5px; color: #6b7280; margin-top: 2px; }
+    #newBtn { background: var(--acc) !important; box-shadow: 0 6px 14px -6px var(--acc); }
+    #newBtn:hover { filter: brightness(1.08); }
+    #fab { background: var(--acc) !important; }
+    th { background: var(--acc2) !important; color: #374151; border-bottom: 2px solid var(--acc3) !important; }
+    td { vertical-align: top !important; }
+    #dataTableBody tr:hover { background: var(--acc2) !important; }
+    #dataTableBody tr { border-bottom: 1px solid #f0eef4; }
+    .num-main { font-size: 16.5px; font-weight: 700; color: var(--acc); white-space: nowrap; }
+    .num-pre { color: #9a94a8 !important; }
+    .t-title { font-weight: 600; color: #111827; line-height: 1.45; }
+    .t-sub { display: block; font-size: 13.5px; color: #6b7280; margin-top: 3px; line-height: 1.4; }
+    .t-dim { color: #c4c1cc; }
+    .money { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: #111827; }
+    .tag { display: inline-block; margin-top: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 8px; background: var(--acc2); color: var(--acc); }
+    .fchips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .fchip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 9px; background: #eef4ff; color: #1d4ed8; border: 1px solid #d6e2fd; white-space: nowrap; }
+    .fchip:hover { background: #dfe9ff; } .fchip.off { background: #f7f7f9; color: #b3b0bb; border-color: #eeedf1; }
+    .st-col { display: flex; flex-direction: column; gap: 6px; }
+    .st { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 6px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid transparent; }
+    .st-warn { background: #fff4e0; color: #b45309; border-color: #fbd9a5; } .st-ok { background: #e7f8ef; color: #047857; border-color: #b7ead0; }
+    .st-blue { background: #eaf0fe; color: #1d4ed8; border-color: #c9d8fb; } .st-gray { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }
+    .st:hover { filter: brightness(.97); }
+    .btn-edit { background: var(--acc2); color: var(--acc); border-color: var(--acc3); }
+    th.w-date { width: 118px; } th.w-num { width: 175px; } th.w-num-pay { width: 150px; } th.w-rec { width: 165px; } th.w-act { width: 96px; }
+    th.w-dept { width: 76px; } th.w-money { width: 150px; text-align: right; } th.w-range { width: 140px; } th.w-files { width: 150px; } th.w-files1 { width: 100px; } th.w-status { width: 160px; }
+    td.text-right { padding-right: 14px !important; } th.w-money { padding-right: 14px !important; }
+
+    /* การ์ดมือถือ: แถบสีประจำเมนู */
+    .rcard { border-left: 5px solid var(--acc) !important; }
+    .rcard .c-num { color: var(--acc) !important; }
+    .rcard .c-num .num-main { font-size: 19px; }
+    .rcard .c-num .num-pre { font-size: 12.5px; }
+
+    /* ฟอร์ม */
+    #formModal .modal-backdrop > div, #formModal > div { border-radius: 22px; }
+    #formModal h2#modalTitle { font-size: 20px !important; color: var(--acc) !important; }
+    #formModal .border-b.bg-gray-50 { background: var(--acc2) !important; border-color: var(--acc3) !important; }
+    #bookForm { gap: 16px 18px !important; padding: 22px !important; }
+    #bookForm label { font-size: 14.5px !important; text-transform: none !important; letter-spacing: 0 !important; color: #374151 !important; font-weight: 600; margin-bottom: 6px !important; }
+    #bookForm input:not([type=hidden]):not([type=file]), #bookForm select, #bookForm textarea { font-size: 16px !important; padding: 11px 13px !important; border-radius: 12px !important; background: #fff !important; border: 1.5px solid #e2e0e8 !important; transition: border-color .15s, box-shadow .15s; }
+    #bookForm input:focus, #bookForm select:focus, #bookForm textarea:focus { border-color: var(--acc) !important; box-shadow: 0 0 0 4px var(--acc2) !important; outline: none !important; }
+    #bookForm .bg-purple-50 { background: var(--acc2) !important; border-color: var(--acc3) !important; border-radius: 16px !important; padding: 14px 16px !important; }
+    #nextIdPreview { color: var(--acc) !important; font-size: 18px !important; }
+    #bookNumField { font-size: 19px !important; color: var(--acc) !important; }
+    #bookForm button[type=submit], #formModal .form-actions button:first-child { background: var(--acc) !important; font-size: 16.5px !important; border-radius: 14px !important; }
     @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
   </style>
 </head>
@@ -185,7 +242,7 @@
     <!-- ส่วนรายการ -->
     <div class="bg-white rounded-b-2xl shadow-xl p-3 md:p-4 flex-1 flex flex-col">
       <div class="flex flex-col md:flex-row justify-between items-center mb-2 gap-2">
-        <h2 id="listTitle" class="hidden md:flex text-base font-bold text-gray-700 items-center"><i class="fas fa-list-ul mr-2 text-purple-600"></i> รายการล่าสุด (<span id="currentCatLabel">หนังสือทั่วไป</span>)</h2>
+        <div id="listTitle" class="hidden md:flex items-center gap-3"><span class="cat-ico"><i id="catIcon" class="fas fa-envelope-open-text"></i></span><div><h2 class="cat-h"><span id="currentCatLabel">หนังสือทั่วไป</span></h2><p id="catDesc" class="cat-d">หนังสือส่งออก ขออนุมัติ รายงาน และงานจัดซื้อจัดจ้าง</p></div></div>
         <div class="flex items-center gap-2 w-full md:w-auto">
           <div class="relative flex-1 md:w-72">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fas fa-search text-sm"></i></span>
@@ -210,7 +267,7 @@
       <!-- มือถือ / แท็บเล็ตแนวตั้ง: การ์ด -->
       <div id="cardList" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
     </div>
-    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.4 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
+    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.5 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
   </main>
 
   <!-- ปุ่มออกเลขใหม่ (มือถือ) -->
@@ -828,6 +885,8 @@
     // ---------- สลับแท็บ: แสดงข้อมูลที่จำไว้ทันที แล้วอัปเดตเบื้องหลัง ----------
     function setCategory(cat) {
       currentCategory = cat; document.getElementById('currentCatLabel').innerText = cat;
+      document.body.dataset.cat = { 'หนังสือทั่วไป': 'gen', 'หนังสือสัญญาจ้าง': 'con', 'คำสั่ง (พ.)': 'ord', 'ใบสำคัญจ่าย': 'pay' }[cat] || 'gen';
+      const hero = CAT_INFO[cat]; if (hero) { document.getElementById('catIcon').className = 'fas ' + hero.icon; document.getElementById('catDesc').innerText = hero.desc; }
       const tabs = { 'หนังสือทั่วไป': 'tab-gen', 'หนังสือสัญญาจ้าง': 'tab-con', 'คำสั่ง (พ.)': 'tab-ord', 'ใบสำคัญจ่าย': 'tab-pay' };
       Object.keys(tabs).forEach(k => {
         const el = document.getElementById(tabs[k]);
@@ -904,6 +963,58 @@
     }
 
     // ---------- วาดตาราง (สร้าง HTML ครั้งเดียว) ----------
+    const CAT_INFO = {
+      'หนังสือทั่วไป': { icon: 'fa-envelope-open-text', desc: 'หนังสือส่งออก ขออนุมัติ รายงาน และงานจัดซื้อจัดจ้าง' },
+      'หนังสือสัญญาจ้าง': { icon: 'fa-file-contract', desc: 'สัญญาจ้าง ระยะสัญญา วงเงิน เงินประกัน และไฟล์สัญญา' },
+      'คำสั่ง (พ.)': { icon: 'fa-gavel', desc: 'คำสั่งแต่งตั้ง มอบหมายงาน พร้อมช่วงวันที่มีผลและเอกสารแนบ' },
+      'ใบสำคัญจ่าย': { icon: 'fa-receipt', desc: 'ใบสำคัญจ่าย แจ้งผู้รับเงิน และจัดเก็บเอกสาร' }
+    };
+    // ---------- V4.5: ตารางจัดรูปแบบเฉพาะแต่ละเมนู (รวมข้อมูลที่เกี่ยวกันไว้ช่องเดียว อ่านง่าย) ----------
+    function cDate(row) { return `<span class="nowrap">${esc(thDate(row['วันที่'] || row['วันเดือนปี']) || '-')}</span>`; }
+    function cNum(row) {
+      const v = row['เลขที่'];
+      const sv = String((currentCategory === 'ใบสำคัญจ่าย' && v !== '' && !isNaN(v)) ? String(v).padStart(6, '0') : (v || '-'));
+      const k = sv.lastIndexOf(')');
+      return (k > 0 && k < sv.length - 1) ? `<span class="num-pre">${esc(sv.slice(0, k + 1))}</span><span class="num-main">${esc(sv.slice(k + 1))}</span>` : `<span class="num-main">${esc(sv)}</span>`;
+    }
+    function cRec(row) { const v = row['ผู้บันทึก']; return v ? `<span class="rec" title="${esc(v)}">${avatarHtml(v, 32)}<span>${esc(nickName(v))}</span></span>` : '<span class="t-dim">-</span>'; }
+    function cDept(row) { const v = row['แผนก']; if (!v) return '<span class="t-dim">-</span>'; const m = String(v).match(/\(([^)]+)\)\s*$/); return `<span class="dept-tag" title="${esc(v)}">${esc(m ? m[1] : v)}</span>`; }
+    function cMoney(v, sub) { const t = num2(v); return (t ? `<span class="money">${esc(t)}</span>` : '<span class="t-dim">-</span>') + (sub || ''); }
+    function cRange(a, b) { const x = thDate(a), y = thDate(b); if (!x && !y) return '<span class="t-dim">-</span>'; return `<span class="nowrap">${esc(x || '…')}</span><span class="t-sub nowrap"><i class="fas fa-arrow-down mr-1 text-[10px]"></i>${esc(y || 'เป็นต้นไป')}</span>`; }
+    function cFiles(row, i, cols) {
+      const out = cols.filter(c => row[c] !== undefined).map(c => {
+        const n = parseFiles(row[c]).length, short = c === 'ไฟล์เงินประกัน' ? 'ประกัน' : c === 'ไฟล์สัญญา' ? 'สัญญา' : 'ไฟล์';
+        return n ? `<button onclick="openFiles(${i}, '${c}')" class="fchip"><i class="fas fa-paperclip"></i>${short} ${n}</button>` : `<span class="fchip off">${short} –</span>`;
+      });
+      return out.length ? `<div class="fchips">${out.join('')}</div>` : '<span class="t-dim">-</span>';
+    }
+    function cEdit(row, i) { return `<button onclick="editRow(${i})" class="btn-edit"><i class="fas fa-pen mr-1"></i>แก้ไข</button>`; }
+    function tableLayout(cat) {
+      const D = { label: 'วันที่', w: 'w-date', cell: cDate }, N = { label: 'เลขที่', w: 'w-num', cell: cNum },
+            R = { label: 'ผู้บันทึก', w: 'w-rec', cell: cRec }, E = { label: '', w: 'w-act', td: 'text-center', cell: cEdit },
+            P = { label: 'แผนก', w: 'w-dept', cell: cDept };
+      if (cat === 'หนังสือสัญญาจ้าง') return [D, N,
+        { label: 'รายละเอียดสัญญา / ผู้รับจ้าง', cell: r => `<div class="t-title">${esc(r['รายละเอียดงานจ้าง'] || '-')}</div>${r['ชื่อผู้รับจ้าง'] ? `<div class="t-sub"><i class="fas fa-hard-hat mr-1"></i>${esc(r['ชื่อผู้รับจ้าง'])}</div>` : ''}${r['ประเภทงาน'] && r['ประเภทงาน'] !== 'ทั่วไป' ? `<span class="tag">${esc(r['ประเภทงาน'])}</span>` : ''}` },
+        { label: 'ระยะสัญญา', w: 'w-range', cell: r => cRange(r['วันเริ่มต้นสัญญา'] || r['วันเริ่มสัญญา'], r['วันสิ้นสุดสัญญา']) + (calculateRemaining(r['วันสิ้นสุดสัญญา']) !== '-' ? `<div class="mt-1">${calculateRemaining(r['วันสิ้นสุดสัญญา'])}</div>` : '') },
+        { label: 'วงเงิน (บาท)', w: 'w-money', td: 'text-right', cell: r => cMoney(r['วงเงิน'], num2(r['เงินประกัน']) ? `<span class="t-sub nowrap">ประกัน ${esc(num2(r['เงินประกัน']))}</span>` : '') },
+        { label: 'ไฟล์แนบ', w: 'w-files', cell: (r, i) => cFiles(r, i, ['ไฟล์สัญญา', 'ไฟล์เงินประกัน']) }, R, E];
+      if (cat === 'คำสั่ง (พ.)') return [D, N,
+        { label: 'รายละเอียดหนังสือ', cell: r => `<div class="t-title">${esc(r['หัวเรื่อง'] || '-')}</div>${r['สั่ง ณ วันที่'] ? `<div class="t-sub">สั่ง ณ วันที่ ${esc(thDate(r['สั่ง ณ วันที่']))}</div>` : ''}` },
+        { label: 'มีผล', w: 'w-range', cell: r => cRange(r['วันที่เริ่มต้น'], r['ถึงวันที่']) },
+        P, { label: 'ไฟล์แนบ', w: 'w-files1', cell: (r, i) => cFiles(r, i, ['เอกสารแนบ']) }, R, E];
+      if (cat === 'ใบสำคัญจ่าย') return [D,
+        { label: 'เลขที่', w: 'w-num-pay', cell: r => cNum(r) + (r['เลขที่เอกสาร'] ? `<span class="t-sub nowrap">เอกสาร ${esc(r['เลขที่เอกสาร'])}</span>` : '') },
+        { label: 'รายการ / ผู้รับเงิน', cell: r => `<div class="t-title">${esc(r['รายการ'] || '-')}</div>${r['ผู้รับเงิน'] ? `<div class="t-sub"><i class="fas fa-user-tie mr-1"></i>${esc(r['ผู้รับเงิน'])}</div>` : ''}${r['หมายเหตุ'] ? `<div class="note-sub"><i class="far fa-comment-dots mr-1"></i>${esc(r['หมายเหตุ'])}</div>` : ''}` },
+        { label: 'จำนวนเงิน (บาท)', w: 'w-money', td: 'text-right', cell: r => cMoney(r['จำนวนเงิน']) },
+        P,
+        { label: 'สถานะ', w: 'w-status', cell: (r, i) => `<div class="st-col"><button onclick="openNotif(${i})" class="st ${r['สถานะการแจ้งเตือน'] ? 'st-ok' : 'st-warn'}"><i class="fas fa-bell"></i>${r['สถานะการแจ้งเตือน'] ? 'แจ้งรับเงินแล้ว' : 'แจ้งรับเงิน'}</button><button onclick="openStore(${i})" class="st ${r['เลขที่คุม'] ? 'st-blue' : 'st-gray'}"><i class="fas fa-archive"></i>${r['เลขที่คุม'] ? esc(r['เลขที่คุม']) : 'ลงจัดเก็บ'}</button></div>` },
+        R, E];
+      return [D, N,
+        { label: 'เรื่อง / รายละเอียด', cell: r => `<div class="t-title">${esc(r['หัวเรื่อง'] || '-')}</div>${r['รายละเอียดงาน'] ? `<div class="t-sub">${esc(r['รายละเอียดงาน'])}</div>` : ''}${r['จัดซื้อจัดจ้าง'] && r['จัดซื้อจัดจ้าง'] !== 'ทั่วไป' ? `<span class="tag">${esc(r['จัดซื้อจัดจ้าง'])}</span>` : ''}` },
+        { label: 'วงเงิน (บาท)', w: 'w-money', td: 'text-right', cell: r => cMoney(r['วงเงิน'], num2(r['ราคากลาง']) ? `<span class="t-sub nowrap">ราคากลาง ${esc(num2(r['ราคากลาง']))}</span>` : '') },
+        P, R, E];
+    }
+
     function renderTable() {
       const d = dataCache[currentCategory];
       if (!d) return;
@@ -935,23 +1046,8 @@
       viewRows = rows;
       setStatus(status);
 
-      let th = '<tr>';
-      displayHeaders.forEach(h => {
-        let cls = "px-2 py-2 border-b bg-gray-50 text-gray-600 font-bold";
-        if (h === "วันที่" || h === "วันเดือนปี") cls += ' col-date';
-        if (h === "เลขที่") cls += ' col-num';
-        if (FILE_COLS.includes(h)) cls += ' col-file text-center';
-        if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h)) cls += ' col-money text-right';
-        if (h === "ผู้บันทึก") cls += ' col-rec';
-        if (h === "แผนก") cls += ' col-dept';
-        if (h === "เลขที่เอกสาร") cls += ' col-doc';
-        let label = h;
-        if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h)) label = h + ' (บาท)';
-        if (isCon && h === "รายละเอียดงานจ้าง") label = "รายละเอียดสัญญา";
-        if (currentCategory === "คำสั่ง (พ.)" && h === "หัวเรื่อง") label = "รายละเอียดหนังสือ";
-        th += `<th class="${cls}">${esc(label)}</th>`;
-      });
-      th += '<th class="px-2 py-2 border-b bg-gray-50 text-gray-600 font-bold text-center col-manage">จัดการ</th></tr>';
+      const layout = tableLayout(currentCategory);
+      const th = '<tr>' + layout.map(c => `<th class="${c.w || ''}">${c.label}</th>`).join('') + '</tr>';
       document.getElementById('tableHead').innerHTML = th;
 
       const msg = document.getElementById('noDataMsg');
@@ -964,47 +1060,7 @@
       }
       msg.classList.add('hidden');
 
-      const parts = [];
-      rows.forEach((row, i) => {
-        let tr = '<tr class="border-b border-gray-100 transition-colors">';
-        displayHeaders.forEach(h => {
-          const val = row[h];
-          let cls = "px-2 py-2 text-gray-600 cell-wrap", inner;
-          if (h === "เวลาที่เหลือ") inner = calculateRemaining(row["วันสิ้นสุดสัญญา"]);
-          else if (h === "แจ้งเตือน") {
-            const st = row["สถานะการแจ้งเตือน"];
-            inner = `<button onclick="openNotif(${i})" class="btn-action w-full py-1.5 ${st ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white shadow-sm'}">${st ? 'ส่งแล้ว' : 'แจ้งรับเงิน'}</button>`;
-          } else if (h === "จัดเก็บ") {
-            const has = row["เลขที่คุม"];
-            inner = `<button onclick="openStore(${i})" class="btn-action w-full py-1.5 ${has ? 'bg-blue-600 text-white' : 'bg-gray-400 text-white'}">${has ? 'เก็บแล้ว' : 'ลงข้อมูล'}</button>`;
-          } else if (FILE_COLS.includes(h)) {
-            cls += " text-center";
-            const n = parseFiles(val).length;
-            inner = n ? `<button onclick="openFiles(${i}, '${h}')" class="btn-action px-2 py-1 bg-blue-50 text-blue-700 border-blue-100"><i class="fas fa-paperclip mr-1"></i>${n}</button>` : '<span class="text-gray-300">–</span>';
-          } else if (/^(วันที่|วันเดือนปี|ถึงวันที่|วันที่เริ่มต้น|วันเริ่มสัญญา|วันสิ้นสุดสัญญา)$/.test(h) && val) {
-            cls += " nowrap"; inner = esc(thDate(val));
-          } else if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h) && num2(val)) {
-            cls += " money-cell"; inner = esc(num2(val));
-          } else if (h === "ผู้บันทึก" && val) {
-            inner = `<span class="rec" title="${esc(val)}">${avatarHtml(val, 30)}<span>${esc(nickName(val))}</span></span>`;
-          } else if (h === "แผนก" && val) {
-            const m = String(val).match(/\(([^)]+)\)\s*$/);
-            inner = `<span class="dept-tag" title="${esc(val)}">${esc(m ? m[1] : val)}</span>`;
-          } else if (h === "เลขที่เอกสาร") {
-            cls += " nowrap"; inner = esc(val || '-');
-          } else if ((h === "รายการ" || h === "หัวเรื่อง" || h === "รายละเอียดงานจ้าง") && row['หมายเหตุ']) {
-            inner = esc(val || '-') + `<span class="note-sub"><i class="far fa-comment-dots mr-1"></i>${esc(row['หมายเหตุ'])}</span>`;
-          } else if (h === "เลขที่") {
-            cls += " num-cell";
-            const sv = String((isPay && val !== '' && !isNaN(val)) ? String(val).padStart(6, '0') : (val || '-'));
-            const k = sv.lastIndexOf(')');
-            inner = (k > 0 && k < sv.length - 1) ? `<span class="num-pre">${esc(sv.slice(0, k + 1))}</span>${esc(sv.slice(k + 1))}` : esc(sv);
-          } else inner = esc(val || '-');
-          tr += `<td class="${cls}">${inner}</td>`;
-        });
-        tr += `<td class="px-2 py-2 text-center"><button onclick="editRow(${i})" class="btn-edit"><i class="fas fa-pen mr-1"></i>แก้ไข</button></td></tr>`;
-        parts.push(tr);
-      });
+      const parts = rows.map((row, i) => '<tr>' + layout.map(c => `<td class="${c.td || ''}">${c.cell(row, i)}</td>`).join('') + '</tr>');
       document.getElementById('dataTableBody').innerHTML = parts.join('');
       document.getElementById('cardList').innerHTML = rows.map((row, i) => cardHtml(row, i)).join('');
     }
@@ -1056,7 +1112,7 @@
       meta.push(nickName(row['ผู้บันทึก']));
       chips += fileChips(row, i);
       return `<button type="button" class="rcard" onclick="openDetail(${i})">
-        <div class="flex items-start justify-between gap-2"><span class="c-num font-bold text-purple-800 break-all">${esc(dispNum(row))}</span><span class="flex flex-wrap gap-1 justify-end">${chips}</span></div>
+        <div class="flex items-start justify-between gap-2"><span class="c-num font-bold min-w-0">${cNum(row)}</span><span class="flex flex-wrap gap-1 justify-end">${chips}</span></div>
         <div class="c-title mt-0.5 clamp2">${esc(title || '-')}</div>
         ${sub ? `<div class="c-sub text-gray-500 clamp2">${esc(sub)}</div>` : ''}
         <div class="c-meta text-gray-500">${meta.filter(Boolean).map(x => '<span class="whitespace-nowrap">' + esc(x) + '</span>').join(' · ')}</div>
