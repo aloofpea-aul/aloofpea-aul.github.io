@@ -80,6 +80,70 @@
       .form-actions button { padding-top: 14px !important; padding-bottom: 14px !important; font-size: 15px !important; }
       main { padding-bottom: 96px !important; }
     }
+
+    /* ===== V4.2: ตัวหนังสือใหญ่ขึ้น อ่านง่าย ดูสบายตา ===== */
+    body { font-size: 15px; color: #1f2937; background: #eef0f5; }
+    .text-\[10px\] { font-size: 12.5px !important; }
+    .text-\[11px\] { font-size: 13.5px !important; }
+    .text-xs { font-size: 14px !important; line-height: 1.45 !important; }
+    .text-sm { font-size: 15px !important; }
+    .text-\[12px\] { font-size: 14px !important; }
+    .pea-purple { background: linear-gradient(120deg, #3b1f6e 0%, #5b2a9a 60%, #7b3fbf 100%); }
+    main, #topBar > div { max-width: 1600px !important; }
+    td.nowrap { white-space: nowrap !important; }
+    .num-pre { display: block; font-size: 12.5px; font-weight: 500; color: #8b7aa8; }
+    .dept-tag { display: inline-block; font-size: 13px; font-weight: 600; color: #5b4a78; background: #f1edf7; border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
+    .note-sub { display: block; font-size: 13px; color: #8a8698; margin-top: 2px; }
+    .col-dept { width: 82px; } .col-doc { width: 118px; }
+    .pea-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .pea-badge img { width: 46px; height: 46px; display: block; }
+    .pea-badge-lg { width: 64px; height: 64px; } .pea-badge-lg img { width: 56px; height: 56px; }
+    @media (max-width: 767px) { .pea-badge { width: 38px; height: 38px; } .pea-badge img { width: 33px; height: 33px; } }
+    #topBar h1 { font-size: 19px !important; letter-spacing: .2px; }
+    #topBar p { font-size: 12.5px !important; }
+    #userName { font-size: 14px !important; } #userDept { font-size: 12px !important; }
+
+    /* แท็บ: ปุ่มใหญ่ มีไอคอน */
+    #tabBar { gap: 6px; padding: 8px; background: #fff; border-radius: 18px 18px 0 0; }
+    #tabBar button { border: 0 !important; border-radius: 12px; font-size: 16px !important; padding: 11px 6px !important; color: #6b7280; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    #tabBar button:hover { background: #f5f0fc; color: #6b21a8; }
+    #tabBar button.tab-active { background: #6b21a8; color: #fff !important; border-bottom: 0 !important; box-shadow: 0 4px 12px -4px rgba(107,33,168,.55); }
+    #tabBar button i { font-size: 15px; opacity: .9; }
+
+    /* แถบค้นหา + ปุ่ม */
+    #searchInput { font-size: 16px !important; padding-top: 11px !important; padding-bottom: 11px !important; border-radius: 14px; background: #f7f7fb; border-color: #e3e1ea; }
+    #listTitle { font-size: 19px !important; }
+    #newBtn { font-size: 16px !important; padding: 11px 20px !important; border-radius: 14px; }
+    #tableStatus { font-size: 13px !important; min-height: 18px; }
+
+    /* ตาราง */
+    .table-container { max-height: calc(100vh - 290px); border-radius: 16px; background: #fff; box-shadow: none; border-color: #ebe9f1; }
+    th { font-size: 13.5px !important; padding: 12px 10px !important; text-transform: none; color: #4b4560; background: #f6f3fb !important; border-bottom: 1px solid #e6e0f0; letter-spacing: .1px; }
+    td { font-size: 15px !important; padding: 12px 10px !important; color: #1f2937; vertical-align: middle; }
+    #dataTableBody tr:nth-child(even) { background: #fbfaff; }
+    #dataTableBody tr:hover { background: #f3ecfd !important; }
+    .col-date { width: 92px; } .col-num { width: 160px; } .pay .col-num { width: 105px; } .col-manage { width: 92px; } .col-file { width: 84px; } .col-money { width: 120px; } .col-rec { width: 170px; }
+    td.num-cell { font-size: 16px !important; font-weight: 700; color: #6b21a8; }
+    td.money-cell { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .rec { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
+    .btn-action { font-size: 13.5px !important; border-radius: 10px; padding-top: 7px !important; padding-bottom: 7px !important; }
+    .btn-edit { background: #f3ecfd; color: #6b21a8; border: 1px solid #e2d3f7; font-weight: 700; font-size: 14px; border-radius: 10px; padding: 7px 0; width: 100%; }
+    .btn-edit:hover { background: #e9dcfb; }
+
+    /* การ์ด (มือถือ/แท็บเล็ต) */
+    .rcard { border-radius: 16px; padding: 14px 15px; border-color: #ebe7f2; box-shadow: 0 1px 2px rgba(30,20,60,.04); }
+    .rcard .c-num { font-size: 18px !important; }
+    .rcard .c-title { font-size: 16.5px !important; line-height: 1.45; color: #111827; }
+    .rcard .c-sub { font-size: 14px !important; }
+    .rcard .c-meta { font-size: 14px !important; margin-top: 6px; }
+    .chip { font-size: 13px; padding: 3px 9px; border-radius: 9px; }
+    .kv { font-size: 16px; padding: 10px 0; }
+    #fab { font-size: 17px !important; padding: 16px 26px !important; }
+    @media (max-width: 767px) {
+      #tabBar { padding: 6px; gap: 4px; }
+      #tabBar button { font-size: 15px !important; flex-direction: column; gap: 3px; padding: 8px 2px !important; }
+      #tabBar button i { font-size: 17px; }
+    }
     @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
   </style>
 </head>
@@ -89,7 +153,7 @@
     <div class="max-w-7xl mx-auto flex items-center gap-2">
       <a href="../index.html" class="text-xl px-1 leading-none" title="กลับหน้าศูนย์รวมงาน">🏢</a>
       <div class="flex items-center gap-2 min-w-0">
-        <div class="hidden sm:block bg-white px-2 py-1.5 rounded-lg text-purple-800 font-bold text-base shadow-sm">PEA</div>
+        <span class="pea-badge"><img src="pea-emblem.png" alt="การไฟฟ้าส่วนภูมิภาค" width="40" height="40"></span>
         <div class="min-w-0">
           <h1 class="text-[15px] font-bold leading-tight truncate">ออกเลขหนังสือ</h1>
           <p class="text-[10px] opacity-80 truncate">กฟส.อ่าวลึก</p>
@@ -109,22 +173,22 @@
   <main class="max-w-7xl mx-auto p-2 md:p-4 w-full flex-1 flex flex-col">
     <!-- แท็บเมนู -->
     <div id="tabBar" class="bg-white rounded-t-2xl shadow-sm flex overflow-x-auto no-scrollbar border-b border-gray-100">
-      <button onclick="setCategory('หนังสือทั่วไป')" id="tab-gen" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all tab-active text-sm"><span class="md:hidden">ทั่วไป</span><span class="hidden md:inline">หนังสือทั่วไป</span></button>
-      <button onclick="setCategory('หนังสือสัญญาจ้าง')" id="tab-con" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><span class="md:hidden">สัญญา</span><span class="hidden md:inline">หนังสือสัญญาจ้าง</span></button>
-      <button onclick="setCategory('คำสั่ง (พ.)')" id="tab-ord" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><span class="md:hidden">คำสั่ง</span><span class="hidden md:inline">คำสั่ง (พ.)</span></button>
-      <button onclick="setCategory('ใบสำคัญจ่าย')" id="tab-pay" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><span class="md:hidden">ใบสำคัญ</span><span class="hidden md:inline">ใบสำคัญจ่าย</span></button>
+      <button onclick="setCategory('หนังสือทั่วไป')" id="tab-gen" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all tab-active text-sm"><i class="fas fa-envelope-open-text"></i><span class="md:hidden">ทั่วไป</span><span class="hidden md:inline">หนังสือทั่วไป</span></button>
+      <button onclick="setCategory('หนังสือสัญญาจ้าง')" id="tab-con" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><i class="fas fa-file-contract"></i><span class="md:hidden">สัญญา</span><span class="hidden md:inline">หนังสือสัญญาจ้าง</span></button>
+      <button onclick="setCategory('คำสั่ง (พ.)')" id="tab-ord" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><i class="fas fa-gavel"></i><span class="md:hidden">คำสั่ง</span><span class="hidden md:inline">คำสั่ง (พ.)</span></button>
+      <button onclick="setCategory('ใบสำคัญจ่าย')" id="tab-pay" class="flex-1 min-w-0 md:min-w-[100px] py-3 px-1 md:px-2 text-center transition-all text-gray-500 border-l text-sm"><i class="fas fa-receipt"></i><span class="md:hidden">ใบสำคัญ</span><span class="hidden md:inline">ใบสำคัญจ่าย</span></button>
     </div>
 
     <!-- ส่วนรายการ -->
     <div class="bg-white rounded-b-2xl shadow-xl p-3 md:p-4 flex-1 flex flex-col">
       <div class="flex flex-col md:flex-row justify-between items-center mb-2 gap-2">
-        <h2 class="hidden md:flex text-base font-bold text-gray-700 items-center"><i class="fas fa-list-ul mr-2 text-purple-600"></i> รายการล่าสุด (<span id="currentCatLabel">หนังสือทั่วไป</span>)</h2>
+        <h2 id="listTitle" class="hidden md:flex text-base font-bold text-gray-700 items-center"><i class="fas fa-list-ul mr-2 text-purple-600"></i> รายการล่าสุด (<span id="currentCatLabel">หนังสือทั่วไป</span>)</h2>
         <div class="flex items-center gap-2 w-full md:w-auto">
           <div class="relative flex-1 md:w-72">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fas fa-search text-sm"></i></span>
             <input type="search" id="searchInput" name="bn_q_nofill" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" oninput="onSearchInput(event)" placeholder="ค้นหา (รวมรายการเก่า)..." class="w-full pl-9 pr-3 py-2.5 md:py-1.5 border rounded-xl text-sm md:text-xs outline-none focus:ring-2 focus:ring-purple-300 bg-gray-50">
           </div>
-          <button onclick="openForm()" class="hidden md:flex bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-xl font-bold shadow-md active:scale-95 transition-all text-sm items-center whitespace-nowrap">
+          <button id="newBtn" onclick="openForm()" class="hidden md:flex bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-xl font-bold shadow-md active:scale-95 transition-all text-sm items-center whitespace-nowrap">
             <i class="fas fa-plus mr-1.5"></i> ออกเลขใหม่
           </button>
         </div>
@@ -143,7 +207,7 @@
       <!-- มือถือ / แท็บเล็ตแนวตั้ง: การ์ด -->
       <div id="cardList" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
     </div>
-    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.0.1 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
+    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.2 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
   </main>
 
   <!-- ปุ่มออกเลขใหม่ (มือถือ) -->
@@ -293,7 +357,7 @@
   <div id="loginView" class="fixed inset-0 z-[300] bg-gray-100 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
       <div class="pea-purple text-white p-5 flex items-center space-x-3">
-        <div class="bg-white p-2 rounded-lg text-purple-700 font-bold text-lg">PEA</div>
+        <span class="pea-badge pea-badge-lg"><img src="pea-emblem.png" alt="การไฟฟ้าส่วนภูมิภาค" width="56" height="56"></span>
         <div><h1 class="text-base font-bold leading-none">ออกเลขหนังสือ</h1><p class="text-[10px] opacity-80">การไฟฟ้าส่วนภูมิภาคสาขาอ่าวลึก</p></div>
       </div>
       <div id="loginStep1" class="p-6">
@@ -837,7 +901,8 @@
       const term = getTerm();
       const isCon = currentCategory === "หนังสือสัญญาจ้าง", isPay = currentCategory === "ใบสำคัญจ่าย";
       const hidden = ["เวลาบันทึก", "ID data", "Line Token", "สถานะการแจ้งเตือน", "เลขที่คุม", "วันที่จ่าย", "เวลาส่งแจ้งเตือน"];
-      const displayHeaders = (d.headers || []).filter(h => !hidden.includes(h));
+      const displayHeaders = (d.headers || []).filter(h => !hidden.includes(h) && h !== 'หมายเหตุ');   // V4.2: หมายเหตุ แสดงใต้รายการแทน
+      document.getElementById('tableView').classList.toggle('pay', isPay);
       if (isCon) displayHeaders.splice(displayHeaders.indexOf("วันสิ้นสุดสัญญา") + 1, 0, "เวลาที่เหลือ");
       if (isPay) { displayHeaders.push("แจ้งเตือน"); displayHeaders.push("จัดเก็บ"); }
 
@@ -867,6 +932,10 @@
         if (h === "วันที่" || h === "วันเดือนปี") cls += ' col-date';
         if (h === "เลขที่") cls += ' col-num';
         if (FILE_COLS.includes(h)) cls += ' col-file text-center';
+        if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h)) cls += ' col-money text-right';
+        if (h === "ผู้บันทึก") cls += ' col-rec';
+        if (h === "แผนก") cls += ' col-dept';
+        if (h === "เลขที่เอกสาร") cls += ' col-doc';
         let label = h;
         if (isCon && h === "รายละเอียดงานจ้าง") label = "รายละเอียดสัญญา";
         if (currentCategory === "คำสั่ง (พ.)" && h === "หัวเรื่อง") label = "รายละเอียดหนังสือ";
@@ -887,7 +956,7 @@
 
       const parts = [];
       rows.forEach((row, i) => {
-        let tr = '<tr class="hover:bg-gray-50 border-b border-gray-100 transition-colors text-[11px]">';
+        let tr = '<tr class="border-b border-gray-100 transition-colors">';
         displayHeaders.forEach(h => {
           const val = row[h];
           let cls = "px-2 py-2 text-gray-600 cell-wrap", inner;
@@ -902,13 +971,28 @@
             cls += " text-center";
             const n = parseFiles(val).length;
             inner = n ? `<button onclick="openFiles(${i}, '${h}')" class="btn-action px-2 py-1 bg-blue-50 text-blue-700 border-blue-100"><i class="fas fa-paperclip mr-1"></i>${n}</button>` : '<span class="text-gray-300">–</span>';
+          } else if (/^(วันที่|วันเดือนปี|ถึงวันที่|วันที่เริ่มต้น|วันเริ่มสัญญา|วันสิ้นสุดสัญญา)$/.test(h) && /^\d{4}-\d{2}-\d{2}/.test(String(val))) {
+            inner = esc(thDate(val));
+          } else if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h) && val !== '' && !isNaN(String(val).replace(/,/g, ''))) {
+            cls += " money-cell"; inner = esc(money(val));
+          } else if (h === "ผู้บันทึก" && val) {
+            inner = `<span class="rec" title="${esc(val)}">${avatarHtml(val, 30)}<span>${esc(nickName(val))}</span></span>`;
+          } else if (h === "แผนก" && val) {
+            const m = String(val).match(/\(([^)]+)\)\s*$/);
+            inner = `<span class="dept-tag" title="${esc(val)}">${esc(m ? m[1] : val)}</span>`;
+          } else if (h === "เลขที่เอกสาร") {
+            cls += " nowrap"; inner = esc(val || '-');
+          } else if ((h === "รายการ" || h === "หัวเรื่อง" || h === "รายละเอียดงานจ้าง") && row['หมายเหตุ']) {
+            inner = esc(val || '-') + `<span class="note-sub"><i class="far fa-comment-dots mr-1"></i>${esc(row['หมายเหตุ'])}</span>`;
           } else if (h === "เลขที่") {
-            cls += " font-bold text-purple-700";
-            inner = esc((isPay && val !== '' && !isNaN(val)) ? String(val).padStart(6, '0') : (val || '-'));
+            cls += " num-cell";
+            const sv = String((isPay && val !== '' && !isNaN(val)) ? String(val).padStart(6, '0') : (val || '-'));
+            const k = sv.lastIndexOf(')');
+            inner = (k > 0 && k < sv.length - 1) ? `<span class="num-pre">${esc(sv.slice(0, k + 1))}</span>${esc(sv.slice(k + 1))}` : esc(sv);
           } else inner = esc(val || '-');
           tr += `<td class="${cls}">${inner}</td>`;
         });
-        tr += `<td class="px-2 py-2 text-center"><button onclick="editRow(${i})" class="bg-purple-100 text-purple-700 w-full py-1.5 rounded-lg text-[10px] font-bold border border-purple-200 hover:bg-purple-200 transition-all">แก้ไข</button></td></tr>`;
+        tr += `<td class="px-2 py-2 text-center"><button onclick="editRow(${i})" class="btn-edit"><i class="fas fa-pen mr-1"></i>แก้ไข</button></td></tr>`;
         parts.push(tr);
       });
       document.getElementById('dataTableBody').innerHTML = parts.join('');
@@ -924,6 +1008,7 @@
       return Number(m[3]) + ' ' + TH_MONTHS[Number(m[2]) - 1] + ' ' + String(y).slice(-2);
     }
     function money(v) { const n = Number(String(v).replace(/,/g, '')); return (v === '' || v === null || v === undefined || isNaN(n)) ? '' : n.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ฿'; }
+    function nickName(v) { const n = shortPerson(v).replace(/^\s*(นางสาว|น\.ส\.|นาย|นาง)\s*/, '').split(/\s+/); return n[0] + (n[1] ? ' ' + n[1].charAt(0) + '.' : ''); }
     function shortPerson(v) { return String(v || '').replace(/\s+(ห|ผ|พ|หผ|พช|พบ|ชผ)[^\s]*\.[^\s]*$/, '').trim(); }
     function dispNum(row) {
       const v = row['เลขที่'];
@@ -951,13 +1036,13 @@
       } else {
         title = row['หัวเรื่อง']; sub = row['รายละเอียดงาน']; meta = [date, row['จัดซื้อจัดจ้าง'] && row['จัดซื้อจัดจ้าง'] !== 'ทั่วไป' ? row['จัดซื้อจัดจ้าง'] : '', money(row['วงเงิน'])];
       }
-      meta.push(shortPerson(row['ผู้บันทึก']));
+      meta.push(nickName(row['ผู้บันทึก']));
       chips += fileChips(row, i);
       return `<button type="button" class="rcard" onclick="openDetail(${i})">
-        <div class="flex items-start justify-between gap-2"><span class="text-[15px] font-bold text-purple-800 break-all">${esc(dispNum(row))}</span><span class="flex flex-wrap gap-1 justify-end">${chips}</span></div>
-        <div class="text-[13.5px] text-gray-800 mt-0.5 clamp2">${esc(title || '-')}</div>
-        ${sub ? `<div class="text-[12px] text-gray-500 clamp2">${esc(sub)}</div>` : ''}
-        <div class="text-[11.5px] text-gray-500 mt-1">${meta.filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="flex items-start justify-between gap-2"><span class="c-num font-bold text-purple-800 break-all">${esc(dispNum(row))}</span><span class="flex flex-wrap gap-1 justify-end">${chips}</span></div>
+        <div class="c-title mt-0.5 clamp2">${esc(title || '-')}</div>
+        ${sub ? `<div class="c-sub text-gray-500 clamp2">${esc(sub)}</div>` : ''}
+        <div class="c-meta text-gray-500">${meta.filter(Boolean).map(esc).join(' · ')}</div>
       </button>`;
     }
     function openDetail(i) {
