@@ -111,17 +111,13 @@ details.more>.g{margin-top:10px}
 @media (max-width:440px){.g3{grid-template-columns:1fr 1fr}.item{grid-template-columns:repeat(4,minmax(0,1fr))}.s3{grid-column:span 2}.s4{grid-column:1/-1}.rrow{grid-template-columns:92px minmax(0,1fr) auto}}
 
 /* ====================== กระดาษ (A4 แนวนอน) — ตามตัวอย่าง PDF ====================== */
-@font-face{font-family:'NST';src:url('fonts/NotoSansThai-thai-400.woff2') format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC;font-display:block}
-@font-face{font-family:'NST';src:url('fonts/NotoSansThai-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+25A1;font-display:block}
-@font-face{font-family:'NST';font-weight:700;src:url('fonts/NotoSansThai-thai-700.woff2') format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC;font-display:block}
-@font-face{font-family:'NST';font-weight:700;src:url('fonts/NotoSansThai-latin-700.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+25A1;font-display:block}
-.page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'NST','THSN',sans-serif;position:relative;overflow:hidden;box-sizing:border-box}
+.page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'THSN',sans-serif;position:relative;overflow:hidden;box-sizing:border-box}
 .page *{box-sizing:border-box}
 .page [data-f]{cursor:pointer}
 .page [data-f]:hover{background:rgba(91,33,182,.08)}
 /* หน้า 1 */
 .p1{padding:25mm 0 0 6.5mm}
-.t1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:7.9pt;line-height:1.35;border:.75pt solid #000}
+.t1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.2;border:.75pt solid #000}
 .t1 td{padding:0 .8mm;height:5.9mm;vertical-align:middle;white-space:nowrap;overflow:hidden}
 .t1 tr.h td{height:6.05mm}
 .t1 .b{border:.6pt solid #000}
@@ -135,36 +131,42 @@ details.more>.g{margin-top:10px}
 .t1 .fx>span{overflow:hidden;white-space:nowrap}
 .t1 .para{white-space:normal;line-height:6.05mm;vertical-align:top;text-indent:9.5mm}
 .t1 .dig{padding:0;text-align:center}
-.t1 .hh{white-space:normal;line-height:1.5;padding:0}
+.t1 .hh{white-space:normal;line-height:1.3;padding:0}
 .t1 .wrapc{white-space:normal;line-height:2;text-align:center;padding:0 .5mm;word-break:normal;overflow-wrap:anywhere}
 .t1 .np{padding:0}
+.t1 .sm{font-size:8.8pt;padding:0 .3mm}
+.t1 .ds{font-size:9pt}
+.t1 .wrapc.sm{font-size:8.2pt}
+.t1 .r7{font-size:9.1pt}
+.box2 .s.lbl{display:flex}
+.box2 .s.lbl i{flex:1;overflow:hidden;font-style:normal}
 .t1 .ds{border-top:.6pt solid #000;border-bottom:.6pt solid #000}
 .t1 .dsl{border-left:.6pt solid #000}
 .dl{display:inline-flex;align-items:center;vertical-align:middle}
 .bx{display:inline-block;width:4.4mm;height:5mm;border:.6pt solid #000;text-align:center;line-height:4.8mm;margin-right:-.6pt}
 .sl{display:inline-block;width:4.4mm;text-align:center}
-.sg1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:7.9pt;line-height:1.35;border:.75pt solid #000;border-top:0}
+.sg1{width:278.5mm;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.2;border:.75pt solid #000;border-top:0}
 .sg1 td{border-left:.6pt solid #000;text-align:center;padding:0;vertical-align:top;height:33.5mm;position:relative}
 .sg1 td:first-child{border-left:0}
 .sg1 .ap{position:absolute;top:1.6mm;left:0;right:0;font-weight:700}
 .sg1 .dt{position:absolute;top:16.5mm;left:0;right:0}
 .sg1 .tt{position:absolute;top:22.4mm;left:0;right:0}
 .sg1 .dd{position:absolute;top:28.2mm;left:0;right:0}
-.foot1{font-size:7.9pt;margin-top:1mm;padding-left:1.5mm}
+.foot1{font-size:10pt;margin-top:1mm;padding-left:1.5mm}
 .foot1 u{margin-right:3mm}
 /* หน้า 2 */
 .p2{padding:15.2mm 0 0 6.5mm}
-.p2 h2{font-size:10.5pt;font-weight:700;text-align:center;margin:0 0 1.6mm;line-height:1.2;width:276.5mm}
-.t2{width:276.5mm;border-collapse:collapse;table-layout:fixed;font-size:10.2pt;line-height:1.3}
-.t2 th{border:1.4pt solid #000;font-weight:700;height:8.3mm;font-size:10.2pt}
+.p2 h2{font-size:17.3pt;font-weight:700;text-align:center;margin:0 0 1.6mm;line-height:1.2;width:276.5mm}
+.t2{width:276.5mm;border-collapse:collapse;table-layout:fixed;font-size:15.4pt;line-height:1.2}
+.t2 th{border:1.4pt solid #000;font-weight:700;height:8.3mm;font-size:15.4pt}
 .t2 td{height:8.5mm;padding:0 .6mm;white-space:nowrap;overflow:hidden;vertical-align:middle}
-.t2 td.d{text-align:center;font-size:8.6pt;border-left:1.4pt solid #000;border-right:.6pt solid #000;border-bottom:.6pt solid #000}
+.t2 td.d{text-align:center;font-size:13.4pt;border-left:1.4pt solid #000;border-right:.6pt solid #000;border-bottom:.6pt solid #000}
 .t2 td.t{border-right:.6pt solid #000;border-bottom:.6pt solid #000}
 .t2 td.j{text-align:center;border-right:1.4pt solid #000;border-bottom:.6pt solid #000}
 .t2 tr.last td{border-bottom:1.4pt solid #000}
 .t2 td.cl{padding-left:30mm}
 .t2 td.sg{text-align:center}
-.box2{border:1.4pt solid #000;border-top:0;width:calc(276.5mm + .7pt);font-size:10.2pt;line-height:1.3}
+.box2{border:1.4pt solid #000;border-top:0;width:calc(276.5mm + .7pt);font-size:15.4pt;line-height:1.2}
 .box2 .rm{height:23.8mm;padding:2mm 1.2mm;border-bottom:1.4pt solid #000;white-space:pre-wrap;overflow:hidden}
 .box2 .rm b{display:block;margin-bottom:1mm}
 .box2 .cert{height:45.3mm;position:relative;padding:2.6mm 1.2mm 0}
@@ -529,11 +531,12 @@ function page1(c) {
   const ccRows = Math.min(4, n);
   const dot = (v, w) => v ? esc(v) : '.'.repeat(w || 10);
   const tm = t => t ? esc(tFmt(t)) + ' น.' : '';
+  const DOTS = '.'.repeat(200);
   let rows = '';
   for (let i = 0; i < n; i++) {
     const L = legs[i] || {}, it = items[i];
-    let r = `<td class="b">${F('legs', esc(L.from || ''))}</td><td class="b c">${F('legs', esc(dShort(L.d1)))}</td><td class="b c">${F('legs', tm(L.t1))}</td>`
-      + `<td class="b">${F('legs', esc(L.to || ''))}</td><td class="b c">${F('legs', esc(dShort(L.d2)))}</td><td class="b c">${F('legs', tm(L.t2))}</td>`
+    let r = `<td class="b sm">${F('legs', esc(L.from || ''))}</td><td class="b c sm">${F('legs', esc(dShort(L.d1)))}</td><td class="b c sm">${F('legs', tm(L.t1))}</td>`
+      + `<td class="b sm">${F('legs', esc(L.to || ''))}</td><td class="b c sm">${F('legs', esc(dShort(L.d2)))}</td><td class="b c sm">${F('legs', tm(L.t2))}</td>`
       + `<td class="b c">${F('legs', esc(L.rcpt || ''))}</td>`;
     const ac = it && !it.text ? String(it.acct || '').replace(/\D/g, '') : '';
     for (let k = 0; k < 8; k++) r += `<td class="b dig">${F('items', esc(ac[k] || ''))}</td>`;
@@ -546,7 +549,7 @@ function page1(c) {
         + `<td class="ds c np">${F('items', q == null ? '-' : esc(q))}</td>`
         + `<td class="ds c np">${F('items', esc(it.unit || ''))}</td>`;
     } else r += `<td class="b" colspan="5"></td>`;
-    if (i === 0) r += `<td class="b wrapc" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
+    if (i === 0) r += `<td class="b wrapc sm" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
     else if (i >= ccRows) r += `<td class="b"></td>`;
     if (it && !it.text) { const a = itemAmt(it), v = num(it.vat) || 0; r += `<td class="b r">${money(a)}</td><td class="b r">${money(v)}</td><td class="b r">${money(a + v)}</td>`; }
     else r += `<td class="b"></td><td class="b"></td><td class="b"></td>`;
@@ -554,7 +557,7 @@ function page1(c) {
   }
   const loanAmt = num(c.loanAmt);
   const para = `ตามคำสั่ง/อนุมัติที่ ${F('orderNo', dot(c.orderNo, 14))}&nbsp;&nbsp; ลงวันที่ ${F('orderDate', dot(dLong(c.orderDate), 18))} ให้ข้าพเจ้าเดินทาง ${F('purpose', dot(c.purpose, 40))}&nbsp; ข้าพเจ้าได้ออกจากที่พักโดยพาหนะ ${F('vehicle', dot(c.vehicle, 30))}`;
-  const blankDots = '…………………………………………..', dateDots = '………./……...…./………….';
+  const blankDots = '<span style="display:inline-block;width:33mm;overflow:hidden;white-space:nowrap;vertical-align:bottom">' + '.'.repeat(80) + '</span>', dateDots = '………./……...…./………….';
   const sgc = (title, dots, ap) => `<td>${ap ? '<div class="ap">อนุมัติจ่ายเงินได้</div>' : ''}${dots ? `<div class="dt">${blankDots}</div>` : ''}<div class="tt">${title}</div><div class="dd">${dateDots}</div></td>`;
   return `<div class="page p1">
   <table class="t1">
@@ -571,13 +574,13 @@ function page1(c) {
         <span style="width:20.3%">งบ ${F('budgetNo', esc(c.budgetNo))}</span><span style="width:35.1%">หมายเลขงาน ${F('jobNo', esc(c.jobNo))}</span></div></td>
     </tr>
     <tr class="h"><td colspan="20" class="hd"><div class="fx">
-        <span style="width:33.9%">ชื่อผู้เบิก&nbsp; ${F('name', esc(c.name))}</span><span style="width:15.5%">เลขประจำตัว&nbsp; ${F('empId', esc(c.empId))}</span>
+        <span style="width:31.9%">ชื่อผู้เบิก&nbsp; ${F('name', esc(c.name))}</span><span style="width:17.5%">เลขประจำตัว&nbsp; ${F('empId', esc(c.empId))}</span>
         <span style="width:15.5%">ตำแหน่ง ${F('pos', esc(c.pos))}</span><span style="width:17.3%">สังกัด ${F('office', esc(c.office))}</span><span style="width:17.8%">แผนก ${F('dept', esc(c.dept))}</span></div></td></tr>
     <tr class="h"><td colspan="20">เรียน ${F('to', esc(c.to))}</td></tr>
     <tr class="h"><td colspan="20" rowspan="2" class="para">${para}</td></tr>
     <tr class="h"><td colspan="4" class="lb">ใบสำคัญจ่ายเงิน</td></tr>
     <tr class="h"><td colspan="4" class="lb">ค่าใช้จ่ายในการเดินทางไปปฏิบัติงาน</td>
-      <td colspan="20"><span style="display:inline-block;width:12.5mm">ตั้งแต่วันที่</span>${boxes(dDigits(first.d1), 'legs')}<span style="display:inline-block;width:41.5mm;padding-left:3mm">เวลา ${F('legs', tFmt(first.t1) || '.......')} น. ถึงวันที่</span>${boxes(dDigits(last.d2 || last.d1), 'legs')}&nbsp;&nbsp; เวลา ...${F('legs', tFmt(last.t2) || '.......')}... น.รวมเวลาปฏิบัติงานครั้งนี้ ...${F('days', esc(c.days) || '..')}... วัน ..${F('nights', esc(c.nights) || '..')}... คืน</td></tr>
+      <td colspan="20" class="r7"><span style="display:inline-block;width:14.5mm">ตั้งแต่วันที่</span>${boxes(dDigits(first.d1), 'legs')}<span style="display:inline-block;width:37mm;padding-left:3mm">เวลา ${F('legs', tFmt(first.t1) || '.......')} น. ถึงวันที่</span>${boxes(dDigits(last.d2 || last.d1), 'legs')}&nbsp;&nbsp; เวลา ...${F('legs', tFmt(last.t2) || '.......')}... น.รวมเวลาปฏิบัติงานครั้งนี้ ...${F('days', esc(c.days) || '..')}... วัน ..${F('nights', esc(c.nights) || '..')}... คืน</td></tr>
     <tr class="h"><td colspan="4" class="lb bb">และรายงานการเดินทาง</td><td colspan="20" class="bb">จึงขอเบิกเงินค่าใช้จ่ายในการปฏิบัติงานครั้งนี้ และได้แนบเอกสารประกอบการเบิกจ่ายมาพร้อมนี้ด้วยแล้ว</td></tr>
     <tr>
       <td colspan="3" class="b c">ออกจาก</td><td colspan="3" class="b c">ถึง</td>
@@ -622,7 +625,7 @@ function page2(c) {
   sign.forEach(s => tr += `<tr>${td('d', '')}${td('t ' + s.cls, s.t, s.f)}${td('j', '')}</tr>`);
   tr += `<tr class="last">${td('d', '')}${td('t', `<span class="cb">${c.plane ? '✓' : ''}</span>ขอรับรองว่าเดินทางโดยเครื่องบิน เพื่อไปปฏิบัติงานจริง`, 'plane')}${td('j', '')}</tr>`;
   const dots = '.'.repeat(52);
-  const sg = (x, cx, nm, pos, role, f1, f2) => `<div class="s" style="left:${x}mm;top:14.6mm">(ลงชื่อ)${dots}${role}</div>
+  const sg = (x, w, cx, nm, pos, role, f1, f2) => `<div class="s lbl" style="left:${x}mm;width:${w}mm;top:14.6mm"><span>(ลงชื่อ)</span><i>${'.'.repeat(200)}</i><span>${role}</span></div>
       <div class="s" data-f="${f1}" style="left:${cx - 40}mm;width:80mm;top:23.4mm">${nm ? '(' + esc(nm) + ')' : ''}</div>
       <div class="s" data-f="${f2}" style="left:${cx - 40}mm;width:80mm;top:31.3mm">${esc(pos)}</div>`;
   return `<div class="page p2">
@@ -635,9 +638,9 @@ function page2(c) {
     <div class="box2">
       <div class="rm" data-f="remark"><b>หมายเหตุ</b>${esc(c.remark)}</div>
       <div class="cert">ขอรับรองว่ารายงานการเดินทางและรายการปฏิบัติงานถูกต้องเป็นตามจริงทุกประการ
-        ${sg(6.5, 40, c.name, c.signPos, 'ผู้ขอเบิก', 'name', 'signPos')}
-        ${sg(85, 114, c.sup1Name, c.sup1Pos, 'ผู้บังคับบัญชาชั้นต้น', 'sup1Name', 'sup1Pos')}
-        ${sg(180, 210, c.sup2Name, c.sup2Pos, 'ผู้บังคับบัญชาหน่วยงาน', 'sup2Name', 'sup2Pos')}
+        ${sg(7.1, 67, 40, c.name, c.signPos, 'ผู้ขอเบิก', 'name', 'signPos')}
+        ${sg(85.2, 88, 114, c.sup1Name, c.sup1Pos, 'ผู้บังคับบัญชาชั้นต้น', 'sup1Name', 'sup1Pos')}
+        ${sg(179.9, 94, 209.5, c.sup2Name, c.sup2Pos, 'ผู้บังคับบัญชาหน่วยงาน', 'sup2Name', 'sup2Pos')}
       </div>
     </div>
   </div>`;
