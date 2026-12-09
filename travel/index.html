@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="th">
+<head>
+<script src="/pea-hub.js" data-app="travel" data-perm="login" data-name="ใบเบิกค่าเดินทางไปปฏิบัติงาน"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ใบเบิกค่าเดินทางไปปฏิบัติงาน · กฟส.อ่าวลึก</title>
+<meta name="theme-color" content="#5b21b6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:'THSN';src:url('fonts/THSarabunNew.woff') format('woff');font-display:block}
+@font-face{font-family:'THSN';font-weight:700;src:url('fonts/THSarabunNew-Bold.woff') format('woff');font-display:block}
+:root{
+  --bg:#f4f2f8; --panel:#fff; --fg:#1f1b2a; --muted:#625c70; --line:#e2dceb;
+  --accent:#5b21b6; --accent-soft:#ede7f8; --ok:#1f7a4d; --ok-soft:#e3f3ea; --bad:#b42318; --bad-soft:#fdecea;
+  --ui:"IBM Plex Sans Thai",system-ui,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15121c; --panel:#1f1a29; --fg:#ece8f4; --muted:#a59db6; --line:#332c40;
+  --accent:#b69cf0; --accent-soft:#2c2342; --ok:#6fd39f; --ok-soft:#1d3329; --bad:#ff8a80; --bad-soft:#3d1c1a; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:40px}
+.topbar{background:var(--accent);margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 14px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-left,0px)) 12px;color:#fff}
+@media (prefers-color-scheme: dark){.topbar{background:#3b1580}}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+header.top a.back{color:#fff;text-decoration:none;font-size:24px;line-height:1;opacity:.9}
+header.top h1{font-size:18px;margin:0;font-weight:600}
+header.top .sub{font-size:12px;opacity:.85}
+.views{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.views button{border:0;background:none;font:inherit;font-size:14px;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.views button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.views .cnt{font-size:11px;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:1px 7px;margin-left:4px}
+.tabs{display:none;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:7px;font:inherit;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--accent);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:20px;align-items:start}
+.form{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px;font-weight:600}
+.card h2 .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.card h2 .hint{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+@media (min-width:700px){input,select,textarea{font-size:14px}}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
+.chk input{width:auto}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.item input{background:var(--panel);padding:7px 8px}
+.item .ttl{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent)}
+.item .ttl .sum{margin-left:auto;color:var(--fg);font-variant-numeric:tabular-nums}
+.item label.f{font-size:11px}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:1/-1}
+.items{display:flex;flex-direction:column;gap:8px}
+.x{border:0;background:none;color:var(--bad);font:inherit;font-size:12px;cursor:pointer;padding:2px 6px}
+.money{text-align:right}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:13px}
+.total b{font-size:22px;font-variant-numeric:tabular-nums}
+.words{font-size:13px;color:var(--ok);background:var(--ok-soft);border-radius:8px;padding:6px 10px;margin-top:6px}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:9px;padding:9px 14px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.mini{font-size:12px;padding:5px 10px}
+.btn:disabled{opacity:.5}
+details.more>summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:500;list-style:none}
+details.more>summary::before{content:'▸ '}
+details.more[open]>summary::before{content:'▾ '}
+details.more>.g{margin-top:10px}
+.rrow{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px;align-items:center}
+.rrow input{padding:6px 8px;font-size:14px}
+.rrows{display:flex;flex-direction:column;gap:6px}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:5;border-top:1px solid var(--line)}
+.editbar{font-size:12px;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center}
+.paperwrap{position:sticky;top:12px;min-width:0}
+.ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.ptools .sp{flex:1}
+.scaler{overflow:hidden}
+.sheet{transform-origin:0 0;width:297mm}
+.sheet .page{box-shadow:0 2px 12px rgba(0,0,0,.18);margin-bottom:8mm}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hrow{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.hrow .who{font-weight:600}
+.hrow .meta{font-size:12px;color:var(--muted);flex-basis:100%}
+.hrow .amt{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.hrow .acts{display:flex;gap:6px;flex-basis:100%}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f1b2a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90vw}
+.toast.err{background:var(--bad)}
+@media (max-width:980px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .tabs{display:flex}
+  main[data-view="form"] .paperwrap{display:none}
+  main[data-view="paper"] .form{display:none}
+  .paperwrap{position:static}
+}
+@media (max-width:440px){.g3{grid-template-columns:1fr 1fr}.item{grid-template-columns:repeat(4,minmax(0,1fr))}.s3{grid-column:span 2}.s4{grid-column:1/-1}.rrow{grid-template-columns:92px minmax(0,1fr) auto}}
+
+/* ====================== กระดาษ (A4 แนวนอน) ====================== */
+.page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'THSN',serif;position:relative;overflow:hidden;box-sizing:border-box}
+.page *{box-sizing:border-box}
+.page [data-f]{cursor:pointer}
+.page [data-f]:hover{background:rgba(91,33,182,.08)}
+/* หน้า 1 */
+.p1{padding:13mm 10mm 0 10mm}
+.t1{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:13pt;line-height:1.25;border:.75pt solid #000}
+.t1 td{padding:0 1mm;height:6.25mm;vertical-align:middle;white-space:nowrap;overflow:hidden}
+.t1 .b{border:.75pt solid #000}
+.t1 .bb{border-bottom:.75pt solid #000}
+.t1 .bl{border-left:.75pt solid #000}
+.t1 .c{text-align:center}.t1 .r{text-align:right}
+.t1 .lb{text-align:center;border-right:.75pt solid #000;font-size:12.5pt;padding:0}
+.t1 .r7{font-size:11.5pt;letter-spacing:-.1pt}
+.t1 .ds{font-size:12pt}
+.t1 .logo{height:25mm;vertical-align:middle;text-align:center}
+.t1 .logo img{height:21mm}
+.t1 .hd{border-bottom:.75pt solid #000}
+.t1 .hd .fx{display:flex;width:100%}
+.t1 .hd .fx>span{overflow:hidden;white-space:nowrap}
+.t1 .para{white-space:normal;line-height:6.25mm;vertical-align:top;text-indent:13mm;height:12.5mm}
+.t1 .dig{padding:0;text-align:center}
+.t1 .hh{white-space:normal;line-height:1.1;padding:0}
+.t1 .wrapc{white-space:normal;line-height:1.2;text-align:center;font-size:12pt;padding:0 .5mm;word-break:break-all}
+.bx{display:inline-block;width:4.1mm;height:5.2mm;border:.75pt solid #000;text-align:center;line-height:5.2mm;vertical-align:middle;margin:0 -.4pt}
+.sl{display:inline-block;width:3mm;text-align:center}
+.t1 .tl{font-size:11.5pt;padding:0 .3mm;text-overflow:clip}
+.t1 .np{padding:0}
+.t1 .sm{font-size:11pt}
+.sg1{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:13pt;line-height:1.25;border:.75pt solid #000;border-top:0}
+.sg1 td{border-left:.75pt solid #000;text-align:center;padding:0 1mm;vertical-align:bottom;white-space:nowrap;overflow:hidden}
+.sg1 .dots{border-bottom:.75pt dotted #000}
+.foot1{font-size:13pt;margin-top:1.2mm;padding-left:1mm}
+.foot1 u{margin-right:4mm}
+/* หน้า 2 */
+.p2{padding:10mm 10mm 0 10mm}
+.p2 h2{font-size:18pt;font-weight:700;text-align:center;margin:0 0 .5mm;line-height:1}
+.t2{width:277mm;border-collapse:collapse;table-layout:fixed;font-size:16pt;line-height:1.25}
+.t2 th{border:1.5pt solid #000;font-weight:700;height:8.2mm;font-size:16pt}
+.t2 td{height:8.6mm;padding:0 1.2mm;white-space:nowrap;overflow:hidden;vertical-align:middle}
+.t2 td.d{text-align:center;font-size:14pt;border-left:1.5pt solid #000;border-right:.75pt solid #000;border-bottom:.75pt solid #000}
+.t2 td.t{border-right:.75pt solid #000;border-bottom:.75pt solid #000}
+.t2 td.j{text-align:center;border-right:1.5pt solid #000;border-bottom:.75pt solid #000}
+.t2 tr.last td{border-bottom:1.5pt solid #000}
+.t2 td.cl{padding-left:44mm}
+.t2 td.sg{text-align:center;padding-left:54mm}
+.box2{border:1.5pt solid #000;border-top:0;width:calc(277mm + .75pt);font-size:15pt;line-height:1.25}
+.box2 .rm{height:24mm;padding:1.5mm 1.5mm;border-bottom:.75pt solid #000;white-space:pre-wrap;overflow:hidden}
+.box2 .rm b{display:block;margin-bottom:1.5mm}
+.box2 .cert{padding:2mm 1.5mm 0}
+.box2 .sigs{display:grid;grid-template-columns:1fr 1fr 1fr;padding:5mm 1mm 3mm;text-align:center}
+.box2 .sigs div{line-height:1.25}
+.box2 .sigs .ln{white-space:nowrap;font-size:13.5pt}
+.cb{display:inline-block;width:4mm;height:4mm;border:.75pt solid #000;vertical-align:-.3mm;margin-right:1.5mm;text-align:center;line-height:3.6mm;font-size:12pt}
+
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  #printArea .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  #printArea .page:last-child{break-after:auto;page-break-after:auto}
+  .page [data-f]:hover{background:none}
+}
+#printArea{display:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <header class="top">
+    <a class="back" href="/index.html" title="กลับศูนย์รวมงาน">‹</a>
+    <div>
+      <h1>ใบเบิกค่าเดินทางไปปฏิบัติงาน</h1>
+      <div class="sub">ใบสำคัญจ่ายเงิน (หน้า) + รายงานปฏิบัติงาน (หลัง) · กฟส.อ่าวลึก</div>
+    </div>
+  </header>
+</div>
+
+<nav class="views">
+  <button id="vNew" class="on" type="button">ทำใบเบิก</button>
+  <button id="vHist" type="button">ประวัติ <span class="cnt" id="histCnt">0</span></button>
+</nav>
+
+<section id="newView">
+  <div class="tabs"><button id="tabForm" class="on" type="button">กรอกข้อมูล</button><button id="tabPaper" type="button">ดูใบเบิก</button></div>
+  <main id="main" data-view="form">
+    <div class="form">
+      <div class="editbar" id="editBar" hidden>กำลังแก้ไขใบเบิกที่บันทึกไว้ <span id="editName"></span><button class="btn mini" type="button" id="newBtn2" style="margin-left:auto">เริ่มใบใหม่</button></div>
+
+      <div class="card">
+        <h2><span class="n">1</span>ผู้เบิก</h2>
+        <div class="g">
+          <label class="f full">ชื่อผู้เบิก<input id="name" list="staffList" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ" autocomplete="off"></label>
+          <label class="f">เลขประจำตัว<input id="empId" inputmode="numeric"></label>
+          <label class="f">ตำแหน่ง<input id="pos" placeholder="เช่น หผ.ปร."></label>
+          <label class="f">สังกัด<input id="office"></label>
+          <label class="f">แผนก<input id="dept" placeholder="เช่น ผปร."></label>
+          <label class="f full">ตำแหน่งใต้ชื่อในรายงาน (หน้าหลัง)<input id="signPos" placeholder="เช่น หผ.กป.กฟส.อ่าวลึก"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">2</span>คำสั่งและการเดินทาง</h2>
+        <div class="g">
+          <label class="f">ตามคำสั่ง/อนุมัติที่<input id="orderNo" placeholder="เช่น อล.126/2568"></label>
+          <label class="f">ลงวันที่<input id="orderDate" type="date"></label>
+          <label class="f full">ให้ข้าพเจ้าเดินทาง (ไปทำอะไร)<textarea id="purpose" rows="2" placeholder="เช่น ติดต่อประสานงานปรับปรุงระบบจำหน่าย ตามหนังสือเลขที่ ต.2กฟส.อล.126/2568 ลว. 17 กันยายน 2568"></textarea></label>
+          <label class="f full">ออกจากที่พักโดยพาหนะ<input id="vehicle" list="vehList" placeholder="เช่น รถยนต์ กฟภ. ทะเบียน 4ขบ 7022 กทม"></label>
+          <label class="f">เรียน<input id="to"></label>
+          <details class="more full"><summary>เลขที่ / ตจ. / งบ / หมายเลขงาน (หัวใบ)</summary>
+            <div class="g">
+              <label class="f">เลขที่<input id="docNo"></label>
+              <label class="f">เลขที่ ตจ./กฟฟ.<input id="tjNo"></label>
+              <label class="f">งบ<input id="budgetNo"></label>
+              <label class="f">หมายเลขงาน<input id="jobNo"></label>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">3</span>ช่วงการเดินทาง<span class="hint">ออกจาก → ถึง</span></h2>
+        <div class="items" id="legs"></div>
+        <div class="actions" style="margin-top:8px"><button class="btn mini" type="button" id="addLeg">+ เพิ่มช่วงเดินทาง</button></div>
+        <div class="g3" style="margin-top:10px">
+          <label class="f">รวมเวลา (วัน)<input id="days" inputmode="decimal"></label>
+          <label class="f">(คืน)<input id="nights" inputmode="decimal"></label>
+          <label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="dnAuto">คิดให้อัตโนมัติ</label>
+        </div>
+        <p class="note">คิดอัตโนมัติ: ครบ 24 ชม. นับ 1 วัน เศษเกิน 12 ชม. นับเพิ่มอีก 1 วัน · คืน = จำนวนคืนที่ค้าง · แก้ตัวเลขเองได้</p>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">4</span>ค่าใช้จ่าย</h2>
+        <div class="items" id="items"></div>
+        <div class="actions" style="margin-top:8px">
+          <button class="btn mini" type="button" id="addItem">+ เพิ่มรายการเงิน</button>
+          <button class="btn mini" type="button" id="addText">+ เพิ่มบรรทัดข้อความ</button>
+        </div>
+        <div class="g" style="margin-top:10px">
+          <label class="f full">รหัสศูนย์ต้นทุน / หมายเลขงาน (ช่องขวาของตาราง)<input id="costCenter" placeholder="เช่น I-67-K-AUl68.HB.1018"></label>
+        </div>
+        <div class="total"><span>รวมเงินที่ขอเบิก</span><b id="sumTotal">0.00</b></div>
+        <div class="words" id="sumWords">ศูนย์บาทถ้วน</div>
+        <details class="more" style="margin-top:10px"><summary>เงินยืม / การรับเงิน</summary>
+          <div class="g">
+            <label class="f">ยืมเงินเมื่อวันที่<input id="loanDate" type="date"></label>
+            <label class="f">เลขที่เอกสารการยืม<input id="loanDoc"></label>
+            <label class="f">จำนวนเงินยืม (บาท)<input id="loanAmt" inputmode="decimal" class="money"></label>
+            <label class="f">วันที่รับเงิน<input id="rcvDate" type="date"></label>
+            <label class="f full">เอกสารการจ่ายเงินเลขที่<input id="payDoc"></label>
+            <label class="chk full"><input type="checkbox" id="showRcv">พิมพ์ยอดเงินในบรรทัด "ได้รับเงินจำนวน" (แบบเดิมพิมพ์ไว้)</label>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">5</span>รายงานปฏิบัติงาน (หน้าหลัง)</h2>
+        <div class="g">
+          <label class="f full">รายละเอียดการปฏิบัติงาน (1 บรรทัดต่อ 1 แถว)<textarea id="work" rows="3" placeholder="เช่น ติดต่อประสานงานเรื่องปรับปรุงระบบจำหน่าย กับ ผจส.กรย.(ต2)&#10;ตามหนังสือเลขที่ ต.2กฟส.อล.126/2568 ลว. 17 กันยายน 2568"></textarea></label>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px">
+          <label class="chk"><input type="checkbox" id="repAuto">จัดแถวรายงานให้อัตโนมัติ</label>
+        </div>
+        <div class="rrows" id="rrows"></div>
+        <div class="actions" style="margin-top:6px" id="rrowAct"><button class="btn mini" type="button" id="addRow">+ เพิ่มแถว</button></div>
+        <div class="g" style="margin-top:10px">
+          <label class="chk full"><input type="checkbox" id="plane">ขอรับรองว่าเดินทางโดยเครื่องบิน เพื่อไปปฏิบัติงานจริง (ติ๊กในช่อง)</label>
+          <label class="f full">หมายเหตุ<textarea id="remark" rows="2"></textarea></label>
+          <label class="f">ผู้บังคับบัญชาชั้นต้น<input id="sup1Name" list="staffList" autocomplete="off"></label>
+          <label class="f">ตำแหน่ง<input id="sup1Pos"></label>
+          <label class="f">ผู้บังคับบัญชาหน่วยงาน<input id="sup2Name" list="staffList" autocomplete="off"></label>
+          <label class="f">ตำแหน่ง<input id="sup2Pos"></label>
+        </div>
+      </div>
+
+      <div class="sticky actions">
+        <button class="btn pri" type="button" id="saveBtn">บันทึก</button>
+        <button class="btn" type="button" id="printBtn">พิมพ์ 2 หน้า</button>
+        <button class="btn" type="button" id="newBtn">ใบใหม่</button>
+      </div>
+    </div>
+
+    <div class="paperwrap">
+      <div class="ptools">
+        <span>ตัวอย่างก่อนพิมพ์ · แตะข้อความบนใบเพื่อไปแก้ช่องนั้น</span><span class="sp"></span>
+        <button class="btn mini" type="button" id="print1">พิมพ์หน้า</button>
+        <button class="btn mini" type="button" id="print2">พิมพ์หลัง</button>
+      </div>
+      <div class="scaler" id="scaler"><div class="sheet" id="sheet"></div></div>
+    </div>
+  </main>
+</section>
+
+<section id="hist" hidden>
+  <div class="g" style="margin-bottom:10px"><input id="hq" placeholder="ค้นหาชื่อ เรื่อง เลขคำสั่ง"></div>
+  <div class="hist" id="histList"></div>
+</section>
+
+<datalist id="staffList"></datalist>
+<datalist id="vehList"></datalist>
+<div id="printArea"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+const ST_API = 'https://script.google.com/macros/s/AKfycbyfGC_-vovohq24RWL91hUEYWXxdiL8UkvJ5VOabKe2dGt9vERuCKocEieny86rhOBJXw/exec';
+const K = { list: 'trv_list_v1', draft: 'trv_draft_v1', prof: 'trv_prof_v1', staff: 'med_staff_v1' };
+const MGR = { name: 'นายชญานิน งานสัมพันธฤทธิ์', pos: 'ผจก.กฟส.อ่าวลึก' };
+const SHORT = { 'กฟส.อล.': 'กฟส.อ่าวลึก', 'กฟส.อ.อล.': 'กฟส.อ่าวลึก', 'กฟจ.กบ.': 'กฟจ.กระบี่', 'กฟจ.ตง.': 'กฟจ.ตรัง', 'กฟจ.พง.': 'กฟจ.พังงา', 'กฟจ.ภก.': 'กฟจ.ภูเก็ต', 'กฟจ.สฎ.': 'กฟจ.สุราษฎร์ธานี', 'กฟจ.นศ.': 'กฟจ.นครศรีธรรมราช' };
+const BASE_ROWS = 9, REP_ROWS = 12;
+
+const $ = id => document.getElementById(id);
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+const lsJ = k => { try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } };
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const normName = s => String(s || '').replace(/^\s*(นางสาว|น\.ส\.|นาย|นาง|ว่าที่\s*ร\.ต\.)\s*/, '').replace(/\s+/g, ' ').trim();
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : null; };
+const money = n => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let toastT;
+function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 6000 : 3000); }
+
+/* ====== วันที่ / เวลา / ตัวหนังสือ ====== */
+const MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const ML = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+function pd(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
+const dShort = s => { const p = pd(s); return p ? `${p.d} ${MS[p.m - 1]}${String(p.y + 543).slice(-2)}` : ''; };
+const dMid = s => { const p = pd(s); return p ? `${p.d} ${MS[p.m - 1]} ${p.y + 543}` : ''; };
+const dLong = s => { const p = pd(s); return p ? `${p.d} ${ML[p.m - 1]} ${p.y + 543}` : ''; };
+const dDigits = s => { const p = pd(s); return p ? (String(p.d).padStart(2, '0') + String(p.m).padStart(2, '0') + String(p.y + 543)) : ''; };
+const tFmt = t => /^\d{1,2}:\d{2}/.test(t || '') ? t.slice(0, 5).replace(':', '.') : '';
+const stamp = (d, t) => { const p = pd(d); if (!p) return null; const [h, mi] = /^\d{1,2}:\d{2}/.test(t || '') ? t.split(':').map(Number) : [0, 0]; return new Date(p.y, p.m - 1, p.d, h, mi).getTime(); };
+const longName = s => SHORT[String(s || '').trim()] || s || '';
+function bahtWords(n) {
+  const D = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], P = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+  function grp(s) { let o = '', L = s.length; for (let i = 0; i < L; i++) { const d = +s[i], p = L - i - 1; if (!d) continue;
+    if (p === 1 && d === 1) o += 'สิบ'; else if (p === 1 && d === 2) o += 'ยี่สิบ'; else if (p === 0 && d === 1 && L > 1 && /[1-9]/.test(s.slice(0, -1))) o += 'เอ็ด'; else o += D[d] + P[p]; } return o; }
+  function conv(s) { s = s.replace(/^0+/, ''); if (!s) return ''; if (s.length > 6) return conv(s.slice(0, -6)) + 'ล้าน' + grp(s.slice(-6).replace(/^0+/, '') || ''); return grp(s); }
+  if (!isFinite(n)) return ''; const [b, st] = Math.abs(n).toFixed(2).split('.');
+  const w = conv(b); if (!w && st === '00') return 'ศูนย์บาทถ้วน';
+  return (w ? w + 'บาท' : '') + (st === '00' ? 'ถ้วน' : grp(st.replace(/^0/, '')) + 'สตางค์');
+}
+
+/* ====== ข้อมูลใบเบิก ====== */
+const FIELDS = ['name', 'empId', 'pos', 'office', 'dept', 'signPos', 'orderNo', 'orderDate', 'purpose', 'vehicle', 'to', 'docNo', 'tjNo', 'budgetNo', 'jobNo',
+  'days', 'nights', 'costCenter', 'loanDate', 'loanDoc', 'loanAmt', 'rcvDate', 'payDoc', 'work', 'remark', 'sup1Name', 'sup1Pos', 'sup2Name', 'sup2Pos'];
+const CHECKS = ['dnAuto', 'showRcv', 'repAuto', 'plane'];
+function defaultItems() {
+  return [
+    { acct: '52022020', desc: 'ค่าเบี้ยเลี้ยงวันละ', rate: '270', qty: '', unit: 'วัน', vat: '', auto: 'days' },
+    { acct: '', desc: 'ค่าเบี้ยเลี้ยงส่วนเพิ่มวันละ', rate: '45', qty: '', unit: 'วัน', vat: '', auto: 'days' },
+    { acct: '', desc: 'ค่าที่พักจ่ายจริง', rate: '', qty: '', unit: 'วัน', vat: '' },
+    { acct: '52022030', desc: 'ค่าที่พักเหมาจ่าย', rate: '750', qty: '', unit: 'คืน', vat: '', auto: 'nights' }
+  ];
+}
+function blank() {
+  const last = lsJ(K.draft) || {};
+  const c = { office: 'กฟส.อ่าวลึก', to: 'ผจก.กฟส.อ่าวลึก', sup2Name: MGR.name, sup2Pos: MGR.pos, dnAuto: true, repAuto: true, showRcv: true, plane: false,
+    legs: [{ from: 'กฟส.อล.', d1: '', t1: '08:30', to: '', d2: '', t2: '' }, { from: '', d1: '', t1: '', to: 'กฟส.อล.', d2: '', t2: '' }],
+    items: defaultItems(), report: [] };
+  // ผู้เบิกคนเดิม — ดึงข้อมูลตัวเองไว้ให้
+  ['name', 'empId', 'pos', 'dept', 'office', 'signPos', 'sup1Name', 'sup1Pos', 'sup2Name', 'sup2Pos', 'vehicle'].forEach(k => { if (last[k]) c[k] = last[k]; });
+  return c;
+}
+let cur = blank(), editingId = null;
+let list = lsJ(K.list) || [];
+let staff = ((lsJ(K.staff) || {}).list) || [];
+let profiles = lsJ(K.prof) || {};
+
+function collect() {
+  const c = { legs: cur.legs, items: cur.items, report: cur.report };
+  FIELDS.forEach(k => c[k] = $(k).value.trim());
+  CHECKS.forEach(k => c[k] = $(k).checked);
+  c.purpose = $('purpose').value.trim(); c.work = $('work').value.replace(/\s+$/, ''); c.remark = $('remark').value.replace(/\s+$/, '');
+  return c;
+}
+function fill(c) {
+  cur = Object.assign(blank(), c);
+  if (!Array.isArray(cur.legs) || !cur.legs.length) cur.legs = blank().legs;
+  if (!Array.isArray(cur.items)) cur.items = defaultItems();
+  if (!Array.isArray(cur.report)) cur.report = [];
+  FIELDS.forEach(k => $(k).value = cur[k] == null ? '' : cur[k]);
+  CHECKS.forEach(k => $(k).checked = !!cur[k]);
+  renderLegs(); renderItems(); renderReportRows();
+}
+
+/* ====== ช่วงเดินทาง ====== */
+function renderLegs() {
+  $('legs').innerHTML = cur.legs.map((l, i) => `
+    <div class="item" data-i="${i}">
+      <div class="ttl">ช่วงที่ ${i + 1}${i === 0 ? ' · ขาไป' : (i === cur.legs.length - 1 ? ' · ขากลับ' : '')}${cur.legs.length > 1 ? `<button class="x" type="button" data-del="${i}" style="margin-left:auto">ลบ</button>` : ''}</div>
+      <label class="f s2">ออกจาก กฟฟ.<input data-k="from" value="${esc(l.from)}" placeholder="กฟส.อล."></label>
+      <label class="f s2">วันที่<input data-k="d1" type="date" value="${esc(l.d1)}"></label>
+      <label class="f s2">เวลา<input data-k="t1" type="time" value="${esc(l.t1)}"></label>
+      <label class="f s2">ถึง กฟฟ.<input data-k="to" value="${esc(l.to)}" placeholder="กฟต.2"></label>
+      <label class="f s2">วันที่<input data-k="d2" type="date" value="${esc(l.d2)}"></label>
+      <label class="f s2">เวลา<input data-k="t2" type="time" value="${esc(l.t2)}"></label>
+      <label class="f s6">เลขที่ใบเสร็จ/ใบกำกับภาษี (ถ้ามี)<input data-k="rcpt" value="${esc(l.rcpt || '')}"></label>
+    </div>`).join('');
+}
+$('legs').addEventListener('input', e => {
+  const box = e.target.closest('.item'), k = e.target.dataset.k; if (!box || !k) return;
+  const i = +box.dataset.i, L = cur.legs[i]; L[k] = e.target.value;
+  // ช่วยกรอก: ถึงวันที่ = วันออก, ขาต่อไปออกจาก = ปลายทางขานี้
+  if (k === 'd1' && !L.d2) { L.d2 = L.d1; box.querySelector('[data-k="d2"]').value = L.d2; }
+  const nx = cur.legs[i + 1], nb = box.nextElementSibling;
+  if (k === 'to' && nx && nb) { const prev = e.target.dataset.prev || ''; if (!nx.from || nx.from === prev) { nx.from = L.to; nb.querySelector('[data-k="from"]').value = nx.from; } e.target.dataset.prev = L.to; }
+  render();
+});
+$('legs').addEventListener('focusin', e => { if (e.target.dataset.k === 'to') e.target.dataset.prev = e.target.value; });
+$('legs').addEventListener('click', e => { const d = e.target.dataset.del; if (d == null) return; cur.legs.splice(+d, 1); renderLegs(); render(); });
+$('addLeg').onclick = () => { const last = cur.legs[cur.legs.length - 1] || {}; cur.legs.push({ from: last.to || '', d1: last.d2 || '', t1: '', to: '', d2: '', t2: '' }); renderLegs(); render(); };
+
+/* ====== รายการเงิน ====== */
+function itemAmt(it) { if (it.text) return 0; const r = num(it.rate), q = num(it.qty); return (r != null && q != null) ? r * q : (num(it.amt) || 0); }
+function renderItems() {
+  $('items').innerHTML = cur.items.map((it, i) => it.text ? `
+    <div class="item" data-i="${i}">
+      <div class="ttl">บรรทัดข้อความ<button class="x" type="button" data-del="${i}" style="margin-left:auto">ลบ</button></div>
+      <label class="f s6">ข้อความในช่องรายการค่าใช้จ่าย<input data-k="desc" value="${esc(it.desc)}" placeholder="เช่น 7001010114 / 0030"></label>
+    </div>` : `
+    <div class="item" data-i="${i}">
+      <div class="ttl">${esc(it.desc || 'รายการ ' + (i + 1))}<span class="sum" data-sum>${money(itemAmt(it) + (num(it.vat) || 0))}</span><button class="x" type="button" data-del="${i}">ลบ</button></div>
+      <label class="f s4">รายการค่าใช้จ่าย<input data-k="desc" value="${esc(it.desc)}"></label>
+      <label class="f s2">รหัสบัญชี<input data-k="acct" value="${esc(it.acct)}" inputmode="numeric" maxlength="12"></label>
+      <label class="f s2">อัตรา (บาท)<input data-k="rate" value="${esc(it.rate)}" inputmode="decimal" class="money" placeholder="-"></label>
+      <label class="f">จำนวน<input data-k="qty" value="${esc(it.qty)}" inputmode="decimal" class="money" placeholder="${it.auto ? 'อัตโนมัติ' : '-'}"></label>
+      <label class="f">หน่วย<input data-k="unit" value="${esc(it.unit)}"></label>
+      <label class="f">${(num(it.rate) == null) ? 'จำนวนเงิน' : 'เงิน (คิดให้)'}<input data-k="amt" value="${esc(num(it.rate) == null ? (it.amt || '') : money(itemAmt(it)))}" inputmode="decimal" class="money" ${num(it.rate) == null ? '' : 'readonly tabindex="-1"'}></label>
+      <label class="f">ภาษีมูลค่าเพิ่ม<input data-k="vat" value="${esc(it.vat)}" inputmode="decimal" class="money" placeholder="0.00"></label>
+    </div>`).join('');
+}
+$('items').addEventListener('input', e => {
+  const box = e.target.closest('.item'), k = e.target.dataset.k; if (!box || !k) return;
+  const it = cur.items[+box.dataset.i]; it[k] = e.target.value;
+  if (k === 'qty') it.qtyManual = e.target.value !== '';
+  render();
+  // อัปเดตยอดในการ์ดโดยไม่วาดใหม่ทั้งชุด (คงตำแหน่งเคอร์เซอร์)
+  const s = box.querySelector('[data-sum]'); if (s) s.textContent = money(itemAmt(it) + (num(it.vat) || 0));
+  const a = box.querySelector('[data-k="amt"]'); if (a && a.readOnly) a.value = money(itemAmt(it));
+  const q = box.querySelector('[data-k="qty"]'); if (q && k !== 'qty' && it.auto && !it.qtyManual) q.value = it.qty || '';
+});
+$('items').addEventListener('change', e => { if (e.target.dataset.k === 'rate') renderItems(); });
+$('items').addEventListener('click', e => { const d = e.target.dataset.del; if (d == null) return; cur.items.splice(+d, 1); renderItems(); render(); });
+$('addItem').onclick = () => { cur.items.push({ acct: '', desc: '', rate: '', qty: '', unit: '', vat: '' }); renderItems(); render(); };
+$('addText').onclick = () => { cur.items.push({ text: true, desc: '' }); renderItems(); render(); };
+
+/* ====== แถวรายงาน (หน้าหลัง) ====== */
+function autoReport(c) {
+  const rows = [], legs = c.legs.filter(l => l.from || l.to || l.d1), job = c.costCenter || c.jobNo;
+  const out = legs[0], back = legs.length > 1 ? legs[legs.length - 1] : null;
+  if (out) rows.push({ d: dMid(out.d1), t: `เวลา ${tFmt(out.t1) || '....'} น. เดินทางออกจาก ${longName(out.from)} ถึง ${longName(out.to)}`.replace(/\s+/g, ' '), j: job });
+  const w = String(c.work || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const wd = out ? dMid(out.d2 || out.d1) : '';
+  w.forEach((t, i) => rows.push({ d: i === 0 ? wd : '', t, j: '' }));
+  legs.slice(1, -1).forEach(l => rows.push({ d: dMid(l.d1), t: `เวลา ${tFmt(l.t1) || '....'} น. เดินทางออกจาก ${longName(l.from)} ถึง ${longName(l.to)} เวลา ${tFmt(l.t2) || '....'} น.`, j: '' }));
+  if (back) rows.push({ d: dMid(back.d1), t: `ออกเดินทางจาก ${longName(back.from)} เวลา ${tFmt(back.t1) || '....'} น. ถึง ${longName(back.to)} ${tFmt(back.t2) || '....'} น.`, j: '' });
+  if (rows[0] && !rows[0].j) rows[0].j = job;
+  return rows;
+}
+function renderReportRows() {
+  const auto = $('repAuto').checked;
+  $('rrowAct').hidden = auto;
+  const rows = auto ? autoReport(collect()) : cur.report;
+  $('rrows').innerHTML = rows.map((r, i) => `<div class="rrow" data-i="${i}">
+      <input data-k="d" value="${esc(r.d)}" placeholder="วัน เดือน ปี" ${auto ? 'readonly' : ''}>
+      <input data-k="t" value="${esc(r.t)}" placeholder="รายการ" ${auto ? 'readonly' : ''}>
+      ${auto ? '<span></span>' : `<button class="x" type="button" data-del="${i}">ลบ</button>`}
+    </div>`).join('') || '<p class="note">กรอกช่วงการเดินทางแล้วแถวจะขึ้นเอง</p>';
+  if (auto) $('rrows').insertAdjacentHTML('beforeend', '<p class="note">ปิด "จัดแถวอัตโนมัติ" เพื่อแก้ข้อความแต่ละแถวเอง</p>');
+}
+$('repAuto').addEventListener('change', () => {
+  if (!$('repAuto').checked) cur.report = autoReport(collect()).map(r => Object.assign({}, r));
+  renderReportRows(); render();
+});
+$('rrows').addEventListener('input', e => { const row = e.target.closest('.rrow'), k = e.target.dataset.k; if (!row || !k || $('repAuto').checked) return; cur.report[+row.dataset.i][k] = e.target.value; render(); });
+$('rrows').addEventListener('click', e => { const d = e.target.dataset.del; if (d == null) return; cur.report.splice(+d, 1); renderReportRows(); render(); });
+$('addRow').onclick = () => { cur.report.push({ d: '', t: '', j: '' }); renderReportRows(); render(); };
+
+/* ====== คำนวณวัน/คืน ====== */
+function calcDN(c) {
+  const legs = c.legs.filter(l => l.d1 || l.d2); if (!legs.length) return null;
+  const a = stamp(legs[0].d1, legs[0].t1), last = legs[legs.length - 1], b = stamp(last.d2 || last.d1, last.t2);
+  if (a == null || b == null || b <= a) return null;
+  const h = (b - a) / 3600000, days = Math.floor(h / 24) + ((h % 24) > 12 ? 1 : 0);
+  const p1 = pd(legs[0].d1), p2 = pd(last.d2 || last.d1);
+  const nights = Math.round((Date.UTC(p2.y, p2.m - 1, p2.d) - Date.UTC(p1.y, p1.m - 1, p1.d)) / 86400000);
+  return { days, nights };
+}
+function applyAuto() {
+  if ($('dnAuto').checked) { const r = calcDN(collect()); if (r) { $('days').value = r.days; $('nights').value = r.nights; } }
+  const d = $('days').value, n = $('nights').value;
+  cur.items.forEach(it => { if (it.auto && !it.qtyManual) it.qty = (num(it.rate) != null) ? (it.auto === 'days' ? d : n) : ''; });
+}
+$('days').addEventListener('input', () => { $('dnAuto').checked = false; });
+$('nights').addEventListener('input', () => { $('dnAuto').checked = false; });
+
+/* ====== วาดใบเบิก ====== */
+function totals(c) { let a = 0, v = 0; c.items.forEach(it => { a += itemAmt(it); if (!it.text) v += num(it.vat) || 0; }); return { a, v, t: a + v }; }
+const F = (k, html) => `<span data-f="${k}">${html}</span>`;
+function boxes(s, f) {
+  const d = s || '        ';
+  const b = i => `<span class="bx">${esc((d[i] || '').trim())}</span>`;
+  return `<span data-f="${f}">${b(0)}${b(1)}<span class="sl">/</span>${b(2)}${b(3)}<span class="sl">/</span>${b(4)}${b(5)}${b(6)}${b(7)}</span>`;
+}
+function page1(c) {
+  const T = totals(c), words = T.t ? bahtWords(T.t) : '';
+  const legs = c.legs, first = legs[0] || {}, last = legs[legs.length - 1] || {};
+  const items = c.items, n = Math.max(BASE_ROWS, legs.length, items.length);
+  const ccRows = Math.min(4, n);
+  const dot = (v, w) => v ? esc(v) : '.'.repeat(w || 10);
+  let rows = '';
+  for (let i = 0; i < n; i++) {
+    const L = legs[i] || {}, it = items[i];
+    let r = `<td class="b tl">${F('legs', esc(L.from || ''))}</td><td class="b c tl">${F('legs', esc(dShort(L.d1)))}</td><td class="b c tl">${F('legs', L.t1 ? esc(tFmt(L.t1)) : '')}</td>`
+      + `<td class="b tl">${F('legs', esc(L.to || ''))}</td><td class="b c tl">${F('legs', esc(dShort(L.d2)))}</td><td class="b c tl">${F('legs', L.t2 ? esc(tFmt(L.t2)) : '')}</td>`
+      + `<td class="b c tl">${F('legs', esc(L.rcpt || ''))}</td>`;
+    const ac = it && !it.text ? String(it.acct || '').replace(/\D/g, '') : '';
+    for (let k = 0; k < 8; k++) r += `<td class="b dig">${F('items', esc(ac[k] || ''))}</td>`;
+    if (it && it.text) r += `<td class="b" colspan="5">${F('items', esc(it.desc))}</td>`;
+    else if (it) {
+      const rt = num(it.rate), q = num(it.qty);
+      r += `<td class="ds" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000;border-left:.75pt solid #000">${F('items', esc(it.desc))}</td>`
+        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', rt == null ? '-' : esc(rt.toLocaleString('en-US')))}</td>`
+        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">บาท</td>`
+        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', q == null ? '-' : esc(q))}</td>`
+        + `<td class="c np" style="border-top:.75pt solid #000;border-bottom:.75pt solid #000">${F('items', esc(it.unit || ''))}</td>`;
+    } else r += `<td class="b" colspan="5"></td>`;
+    if (i === 0) r += `<td class="b wrapc" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
+    else if (i >= ccRows) r += `<td class="b"></td>`;
+    if (it && !it.text) { const a = itemAmt(it), v = num(it.vat) || 0; r += `<td class="b r">${money(a)}</td><td class="b r">${money(v)}</td><td class="b r">${money(a + v)}</td>`; }
+    else r += `<td class="b"></td><td class="b"></td><td class="b"></td>`;
+    rows += `<tr>${r}</tr>`;
+  }
+  const loanAmt = num(c.loanAmt);
+  const para = `ตามคำสั่ง/อนุมัติที่ ${F('orderNo', dot(c.orderNo, 14))}&nbsp;&nbsp; ลงวันที่ ${F('orderDate', dot(dLong(c.orderDate), 18))} ให้ข้าพเจ้าเดินทาง ${F('purpose', dot(c.purpose, 40))}&nbsp; ข้าพเจ้าได้ออกจากที่พักโดยพาหนะ ${F('vehicle', dot(c.vehicle, 30))}`;
+  const sig = (top, t) => `<td>${top}</td>`;
+  return `<div class="page p1">
+  <table class="t1">
+    <colgroup>
+      <col style="width:14mm"><col style="width:13mm"><col style="width:11mm"><col style="width:14mm"><col style="width:13mm"><col style="width:11mm">
+      <col style="width:24.8mm">${'<col style="width:4.1mm">'.repeat(8)}
+      <col style="width:38mm"><col style="width:9mm"><col style="width:7mm"><col style="width:5mm"><col style="width:6mm">
+      <col style="width:21.4mm"><col style="width:18mm"><col style="width:13mm"><col style="width:23.5mm">
+    </colgroup>
+    <tr>
+      <td colspan="4" rowspan="4" class="lb logo"><img src="pea-logo.png" alt=""></td>
+      <td colspan="20" class="hd"><div class="fx">
+        <span style="width:28%">เลขที่ ${F('docNo', esc(c.docNo))}</span><span style="width:24%">เลขที่ ตจ./กฟฟ. ${F('tjNo', esc(c.tjNo))}</span>
+        <span style="width:22%">งบ ${F('budgetNo', esc(c.budgetNo))}</span><span style="width:26%">หมายเลขงาน ${F('jobNo', esc(c.jobNo))}</span></div></td>
+    </tr>
+    <tr><td colspan="20" class="hd"><div class="fx">
+        <span style="width:33%">ชื่อผู้เบิก&nbsp; ${F('name', esc(c.name))}</span><span style="width:20%">เลขประจำตัว&nbsp; ${F('empId', esc(c.empId))}</span>
+        <span style="width:17%">ตำแหน่ง ${F('pos', esc(c.pos))}</span><span style="width:17%">สังกัด ${F('office', esc(c.office))}</span><span style="width:13%">แผนก ${F('dept', esc(c.dept))}</span></div></td></tr>
+    <tr><td colspan="20">เรียน ${F('to', esc(c.to))}</td></tr>
+    <tr><td colspan="20" rowspan="2" class="para">${para}</td></tr>
+    <tr><td colspan="4" class="lb">ใบสำคัญจ่ายเงิน</td></tr>
+    <tr><td colspan="4" class="lb sm">ค่าใช้จ่ายในการเดินทางไปปฏิบัติงาน</td>
+      <td colspan="20" class="r7">ตั้งแต่วันที่ ${boxes(dDigits(first.d1), 'legs')}&nbsp; เวลา ${F('legs', tFmt(first.t1) || '.......')} น. ถึงวันที่ ${boxes(dDigits(last.d2 || last.d1), 'legs')}&nbsp; เวลา ${F('legs', tFmt(last.t2) || '.......')} น. รวมเวลาปฏิบัติงานครั้งนี้ ${F('days', esc(c.days) || '....')} วัน ${F('nights', esc(c.nights) || '....')} คืน</td></tr>
+    <tr><td colspan="4" class="lb bb">และรายงานการเดินทาง</td><td colspan="20" class="bb">&nbsp;จึงขอเบิกเงินค่าใช้จ่ายในการปฏิบัติงานครั้งนี้ และได้แนบเอกสารประกอบการเบิกจ่ายมาพร้อมนี้ด้วยแล้ว</td></tr>
+    <tr>
+      <td colspan="3" class="b c">ออกจาก</td><td colspan="3" class="b c">ถึง</td>
+      <td rowspan="2" class="b c hh">เลขที่ใบเสร็จ<br>/ใบกำกับภาษี</td>
+      <td colspan="8" rowspan="2" class="b c">รหัสบัญชี</td>
+      <td colspan="5" rowspan="2" class="b c">รายการค่าใช้จ่าย</td>
+      <td rowspan="2" class="b c hh">รหัส<br>ศูนย์ต้นทุน</td>
+      <td rowspan="2" class="b c np">จำนวนเงิน</td><td rowspan="2" class="b c hh">ภาษี<br>มูลค่าเพิ่ม</td><td rowspan="2" class="b c">รวม</td>
+    </tr>
+    <tr><td class="b c">กฟฟ.</td><td class="b c">วันที่</td><td class="b c">เวลา</td><td class="b c">กฟฟ.</td><td class="b c">วันที่</td><td class="b c">เวลา</td></tr>
+    ${rows}
+    <tr><td colspan="20" class="b" style="border-right:0">&nbsp;รวมเงินที่ขอเบิก (<span style="display:inline-block;width:150mm;text-align:center">${esc(words)}</span>)</td>
+      <td class="b"></td><td class="b r">${money(T.a)}</td><td class="b r">${money(T.v)}</td><td class="b r">${money(T.t)}</td></tr>
+    <tr><td colspan="24" class="bb">&nbsp;ข้าพเจ้าได้ยืมเงินเมื่อวันที่${F('loanDate', c.loanDate ? ' ' + esc(dLong(c.loanDate)) + ' ' : '...................................')} ตามเลขที่เอกสารการยืม${F('loanDoc', c.loanDoc ? ' ' + esc(c.loanDoc) + ' ' : '.................................')}&nbsp;&nbsp; จำนวนเงิน&nbsp; ${F('loanAmt', loanAmt ? money(loanAmt) : '<span style="display:inline-block;width:22mm"></span>')}&nbsp; บาท&nbsp; (<span style="display:inline-block;width:80mm;text-align:center">${loanAmt ? esc(bahtWords(loanAmt)) : ''}</span>)</td></tr>
+    <tr><td colspan="24">&nbsp;ได้รับเงินจำนวน&nbsp; ${F('showRcv', c.showRcv && T.t ? money(T.t) : '<span style="display:inline-block;width:22mm"></span>')} บาท&nbsp; (<span style="display:inline-block;width:72mm;text-align:center">${c.showRcv ? esc(words) : ''}</span>) ไว้ถูกต้องแล้ว เมื่อวันที่ ${F('rcvDate', c.rcvDate ? esc(dLong(c.rcvDate)) : '...........................')} ตามเอกสารการจ่ายเงินเลขที่ ${F('payDoc', c.payDoc ? esc(c.payDoc) : '.............................')}</td></tr>
+  </table>
+  <table class="sg1">
+    <colgroup><col style="width:42mm"><col style="width:37mm"><col style="width:45mm"><col style="width:48.5mm"><col style="width:49mm"><col style="width:55.5mm"></colgroup>
+    <tr><td style="border-left:0;height:6mm"></td><td></td><td style="font-weight:700;vertical-align:middle">อนุมัติจ่ายเงินได้</td><td></td><td></td><td></td></tr>
+    <tr><td style="border-left:0;height:11mm"></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="border-left:0" class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td><td class="dots"></td></tr>
+    <tr><td style="border-left:0;height:7mm">ผู้ตรวจ</td><td>หผ.</td><td></td><td>หผ.</td><td>ผู้จ่ายเงิน</td><td>ผู้รับเงิน</td></tr>
+    <tr><td style="border-left:0;height:6.5mm;vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td><td style="vertical-align:middle">………./……...…./………….</td></tr>
+  </table>
+  <div class="foot1"><u>หมายเหตุ</u> ค่าเบี้ยเลี้ยงส่วนเพิ่ม&nbsp; หมายถึง&nbsp; ค่าใช้จ่ายส่วนที่เกิน&nbsp; ${esc(allowanceRate(c))}.- บาท</div>
+  </div>`;
+}
+function allowanceRate(c) { const it = c.items.find(x => !x.text && /เบี้ยเลี้ยงวันละ/.test(x.desc || '') && num(x.rate) != null); return it ? num(it.rate).toLocaleString('en-US') : '270'; }
+
+function page2(c) {
+  const content = c.repAuto ? autoReport(c) : c.report;
+  const sign = [
+    { t: '', cls: '' },
+    { t: 'จึงเรียนมาเพื่อโปรดทราบ', cls: 'cl' },
+    { t: '', cls: '' }, { t: '', cls: '' },
+    { t: c.name ? `(${esc(c.name)})` : '', cls: 'sg', f: 'name' },
+    { t: esc(c.signPos), cls: 'sg', f: 'signPos' },
+    { t: '', cls: '' }
+  ];
+  const total = Math.max(REP_ROWS, content.length + sign.length + 1);
+  let tr = '';
+  content.forEach(r => tr += `<tr><td class="d" data-f="rrows">${esc(r.d)}</td><td class="t" data-f="rrows">${esc(r.t)}</td><td class="j" data-f="costCenter">${esc(r.j || '')}</td></tr>`);
+  for (let i = content.length; i < total - sign.length - 1; i++) tr += `<tr><td class="d"></td><td class="t"></td><td class="j"></td></tr>`;
+  sign.forEach(s => tr += `<tr><td class="d"></td><td class="t ${s.cls}"${s.f ? ` data-f="${s.f}"` : ''}>${s.t}</td><td class="j"></td></tr>`);
+  tr += `<tr class="last"><td class="d"></td><td class="t" data-f="plane"><span class="cb">${c.plane ? '✓' : ''}</span>ขอรับรองว่าเดินทางโดยเครื่องบิน เพื่อไปปฏิบัติงานจริง</td><td class="j"></td></tr>`;
+  const rh = total > REP_ROWS ? Math.max(6.4, 8.6 * REP_ROWS / total) : 8.6;
+  const sg = (nm, pos, role, f1, f2) => `<div><div class="ln">(ลงชื่อ)..................................${role}</div>
+      <div data-f="${f1}">${nm ? '(' + esc(nm) + ')' : '(....................................)'}</div><div data-f="${f2}">${esc(pos)}</div></div>`;
+  return `<div class="page p2" style="--rh:${rh}mm">
+    <h2>รายงานปฏิบัติงาน</h2>
+    <table class="t2">
+      <colgroup><col style="width:34mm"><col style="width:161mm"><col style="width:82mm"></colgroup>
+      <tr><th>วัน เดือน ปี</th><th>รายการ</th><th>หมายเลขงาน</th></tr>
+      ${tr.replace(/<td /g, `<td style="height:${rh}mm" `)}
+    </table>
+    <div class="box2">
+      <div class="rm" data-f="remark"><b>หมายเหตุ</b>${esc(c.remark)}</div>
+      <div class="cert">ขอรับรองว่ารายงานการเดินทางและรายการปฏิบัติงานถูกต้องเป็นตามจริงทุกประการ</div>
+      <div class="sigs">
+        ${sg(c.name, c.signPos, 'ผู้ขอเบิก', 'name', 'signPos')}
+        ${sg(c.sup1Name, c.sup1Pos, 'ผู้บังคับบัญชาชั้นต้น', 'sup1Name', 'sup1Pos')}
+        ${sg(c.sup2Name, c.sup2Pos, 'ผู้บังคับบัญชาหน่วยงาน', 'sup2Name', 'sup2Pos')}
+      </div>
+    </div>
+  </div>`;
+}
+
+let rT;
+function render() {
+  applyAuto();
+  const c = collect(); cur = Object.assign(cur, c);
+  const T = totals(c);
+  $('sumTotal').textContent = money(T.t); $('sumWords').textContent = bahtWords(T.t);
+  if ($('repAuto').checked && document.activeElement && !$('rrows').contains(document.activeElement)) renderReportRows();
+  $('sheet').innerHTML = page1(c) + page2(c);
+  fit();
+  clearTimeout(rT); rT = setTimeout(() => { try { ls(K.draft, JSON.stringify(collect())); } catch (e) {} }, 400);
+}
+function fit() {
+  const sc = $('scaler'), sh = $('sheet'); if (!sc.clientWidth) return;
+  const s = Math.min(1, sc.clientWidth / sh.offsetWidth); sh.style.transform = `scale(${s})`; sc.style.height = (sh.offsetHeight * s) + 'px';
+}
+window.addEventListener('resize', fit);
+
+/* แตะบนใบ → ไปที่ช่องกรอก */
+$('sheet').addEventListener('click', e => {
+  const el = e.target.closest('[data-f]'); if (!el) return;
+  let t = $(el.dataset.f); if (!t) return;
+  setView('form');
+  const d = t.closest('details'); if (d) d.open = true;
+  if (t.tagName === 'DIV') t = t.querySelector('input,textarea') || t;
+  t.focus && t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+
+/* ====== ผู้เบิก / รายชื่อพนักงาน ====== */
+function staffOf(n) { const k = normName(n); return staff.find(p => normName(p.full || p.name) === k); }
+function buildLists() {
+  const names = [...new Set(staff.map(p => p.full || p.name).concat(Object.keys(profiles).map(k => profiles[k].name)).filter(Boolean))];
+  $('staffList').innerHTML = names.map(n => { const p = staffOf(n); return `<option value="${esc(n)}">${esc(p ? (p.newsPos || p.position || '') : '')}</option>`; }).join('');
+  $('vehList').innerHTML = [...new Set(list.map(c => c.vehicle).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
+}
+function pickName(inp, posId) {
+  const n = inp.value.trim(); if (!n) return;
+  const p = staffOf(n), pr = profiles[normName(n)];
+  if (inp.id === 'name') {
+    if (pr) ['empId', 'pos', 'dept', 'office', 'signPos', 'sup1Name', 'sup1Pos'].forEach(k => { if (pr[k]) $(k).value = pr[k]; });
+    else if (p) {
+      $('pos').value = p.newsPos || p.position || $('pos').value;
+      if (p.dept) $('dept').value = p.dept;
+      $('signPos').value = ($('pos').value || '') + ($('office').value || 'กฟส.อ่าวลึก');
+    }
+  } else if (posId && p && !$(posId).value) $(posId).value = (p.newsPos || p.position || '') + 'กฟส.อ่าวลึก';
+  render();
+}
+$('name').addEventListener('change', e => pickName(e.target));
+$('sup1Name').addEventListener('change', e => pickName(e.target, 'sup1Pos'));
+$('sup2Name').addEventListener('change', e => pickName(e.target, 'sup2Pos'));
+function loadStaff() {
+  const c = lsJ(K.staff); if (c && c.list && c.list.length && Date.now() - (c.ts || 0) < 20 * 60 * 1000) return;
+  const auth = { name: ls('pea_aoluek_username') || '', pass: ls('pea_aoluek_password') || '' };
+  if (!auth.name) return;
+  fetch(ST_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'st', args: [{ action: 'people', auth }] }) })
+    .then(r => r.json()).then(j => {
+      const arr = (j && (j.result || j.data)) || []; if (!Array.isArray(arr) || !arr.length) return;
+      staff = arr.map(p => ({ name: normName(p.name), full: String(p.name || '').replace(/\s+/g, ' ').trim(), position: String(p.position || '').trim(), newsPos: String(p.newsPos || '').trim(), dept: String(p.dept || '').trim() }));
+      try { ls(K.staff, JSON.stringify({ ts: Date.now(), list: staff })); } catch (e) {}
+      buildLists();
+    }).catch(() => {});
+}
+
+/* ====== บันทึก / ประวัติ ====== */
+function save() {
+  const c = collect();
+  if (!c.name) { toast('กรอกชื่อผู้เบิกก่อน', true); $('name').focus(); return; }
+  if (!c.repAuto) c.report = cur.report;
+  const now = Date.now();
+  if (editingId) { const i = list.findIndex(x => x.id === editingId); if (i >= 0) list[i] = Object.assign({}, list[i], c, { id: editingId, updatedAt: now }); else editingId = null; }
+  if (!editingId) { editingId = 'T' + now.toString(36); list.unshift(Object.assign({}, c, { id: editingId, createdAt: now, updatedAt: now })); }
+  ls(K.list, JSON.stringify(list));
+  profiles[normName(c.name)] = { name: c.name, empId: c.empId, pos: c.pos, dept: c.dept, office: c.office, signPos: c.signPos, sup1Name: c.sup1Name, sup1Pos: c.sup1Pos };
+  ls(K.prof, JSON.stringify(profiles));
+  $('editBar').hidden = false; $('editName').textContent = '· ' + c.name;
+  buildLists(); renderHist(); toast('บันทึกแล้ว (เก็บในเครื่องนี้)');
+}
+function startNew() { editingId = null; $('editBar').hidden = true; fill(Object.assign(blank(), { legs: blank().legs })); ['orderNo', 'orderDate', 'purpose', 'work', 'remark', 'docNo', 'tjNo', 'budgetNo', 'jobNo', 'costCenter', 'loanDate', 'loanDoc', 'loanAmt', 'rcvDate', 'payDoc', 'days', 'nights'].forEach(k => $(k).value = ''); cur.report = []; renderReportRows(); render(); window.scrollTo(0, 0); }
+function openClaim(id, copy) {
+  const c = list.find(x => x.id === id); if (!c) return;
+  const d = JSON.parse(JSON.stringify(c));
+  fill(d);
+  editingId = copy ? null : id;
+  $('editBar').hidden = copy; $('editName').textContent = '· ' + (c.name || '');
+  if (copy) toast('คัดลอกมาเป็นใบใหม่แล้ว แก้วันที่/เรื่องได้เลย');
+  showView('new'); render();
+}
+function renderHist() {
+  $('histCnt').textContent = list.length;
+  const q = ($('hq').value || '').trim().toLowerCase();
+  const rows = list.filter(c => !q || [c.name, c.purpose, c.orderNo, c.work].join(' ').toLowerCase().includes(q));
+  $('histList').innerHTML = rows.map(c => {
+    const l0 = (c.legs || [])[0] || {}, ln = (c.legs || [])[(c.legs || []).length - 1] || {};
+    return `<div class="hrow"><span class="who">${esc(c.name)}</span><span class="amt">${money(totals(c).t)} บาท</span>
+      <div class="meta">${esc(dMid(l0.d1))}${ln.d2 && ln.d2 !== l0.d1 ? ' – ' + esc(dMid(ln.d2)) : ''} · ${esc(l0.from || '')} → ${esc(l0.to || '')} · ${esc((c.purpose || '').slice(0, 80))}</div>
+      <div class="acts"><button class="btn mini" data-open="${c.id}">เปิด/พิมพ์</button><button class="btn mini" data-copy="${c.id}">ทำสำเนาเป็นใบใหม่</button><button class="btn mini" data-del="${c.id}" style="margin-left:auto;color:var(--bad)">ลบ</button></div></div>`;
+  }).join('') || '<div class="empty">ยังไม่มีใบเบิกที่บันทึกไว้</div>';
+}
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) openClaim(b.dataset.open);
+  else if (b.dataset.copy) openClaim(b.dataset.copy, true);
+  else if (b.dataset.del) { const c = list.find(x => x.id === b.dataset.del); if (!c || !confirm(`ลบใบเบิกของ ${c.name}?`)) return; list = list.filter(x => x.id !== c.id); ls(K.list, JSON.stringify(list)); if (editingId === c.id) { editingId = null; $('editBar').hidden = true; } renderHist(); }
+});
+$('hq').addEventListener('input', renderHist);
+
+/* ====== มุมมอง / พิมพ์ ====== */
+function setView(v) { $('main').dataset.view = v; $('tabForm').classList.toggle('on', v === 'form'); $('tabPaper').classList.toggle('on', v === 'paper'); requestAnimationFrame(fit); }
+function showView(v) { $('newView').hidden = v !== 'new'; $('hist').hidden = v !== 'hist'; $('vNew').classList.toggle('on', v === 'new'); $('vHist').classList.toggle('on', v === 'hist'); if (v === 'hist') renderHist(); else requestAnimationFrame(fit); }
+$('tabForm').onclick = () => setView('form'); $('tabPaper').onclick = () => setView('paper');
+$('vNew').onclick = () => showView('new'); $('vHist').onclick = () => showView('hist');
+function doPrint(which) {
+  const c = collect();
+  $('printArea').innerHTML = (which !== 2 ? page1(c) : '') + (which !== 1 ? page2(c) : '');
+  const go = () => { window.print(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(go, 50)); else go();
+}
+$('printBtn').onclick = () => doPrint(0); $('print1').onclick = () => doPrint(1); $('print2').onclick = () => doPrint(2);
+$('saveBtn').onclick = save; $('newBtn').onclick = startNew; $('newBtn2').onclick = startNew;
+
+document.querySelector('.form').addEventListener('input', e => { if (e.target.closest('#legs,#items,#rrows')) return; render(); });
+document.querySelector('.form').addEventListener('change', e => { if (e.target.closest('#legs,#items,#rrows')) return; if (e.target.id === 'dnAuto' || e.target.type === 'date' || e.target.id === 'work') renderReportRows(); render(); });
+
+/* ====== เริ่ม ====== */
+fill(lsJ(K.draft) || blank());
+buildLists(); renderHist(); render();
+if (document.fonts) document.fonts.ready.then(fit);
+loadStaff();
+</script>
+</body>
+</html>
