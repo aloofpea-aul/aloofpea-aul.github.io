@@ -122,9 +122,10 @@
     td { font-size: 15px !important; padding: 12px 10px !important; color: #1f2937; vertical-align: middle; }
     #dataTableBody tr:nth-child(even) { background: #fbfaff; }
     #dataTableBody tr:hover { background: #f3ecfd !important; }
-    .col-date { width: 92px; } .col-num { width: 160px; } .pay .col-num { width: 105px; } .col-manage { width: 92px; } .col-file { width: 84px; } .col-money { width: 120px; } .col-rec { width: 170px; }
+    .col-date { width: 112px; } .col-num { width: 160px; } .pay .col-num { width: 105px; } .col-manage { width: 92px; } .col-file { width: 84px; } .col-money { width: 140px; } .col-rec { width: 170px; }
     td.num-cell { font-size: 16px !important; font-weight: 700; color: #6b21a8; }
-    td.money-cell { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    td.money-cell { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap !important; padding-right: 16px !important; }
+    th.col-money { text-align: right; padding-right: 16px !important; }
     .rec { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
     .btn-action { font-size: 13.5px !important; border-radius: 10px; padding-top: 7px !important; padding-bottom: 7px !important; }
     .btn-edit { background: #f3ecfd; color: #6b21a8; border: 1px solid #e2d3f7; font-weight: 700; font-size: 14px; border-radius: 10px; padding: 7px 0; width: 100%; }
@@ -207,7 +208,7 @@
       <!-- มือถือ / แท็บเล็ตแนวตั้ง: การ์ด -->
       <div id="cardList" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
     </div>
-    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.2 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
+    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.3 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
   </main>
 
   <!-- ปุ่มออกเลขใหม่ (มือถือ) -->
@@ -937,6 +938,7 @@
         if (h === "แผนก") cls += ' col-dept';
         if (h === "เลขที่เอกสาร") cls += ' col-doc';
         let label = h;
+        if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h)) label = h + ' (บาท)';
         if (isCon && h === "รายละเอียดงานจ้าง") label = "รายละเอียดสัญญา";
         if (currentCategory === "คำสั่ง (พ.)" && h === "หัวเรื่อง") label = "รายละเอียดหนังสือ";
         th += `<th class="${cls}">${esc(label)}</th>`;
@@ -971,10 +973,10 @@
             cls += " text-center";
             const n = parseFiles(val).length;
             inner = n ? `<button onclick="openFiles(${i}, '${h}')" class="btn-action px-2 py-1 bg-blue-50 text-blue-700 border-blue-100"><i class="fas fa-paperclip mr-1"></i>${n}</button>` : '<span class="text-gray-300">–</span>';
-          } else if (/^(วันที่|วันเดือนปี|ถึงวันที่|วันที่เริ่มต้น|วันเริ่มสัญญา|วันสิ้นสุดสัญญา)$/.test(h) && /^\d{4}-\d{2}-\d{2}/.test(String(val))) {
-            inner = esc(thDate(val));
-          } else if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h) && val !== '' && !isNaN(String(val).replace(/,/g, ''))) {
-            cls += " money-cell"; inner = esc(money(val));
+          } else if (/^(วันที่|วันเดือนปี|ถึงวันที่|วันที่เริ่มต้น|วันเริ่มสัญญา|วันสิ้นสุดสัญญา)$/.test(h) && val) {
+            cls += " nowrap"; inner = esc(thDate(val));
+          } else if (/วงเงิน|จำนวนเงิน|ราคากลาง|เงินประกัน$/.test(h) && num2(val)) {
+            cls += " money-cell"; inner = esc(num2(val));
           } else if (h === "ผู้บันทึก" && val) {
             inner = `<span class="rec" title="${esc(val)}">${avatarHtml(val, 30)}<span>${esc(nickName(val))}</span></span>`;
           } else if (h === "แผนก" && val) {
@@ -1001,13 +1003,20 @@
 
     // ---------- V4.0: การ์ด (มือถือ/แท็บเล็ต) + หน้ารายละเอียด ----------
     const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    // V4.3: วันที่แบบ วัน เดือน ปี (พ.ศ. เต็ม) เช่น 9 ธ.ค. 2569 — รับได้ทั้ง 2026-12-09 และ 9/12/2569
     function thDate(v) {
-      const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (!m) return v ? String(v) : '';
-      const y = Number(m[1]) + (Number(m[1]) < 2400 ? 543 : 0);
-      return Number(m[3]) + ' ' + TH_MONTHS[Number(m[2]) - 1] + ' ' + String(y).slice(-2);
+      const t = String(v || '').trim();
+      let d, mo, y, m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+      else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+      else return t;
+      if (!(mo >= 1 && mo <= 12)) return t;
+      if (y < 2400) y += 543;
+      return d + ' ' + TH_MONTHS[mo - 1] + ' ' + y;
     }
-    function money(v) { const n = Number(String(v).replace(/,/g, '')); return (v === '' || v === null || v === undefined || isNaN(n)) ? '' : n.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ฿'; }
+    // V4.3: จำนวนเงินมีคอมม่า + ทศนิยม 2 ตำแหน่ง เช่น 1,000.00
+    function num2(v) { const n = Number(String(v).replace(/[,\s฿บาท]/g, '')); return (v === '' || v === null || v === undefined || String(v).trim() === '' || isNaN(n)) ? '' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function money(v) { const t = num2(v); return t ? t + ' บาท' : ''; }
     function nickName(v) { const n = shortPerson(v).replace(/^\s*(นางสาว|น\.ส\.|นาย|นาง)\s*/, '').split(/\s+/); return n[0] + (n[1] ? ' ' + n[1].charAt(0) + '.' : ''); }
     function shortPerson(v) { return String(v || '').replace(/\s+(ห|ผ|พ|หผ|พช|พบ|ชผ)[^\s]*\.[^\s]*$/, '').trim(); }
     function dispNum(row) {
@@ -1042,7 +1051,7 @@
         <div class="flex items-start justify-between gap-2"><span class="c-num font-bold text-purple-800 break-all">${esc(dispNum(row))}</span><span class="flex flex-wrap gap-1 justify-end">${chips}</span></div>
         <div class="c-title mt-0.5 clamp2">${esc(title || '-')}</div>
         ${sub ? `<div class="c-sub text-gray-500 clamp2">${esc(sub)}</div>` : ''}
-        <div class="c-meta text-gray-500">${meta.filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="c-meta text-gray-500">${meta.filter(Boolean).map(x => '<span class="whitespace-nowrap">' + esc(x) + '</span>').join(' · ')}</div>
       </button>`;
     }
     function openDetail(i) {
