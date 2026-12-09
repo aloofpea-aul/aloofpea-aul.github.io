@@ -137,6 +137,11 @@ details.more>.g{margin-top:10px}
 .t1 .sm{padding:0 .4mm}
 .t1 .wrapc.sm{padding:0}
 .box2 .s.lbl{display:flex}
+.dwrap{position:relative;display:flex}
+.dwrap input.dtxt{flex:1;padding-right:34px}
+.dwrap .cal{position:absolute;right:2px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:16px;cursor:pointer;padding:4px 6px;line-height:1}
+.dwrap .dnat{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+input.bad{border-color:var(--bad)!important;background:var(--bad-soft)!important}
 .prebar{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--bad);margin-top:-4px}
 .box2 .s.lbl i{flex:1;overflow:hidden;font-style:normal}
 .t1 .ds{border-top:.6pt solid #000;border-bottom:.6pt solid #000}
@@ -223,7 +228,7 @@ details.more>.g{margin-top:10px}
         <h2><span class="n">2</span>คำสั่งและการเดินทาง</h2>
         <div class="g">
           <label class="f">ตามคำสั่ง/อนุมัติที่<input id="orderNo" placeholder="เช่น อล.126/2568"></label>
-          <label class="f">ลงวันที่<input id="orderDate" type="date"></label>
+          <label class="f">ลงวันที่<span class="dwrap"><input id="orderDate" class="dtxt" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off"><button type="button" class="cal" tabindex="-1" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dnat" tabindex="-1" aria-hidden="true"></span></label>
           <label class="f full">ให้ข้าพเจ้าเดินทาง (ไปทำอะไร)<textarea id="purpose" rows="2" placeholder="เช่น ติดต่อประสานงานปรับปรุงระบบจำหน่าย ตามหนังสือเลขที่ ต.2กฟส.อล.126/2568 ลว. 17 กันยายน 2568"></textarea></label>
           <label class="f full">ออกจากที่พักโดยพาหนะ<input id="vehicle" list="vehList" placeholder="เช่น รถยนต์ กฟภ. ทะเบียน 4ขบ 7022 กทม"></label>
           <label class="f">เรียน<input id="to"></label>
@@ -264,10 +269,10 @@ details.more>.g{margin-top:10px}
         <div class="words" id="sumWords">ศูนย์บาทถ้วน</div>
         <details class="more" style="margin-top:10px"><summary>เงินยืม / การรับเงิน</summary>
           <div class="g">
-            <label class="f">ยืมเงินเมื่อวันที่<input id="loanDate" type="date"></label>
+            <label class="f">ยืมเงินเมื่อวันที่<span class="dwrap"><input id="loanDate" class="dtxt" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off"><button type="button" class="cal" tabindex="-1" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dnat" tabindex="-1" aria-hidden="true"></span></label>
             <label class="f">เลขที่เอกสารการยืม<input id="loanDoc"></label>
             <label class="f">จำนวนเงินยืม (บาท)<input id="loanAmt" inputmode="decimal" class="money"></label>
-            <label class="f">วันที่รับเงิน<input id="rcvDate" type="date"></label>
+            <label class="f">วันที่รับเงิน<span class="dwrap"><input id="rcvDate" class="dtxt" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off"><button type="button" class="cal" tabindex="-1" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dnat" tabindex="-1" aria-hidden="true"></span></label>
             <label class="f full">เอกสารการจ่ายเงินเลขที่<input id="payDoc"></label>
             <label class="chk full"><input type="checkbox" id="showRcv">พิมพ์ยอดเงินในบรรทัด "ได้รับเงินจำนวน" (แบบเดิมพิมพ์ไว้)</label>
           </div>
@@ -348,6 +353,24 @@ const dShort = s => { const p = pd(s); return p ? `${p.d} ${MS[p.m - 1]}${String
 const dMid = s => { const p = pd(s); return p ? `${p.d} ${MS[p.m - 1]} ${p.y + 543}` : ''; };
 const dLong = s => { const p = pd(s); return p ? `${p.d} ${ML[p.m - 1]} ${p.y + 543}` : ''; };
 const dDigits = s => { const p = pd(s); return p ? (String(p.d).padStart(2, '0') + String(p.m).padStart(2, '0') + String(p.y + 543)) : ''; };
+const pad2 = n => String(n).padStart(2, '0');
+const DATE_F = ['orderDate', 'loanDate', 'rcvDate'];
+// วันที่แบบ วัน/เดือน/ปี พ.ศ. (เก็บข้างในเป็น ค.ศ. yyyy-mm-dd)
+const toBE = iso => { const p = pd(iso); return p ? `${pad2(p.d)}/${pad2(p.m)}/${p.y + 543}` : ''; };
+function parseBE(s, loose) {
+  s = String(s || '').trim(); if (!s) return '';
+  const m = s.match(loose ? /^(\d{1,2})\D+(\d{1,2})\D+(\d{2}|\d{4})$/ : /^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/) || s.match(/^(\d{2})(\d{2})(\d{4})$/); if (!m) return null;
+  let d = +m[1], mo = +m[2], y = +m[3]; if (y < 100) y += 2500; if (y > 2400) y -= 543;
+  if (mo < 1 || mo > 12 || d < 1 || y < 1900 || y > 2200) return null;
+  const dt = new Date(y, mo - 1, d); if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return `${y}-${pad2(mo)}-${pad2(d)}`;
+}
+// เวลาแบบ 24 ชม. ชช:นน
+function parseT(s) {
+  s = String(s || '').trim(); if (!s) return '';
+  const m = s.match(/^(\d{1,2})\D(\d{2})$/) || s.match(/^(\d{1,2})(\d{2})$/); if (!m) return null;
+  const h = +m[1], mi = +m[2]; if (h > 23 || mi > 59) return null; return pad2(h) + ':' + pad2(mi);
+}
 const tFmt = t => /^\d{1,2}:\d{2}/.test(t || '') ? t.slice(0, 5).replace(':', '.') : '';
 const stamp = (d, t) => { const p = pd(d); if (!p) return null; const [h, mi] = /^\d{1,2}:\d{2}/.test(t || '') ? t.split(':').map(Number) : [0, 0]; return new Date(p.y, p.m - 1, p.d, h, mi).getTime(); };
 const longName = s => SHORT[String(s || '').trim()] || s || '';
@@ -389,7 +412,7 @@ let profiles = lsJ(K.prof) || {};
 
 function collect() {
   const c = { legs: cur.legs, items: cur.items, report: cur.report };
-  FIELDS.forEach(k => c[k] = $(k).value.trim());
+  FIELDS.forEach(k => c[k] = DATE_F.includes(k) ? (parseBE($(k).value) || '') : $(k).value.trim());
   CHECKS.forEach(k => c[k] = $(k).checked);
   c.purpose = $('purpose').value.trim(); c.work = $('work').value.replace(/\s+$/, ''); c.remark = $('remark').value.replace(/\s+$/, '');
   return c;
@@ -399,7 +422,8 @@ function fill(c) {
   if (!Array.isArray(cur.legs) || !cur.legs.length) cur.legs = blank().legs;
   if (!Array.isArray(cur.items)) cur.items = defaultItems();
   if (!Array.isArray(cur.report)) cur.report = [];
-  FIELDS.forEach(k => $(k).value = cur[k] == null ? '' : cur[k]);
+  FIELDS.forEach(k => $(k).value = cur[k] == null ? '' : (DATE_F.includes(k) ? toBE(cur[k]) : cur[k]));
+  document.querySelectorAll('.form input.bad').forEach(x => x.classList.remove('bad'));
   CHECKS.forEach(k => $(k).checked = !!cur[k]);
   renderLegs(); renderItems(); renderReportRows();
   ['name', 'sup1Name', 'sup2Name'].forEach(id => { if ($('pre_' + id)) showPre($(id)); });
@@ -411,19 +435,21 @@ function renderLegs() {
     <div class="item" data-i="${i}">
       <div class="ttl">ช่วงที่ ${i + 1}${i === 0 ? ' · ขาไป' : (i === cur.legs.length - 1 ? ' · ขากลับ' : '')}${cur.legs.length > 1 ? `<button class="x" type="button" data-del="${i}" style="margin-left:auto">ลบ</button>` : ''}</div>
       <label class="f s2">ออกจาก กฟฟ.<input data-k="from" value="${esc(l.from)}" placeholder="กฟส.อล."></label>
-      <label class="f s2">วันที่<input data-k="d1" type="date" value="${esc(l.d1)}"></label>
-      <label class="f s2">เวลา<input data-k="t1" type="time" value="${esc(l.t1)}"></label>
+      <label class="f s2">วันที่<span class="dwrap"><input data-k="d1" value="${esc(toBE(l.d1))}" class="dtxt" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off"><button type="button" class="cal" tabindex="-1" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dnat" tabindex="-1" aria-hidden="true"></span></label>
+      <label class="f s2">เวลา<input data-k="t1" class="ttxt" inputmode="numeric" placeholder="ชช:นน" maxlength="5" autocomplete="off" value="${esc(l.t1)}"></label>
       <label class="f s2">ถึง กฟฟ.<input data-k="to" value="${esc(l.to)}" placeholder="กฟต.2"></label>
-      <label class="f s2">วันที่<input data-k="d2" type="date" value="${esc(l.d2)}"></label>
-      <label class="f s2">เวลา<input data-k="t2" type="time" value="${esc(l.t2)}"></label>
+      <label class="f s2">วันที่<span class="dwrap"><input data-k="d2" value="${esc(toBE(l.d2))}" class="dtxt" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off"><button type="button" class="cal" tabindex="-1" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dnat" tabindex="-1" aria-hidden="true"></span></label>
+      <label class="f s2">เวลา<input data-k="t2" class="ttxt" inputmode="numeric" placeholder="ชช:นน" maxlength="5" autocomplete="off" value="${esc(l.t2)}"></label>
       <label class="f s6">เลขที่ใบเสร็จ/ใบกำกับภาษี (ถ้ามี)<input data-k="rcpt" value="${esc(l.rcpt || '')}"></label>
     </div>`).join('');
 }
 $('legs').addEventListener('input', e => {
   const box = e.target.closest('.item'), k = e.target.dataset.k; if (!box || !k) return;
-  const i = +box.dataset.i, L = cur.legs[i]; L[k] = e.target.value;
+  const i = +box.dataset.i, L = cur.legs[i];
+  const prevD1 = L.d1;
+  if (k === 'd1' || k === 'd2') L[k] = parseBE(e.target.value) || ''; else if (k === 't1' || k === 't2') L[k] = parseT(e.target.value) || ''; else L[k] = e.target.value;
   // ช่วยกรอก: ถึงวันที่ = วันออก, ขาต่อไปออกจาก = ปลายทางขานี้
-  if (k === 'd1' && !L.d2) { L.d2 = L.d1; box.querySelector('[data-k="d2"]').value = L.d2; }
+  if (k === 'd1' && L.d1 && (!L.d2 || L.d2 === prevD1)) { L.d2 = L.d1; box.querySelector('[data-k="d2"]').value = toBE(L.d2); }
   const nx = cur.legs[i + 1], nb = box.nextElementSibling;
   if (k === 'to' && nx && nb) { const prev = e.target.dataset.prev || ''; if (!nx.from || nx.from === prev) { nx.from = L.to; nb.querySelector('[data-k="from"]').value = nx.from; } e.target.dataset.prev = L.to; }
   render();
@@ -809,7 +835,34 @@ $('printBtn').onclick = () => doPrint(0); $('print1').onclick = () => doPrint(1)
 $('saveBtn').onclick = save; $('newBtn').onclick = startNew; $('newBtn2').onclick = startNew;
 
 document.querySelector('.form').addEventListener('input', e => { if (e.target.closest('#legs,#items,#rrows')) return; render(); });
-document.querySelector('.form').addEventListener('change', e => { if (e.target.closest('#legs,#items,#rrows')) return; if (e.target.id === 'dnAuto' || e.target.type === 'date' || e.target.id === 'work') renderReportRows(); render(); });
+document.querySelector('.form').addEventListener('change', e => { if (e.target.closest('#legs,#items,#rrows')) return; if (e.target.id === 'dnAuto' || e.target.classList.contains('dtxt') || e.target.classList.contains('dnat') || e.target.id === 'work') renderReportRows(); render(); });
+
+/* ====== ช่องวันที่ วว/ดด/ปปปป และเวลา 24 ชม. ====== */
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.classList) return;
+  const typing = !e.inputType || /^insert/.test(e.inputType);
+  if (el.classList.contains('dtxt')) {
+    if (typing && /^[\d/]*$/.test(el.value)) { const d = el.value.replace(/\D/g, '').slice(0, 8); let o = d.slice(0, 2); if (d.length > 2) o += '/' + d.slice(2, 4); if (d.length > 4) o += '/' + d.slice(4); el.value = o; }
+    const ok = parseBE(el.value); el.classList.toggle('bad', ok === null && el.value.replace(/\D/g, '').length >= 6);
+  } else if (el.classList.contains('ttxt')) {
+    if (typing && /^[\d:.]*$/.test(el.value)) { const d = el.value.replace(/\D/g, '').slice(0, 4); el.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; }
+    el.classList.toggle('bad', parseT(el.value) === null && el.value.replace(/\D/g, '').length >= 3);
+  } else if (el.classList.contains('dnat')) {
+    const t = el.parentNode.querySelector('.dtxt'); t.value = toBE(el.value); t.classList.remove('bad');
+    t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}, true);
+document.addEventListener('focusout', e => {   // ออกจากช่อง: จัดรูปแบบให้เต็ม เช่น 9:5 → 09:05, 1/2/69 → 01/02/2569
+  const el = e.target; if (!el.classList) return;
+  if (el.classList.contains('dtxt')) { const v = parseBE(el.value, true); if (v && toBE(v) !== el.value) { el.value = toBE(v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } }
+  if (el.classList.contains('ttxt')) { const v = parseT(el.value); if (v && v !== el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cal'); if (!b) return;
+  const n = b.parentNode.querySelector('.dnat'), t = b.parentNode.querySelector('.dtxt');
+  n.value = parseBE(t.value) || '';
+  try { n.showPicker(); } catch (err) { n.style.pointerEvents = 'auto'; n.focus(); n.click(); n.style.pointerEvents = ''; }
+});
 
 /* ====== เริ่ม ====== */
 fill(lsJ(K.draft) || blank());
