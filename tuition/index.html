@@ -351,7 +351,7 @@ table.h small{color:var(--muted);display:block}
     <tbody id="hBody"></tbody>
   </table></div>
   <div class="sync wait" id="syncNote" hidden></div>
-  <p class="note">ประวัติเก็บในระบบกลาง (Google Sheet) เปิดจากเครื่องไหนก็เห็น · แก้/ลบได้เฉพาะผู้บันทึกหรือผู้ดูแลระบบ · สถานะตัดงบดูได้ที่ระบบตัดงบทำการ</p>
+  <p class="note">ประวัติเก็บในระบบกลาง (Google Sheet) เปิดจากเครื่องไหนก็เห็น · แก้ไขได้เฉพาะผู้บันทึกหรือผู้ดูแลระบบ · ลบได้เฉพาะผู้ดูแลระบบ · สถานะตัดงบดูได้ที่ระบบตัดงบทำการ</p>
 </section>
 </div>
 
@@ -476,6 +476,7 @@ const fmt = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits:
 const bahtPart = n => { const [b, s] = Number(n).toFixed(2).split('.'); return [Number(b).toLocaleString('en-US'), s === '00' ? '' : s]; };
 const radio = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
 const setRadio = (n, v) => { const el = document.querySelector(`input[name="${n}"][value="${v}"]`); if (el) el.checked = true; };
+const isAdmin = () => !!(me && me.role === 'ผู้ดูแลระบบ');
 const initials = n => { const p = normName(n).split(' '); const f = w => (String(w || '').match(/[^เแโใไ\s]/) || [''])[0]; return (f(p[0]) + f(p[1])) || '?'; };
 
 /* ---- ฐานข้อมูลพนักงาน (Safety Talk) ---- */
@@ -852,7 +853,7 @@ function renderHist() {
     <td>${esc((h.kids || []).join(', '))}<small>${esc((h.schools || []).join(', '))}</small></td>
     <td>${esc(h.term || '-')}/${esc(h.year || '-')}</td>
     <td class="num">${fmt(h.amount)}</td><td>${bc(h)}</td>
-    <td><button class="mini" data-open="${esc(h.id)}">เปิด / พิมพ์</button> <button class="mini" data-copy="${esc(h.id)}">ใช้เป็นต้นแบบ</button> <button class="mini danger" data-del="${esc(h.id)}">ลบ</button></td></tr>`).join('')
+    <td><button class="mini" data-open="${esc(h.id)}">เปิด / พิมพ์</button> <button class="mini" data-copy="${esc(h.id)}" title="เปิดใบใหม่ ดึงข้อมูลผู้เบิก คู่สมรส บุตร โรงเรียน จากใบนี้ แล้วกรอกเฉพาะจำนวนเงิน">คัดลอกไปเบิกใบใหม่</button>${isAdmin() ? ` <button class="mini danger" data-del="${esc(h.id)}">ลบ</button>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">${claims.length ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มีใบเบิก — กด "ใบเบิกใหม่" เพื่อเริ่มใบแรก'}</td></tr>`;
 }
 ['hq', 'hyr'].forEach(id => $(id).addEventListener('input', renderHist));
@@ -860,6 +861,7 @@ let delArm = null;
 $('hBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) {
+    if (!isAdmin()) return toast('ลบได้เฉพาะผู้ดูแลระบบ', true);
     if (delArm !== b.dataset.del) { delArm = b.dataset.del; b.textContent = 'กดอีกครั้งเพื่อยืนยันลบ'; setTimeout(() => { if (delArm === b.dataset.del) { delArm = null; b.textContent = 'ลบ'; } }, 4000); return; }
     delArm = null; const id = b.dataset.del, h = claims.find(x => x.id === id);
     b.disabled = true; b.textContent = 'กำลังลบ...';
@@ -926,7 +928,7 @@ function buildLists() {
 /* ====== โหลดข้อมูล ====== */
 function refreshBoot() {
   return budget('getBootData', []).then(d => {
-    if (d && d.me) { me = Object.assign({}, me || {}, d.me); ls(K.user, JSON.stringify(me)); renderMe(); }
+    if (d && d.me) { me = Object.assign({}, me || {}, d.me); ls(K.user, JSON.stringify(me)); renderMe(); renderHist(); }
     boot = d; try { ls(K.boot, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
     render();
   }).catch(e => { if (!boot) toast('โหลดข้อมูลงบไม่สำเร็จ: ' + e.message, true); });

@@ -103,7 +103,7 @@ function remove_(me, id) {
   try {
     const hit = rows_().find(x => x.rec.id === id);
     if (!hit) return true;
-    if (!canEdit_(me, hit.rec)) throw new Error('ลบได้เฉพาะผู้บันทึกหรือผู้ดูแลระบบ');
+    if (me.role !== ADMIN_ROLE) throw new Error('ลบได้เฉพาะผู้ดูแลระบบ');
     sheet_().deleteRow(hit.row);
     return true;
   } finally { lock.releaseLock(); }
