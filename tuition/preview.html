@@ -814,7 +814,7 @@ async function loadClaims() {
   setSync('wait', 'กำลังโหลดประวัติจากระบบกลาง...');
   try {
     const local = (lsJ(K.list) || []).filter(r => !r.srv && !r.localKey && /^ทล/.test(r.id || ''));
-    if (local.length && !ls('tui_imported_v1')) {
+    if (local.length) {   // ย้ายทุกครั้งที่ยังมีใบค้างในเครื่อง (ระบบกลางกันซ้ำด้วย localKey)
       await tui('importLocal', [local.map(r => Object.assign({}, r, { localKey: r.createdAt + '|' + normName(r.name) }))]);
       ls('tui_imported_v1', String(Date.now()));
       toast('ย้ายใบเบิกที่เคยเก็บในเครื่อง ' + local.length + ' ใบ ขึ้นระบบกลางแล้ว');
