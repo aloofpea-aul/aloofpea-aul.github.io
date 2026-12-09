@@ -82,6 +82,8 @@ input.req-miss{border-color:var(--bad);background:var(--bad-soft)}
 .sg{padding:10px 0;border-top:1px dashed var(--line)}
 .sg:first-child{border-top:0;padding-top:0}
 .sg .sgt{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.sg .amtrow{display:flex;gap:8px;align-items:end;margin-bottom:8px}.sg .amtrow label{flex:1}
+.sgpre{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--bad)}.sgpre .mini{padding:2px 7px}
 .sg .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sg .one{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sg .one small{font-size:11px;color:var(--muted)}
@@ -285,7 +287,7 @@ table.h small{color:var(--muted);display:block}
     <div class="toggles" style="margin-bottom:10px"><label><input type="checkbox" id="sgSelf" checked>พิมพ์ชื่อผู้ขอเบิกต่อท้าย "ผู้ขอเบิก"</label></div>
     <div id="sgBox"></div>
     <datalist id="staffList"></datalist>
-    <p class="note" style="margin:8px 0 0">พิมพ์ชื่อแล้วเลือก ระบบใส่ตำแหน่งให้ แก้ได้ · ช่องที่ใส่ชื่อจะพิมพ์ชื่อ + ตำแหน่ง แล้วเลื่อนบรรทัดวันที่ลงเล็กน้อย · ระบบจำผู้ลงนามล่าสุดของแต่ละแผนกให้</p>
+    <p class="note" style="margin:8px 0 0">พิมพ์ชื่อแล้วเลือก ระบบใส่ตำแหน่งให้ แก้ได้ · ช่องไหนไม่กรอก ใบจะคงแบบเดิม · ช่องที่ใส่ชื่อจะพิมพ์ชื่อ + ตำแหน่ง แล้วเลื่อนบรรทัดวันที่ลงเล็กน้อย · ระบบจำผู้ลงนามล่าสุดของแต่ละแผนกให้</p>
   </section>
 
   <section class="card budget">
@@ -520,29 +522,34 @@ function readItems() {
 }
 /* ---- ผู้ลงนาม: พิกัดบนแบบฟอร์ม (เส้นเซ็น ly · ป้ายตำแหน่ง lb · บรรทัดวันที่ dy) ---- */
 const SG = [
-  { k: 'u1', box: 'ความเห็นของหน่วยงานที่สังกัด', lbl: 'หผ.', x0: 21.6, x1: 137.3, ly: 505, lb: 519.6, dy: 534.6 },
-  { k: 'u2', box: 'ความเห็นของหน่วยงานที่สังกัด', lbl: 'อฝ./อก./ผจก.', x0: 165.6, x1: 290.4, ly: 505, lb: 519.6, dy: 534.6 },
-  { k: 'c1', box: 'ความเห็นของผู้ตรวจสอบ', lbl: 'หผ.', x0: 303.1, x1: 418.9, ly: 505, lb: 519.6, dy: 534.6 },
-  { k: 'c2', box: 'ความเห็นของผู้ตรวจสอบ', lbl: 'อฝ./อก./ผจก.', x0: 447.2, x1: 571.9, ly: 505, lb: 519.6, dy: 534.6 },
-  { k: 'p1', box: 'ความเห็นของผู้ตรวจจ่าย', lbl: 'ผู้ตรวจ', x0: 46.4, x1: 155.9, ly: 633.8, lb: 648.4, dy: 663.4 },
-  { k: 'p2', box: 'ความเห็นของผู้ตรวจจ่าย', lbl: 'หผ.', x0: 174.6, x1: 285.6, ly: 633.8, lb: 648.4, dy: 663.4 },
-  { k: 'ap', box: 'อนุมัติจ่ายเงินได้', lbl: 'ผู้อนุมัติ', x0: 393.1, x1: 490.7, ly: 623.3, lb: 0, dy: 645.5 }
+  { k: 'u1', box: 'ความเห็นของหน่วยงานที่สังกัด', lbl: 'หผ.', x0: 21.6, x1: 137.3, ly: 505, lb: 519.6, dy: 534.6, seg: [[21.6, 56.1], [60.8, 92.3], [96.8, 137.3]] },
+  { k: 'u2', box: 'ความเห็นของหน่วยงานที่สังกัด', lbl: 'อฝ./อก./ผจก.', x0: 165.6, x1: 290.4, ly: 505, lb: 519.6, dy: 534.6, seg: [[165.6, 200.1], [204.8, 245.3], [249.8, 290.4]] },
+  { k: 'c1', box: 'ความเห็นของผู้ตรวจสอบ', lbl: 'หผ.', x0: 303.1, x1: 418.9, ly: 505, lb: 519.6, dy: 534.6, seg: [[303.1, 337.6], [342.4, 373.9], [378.4, 418.9]] },
+  { k: 'c2', box: 'ความเห็นของผู้ตรวจสอบ', lbl: 'อฝ./อก./ผจก.', x0: 447.2, x1: 571.9, ly: 505, lb: 519.6, dy: 534.6, seg: [[447.2, 481.7], [486.4, 526.9], [531.4, 571.9]] },
+  { k: 'p1', box: 'ความเห็นของผู้ตรวจจ่าย', lbl: 'ผู้ตรวจ', x0: 46.4, x1: 155.9, ly: 633.8, lb: 648.4, dy: 663.4, seg: [[48.6, 83.1], [87.8, 119.3], [123.8, 155.3]] },
+  { k: 'p2', box: 'ความเห็นของผู้ตรวจจ่าย', lbl: 'หผ.', x0: 174.6, x1: 285.6, ly: 633.8, lb: 648.4, dy: 663.4, seg: [[174.6, 202.4], [208.2, 242.9], [248.7, 285.6]] },
+  { k: 'ap', box: 'อนุมัติจ่ายเงินได้', lbl: 'ผู้อนุมัติ', x0: 393.1, x1: 490.7, ly: 623.3, lb: 0, dy: 645.5, seg: [[393.1, 417.8], [423.5, 453.8], [459.6, 490.7]] }
 ];
+// ยอดเงินในช่องผู้ตรวจสอบ / ผู้ตรวจจ่าย: [คีย์, ช่องตัวเลข x0,x1,y, ช่องตัวอักษร x0,x1,y]
+const CHK = { c: { box: 'ความเห็นของผู้ตรวจสอบ', n: [441.8, 560.3, 476], w: [308, 572, 489.5] }, p: { box: 'ความเห็นของผู้ตรวจจ่าย', n: [180.9, 275.5, 591.2], w: [27, 281, 604.7] } };
 function buildSgUI() {
   const boxes = [...new Set(SG.map(s => s.box))];
-  $('sgBox').innerHTML = boxes.map(b => `<div class="sg"><div class="sgt">${esc(b)}</div><div class="pair">${SG.filter(s => s.box === b).map(s => `
-    <div class="one"><small>${esc(s.lbl)}</small><input id="sg_${s.k}_n" list="staffList" placeholder="เว้นว่าง (เซ็นมือ)"><input id="sg_${s.k}_p" class="pos" placeholder="ตำแหน่งที่พิมพ์"></div>`).join('')}</div></div>`).join('');
+  $('sgBox').innerHTML = boxes.map(b => { const ck = Object.keys(CHK).find(k => CHK[k].box === b);
+    return `<div class="sg"><div class="sgt">${esc(b)}</div>${ck ? `<div class="amtrow"><label class="f">มีสิทธิเบิกได้${ck === 'p' ? 'ทั้งสิ้น' : ''}เป็นเงิน (บาท)<input id="chk_${ck}" class="money" inputmode="decimal" placeholder="เว้นว่าง = เขียนเอง"></label><button type="button" class="mini" data-same="${ck}">เท่ายอดขอเบิก</button></div>` : ''}<div class="pair">${SG.filter(s => s.box === b).map(s => `
+    <div class="one"><small>${esc(s.lbl)}</small><input id="sg_${s.k}_n" list="staffList" placeholder="ชื่อ · เว้นว่าง = เซ็นมือ"><span class="sgpre" id="sg_${s.k}_pre" hidden>คำนำหน้า: <button type="button" class="mini" data-pre="นาย" data-k="${s.k}">นาย</button><button type="button" class="mini" data-pre="นาง" data-k="${s.k}">นาง</button><button type="button" class="mini" data-pre="นางสาว" data-k="${s.k}">นางสาว</button></span><input id="sg_${s.k}_p" class="pos" placeholder="ตำแหน่งที่พิมพ์"><input id="sg_${s.k}_d" type="date" class="pos" title="วันที่ลงนาม (เว้นว่างได้)"></div>`).join('')}</div></div>`; }).join('');
 }
+function readChk() { const o = {}; Object.keys(CHK).forEach(k => { const v = $('chk_' + k).value.trim(); if (v) o[k] = v; }); return o; }
+function fillChk(o) { o = o || {}; Object.keys(CHK).forEach(k => $('chk_' + k).value = o[k] || ''); }
 const isMgr = p => /ผู้จัดการ/.test(p.position) || /^ผจก\./.test(p.newsPos);
 const shortBranch = s => String(s || '').replace(/กฟส\.อ่าวลึก/g, 'กฟส.อล.');
 const posOf = p => p ? (isMgr(p) && !p.newsPos ? 'ผจก.กฟส.อล.' : shortBranch(p.newsPos || p.position || '')) : '';
-function readSg() { const o = {}; SG.forEach(s => { const n = $('sg_' + s.k + '_n').value.trim(), p = $('sg_' + s.k + '_p').value.trim(); if (n) o[s.k] = { n, p }; }); return o; }
-function fillSg(o) { o = o || {}; SG.forEach(s => { const v = o[s.k] || {}; $('sg_' + s.k + '_n').value = v.n || ''; $('sg_' + s.k + '_p').value = v.p || ''; }); }
+function readSg() { const o = {}; SG.forEach(s => { const n = $('sg_' + s.k + '_n').value.trim(), p = $('sg_' + s.k + '_p').value.trim(), d = $('sg_' + s.k + '_d').value; if (n || d) o[s.k] = { n, p, d }; }); return o; }
+function fillSg(o, keepDates) { o = o || {}; SG.forEach(s => { const v = o[s.k] || {}; $('sg_' + s.k + '_n').value = v.n || ''; $('sg_' + s.k + '_p').value = v.p || ''; if (!keepDates) $('sg_' + s.k + '_d').value = v.d || ''; }); }
 function setSg(k, name) { const p = person(name); $('sg_' + k + '_n').value = name ? withPre(name) : ''; $('sg_' + k + '_p').value = name ? posOf(p) : ''; }
 // ผู้ลงนามล่าสุดของแผนกเดียวกัน · ถ้ายังไม่เคยมี: หผ.ของแผนก + ผจก. (ผู้ตรวจสอบ/ผู้ตรวจจ่ายเว้นว่าง)
 function defaultSigners(staffDept, dept) {
   const last = claims.filter(c => c.data && c.data.sg && Object.keys(c.data.sg).length && norm(c.dept) === norm(dept)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-  if (last) return fillSg(last.data.sg);
+  if (last) { const c = JSON.parse(JSON.stringify(last.data.sg)); Object.values(c).forEach(v => delete v.d); return fillSg(c); }
   fillSg({});
   const h = staffDept && (staff.find(x => isHead(x) && (DEPT_ABBR[x.dept] || x.dept) === staffDept) || staff.find(x => isAsst(x) && (DEPT_ABBR[x.dept] || x.dept) === staffDept));
   if (h) setSg('u1', h.name);
@@ -550,7 +557,7 @@ function defaultSigners(staffDept, dept) {
 }
 function collect() {
   const o = {}; TXT.forEach(k => o[k] = $(k).value.trim());
-  o.items = readItems(); o.right = radio('right') || ''; o.sg = readSg(); o.sgSelf = $('sgSelf').checked;
+  o.items = readItems(); o.right = radio('right') || ''; o.sg = readSg(); o.sgSelf = $('sgSelf').checked; o.chk = readChk();
   return o;
 }
 function fill(o) {
@@ -558,6 +565,7 @@ function fill(o) {
   if (o.items) renderItems(o.items.length ? o.items : [blankRow()]);
   setRadio('right', o.right || '');
   if (o.sg) fillSg(o.sg);
+  fillChk(o.chk);
   $('sgSelf').checked = o.sgSelf !== false;
 }
 function blankClaim() {
@@ -693,7 +701,8 @@ function render() {
   $('namePreRow').hidden = !V.name || !!preOf(V.name);
   $('empAv').innerHTML = avatarHtml(V.name); $('empName').textContent = V.name;
   $('empSub').textContent = [V.pos, V.dept, V.empId && ('เลขประจำตัว ' + V.empId), V.hired && ('บรรจุ ' + V.hired)].filter(Boolean).join(' · ');
-  drawSg(readSg(), $('sgSelf').checked ? V.name : '');
+  drawSg(readSg(), $('sgSelf').checked ? V.name : '', readChk());
+  SG.forEach(x => { const v = $('sg_' + x.k + '_n').value.trim(); $('sg_' + x.k + '_pre').hidden = !v || !!preOf(v); });
   $('refTxt').style.display = $('showRef').checked && editing ? '' : 'none';
   $('refTxt').textContent = editing ? 'เลขที่ใบเบิก ' + editing.id : '';
   $('newView').classList.toggle('nohl', !$('hlOn').checked);
@@ -703,20 +712,31 @@ function render() {
   requestAnimationFrame(fitText);
 }
 // พิมพ์ชื่อผู้ลงนาม (แบบ B): ช่องที่มีชื่อ = ( ชื่อ ) / ตำแหน่ง / เลื่อนบรรทัดวันที่ลง · ช่องว่างคงแบบเดิม
-function drawSg(sg, selfName) {
+function drawSg(sg, selfName, chk) {
   const ns = 'http://www.w3.org/2000/svg', g = $('sgo'); g.textContent = '';
   const el = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
   const txt = (s, x, y, anchor, w) => { const t = el('text', { x, y, 'font-size': (12 * FK).toFixed(2), 'text-anchor': anchor || 'middle', class: 'vt' }); t.textContent = s; t.dataset.fs = 12 * FK; t.dataset.w = w || 0; return t; };
   const dots = (x0, x1, y) => el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: '#000', 'stroke-width': .3, 'stroke-dasharray': '1.5 1.5' });
-  const dateRow = (x0, x1, y) => { const w = (x1 - x0 - 12) / 3; dots(x0, x0 + w, y + .4); txt('/', x0 + w + 3, y); dots(x0 + w + 6, x0 + 2 * w + 6, y + .4); txt('/', x0 + 2 * w + 9, y); dots(x0 + 2 * w + 12, x1, y + .4); };
+  const dparts = d => { if (!d) return null; const [y, m, dd] = d.split('-').map(Number); return [String(dd), MS[m - 1], String(y + 543).slice(-2)]; };
   SG.forEach(s => {
-    const v = sg[s.k]; if (!v || !v.n) return;
-    const cx = (s.x0 + s.x1) / 2, w = s.x1 - s.x0;
-    if (s.lb) el('rect', { x: s.x0 - 1, y: s.lb - 9, width: w + 2.5, height: 12, fill: '#fff' });
-    el('rect', { x: s.x0 - 1, y: s.dy - 9, width: w + 2.5, height: 12, fill: '#fff' });
-    txt('( ' + v.n + ' )', cx, s.ly + 12.5, 'middle', w);
-    txt(v.p || s.lbl, cx, s.ly + 26, 'middle', w);
-    dateRow(s.x0, s.x1, s.ly + 40.5);
+    const v = sg[s.k]; if (!v || (!v.n && !v.d)) return;
+    const cx = (s.x0 + s.x1) / 2, w = s.x1 - s.x0, dp = dparts(v.d);
+    let segs = s.seg, dy = s.dy;
+    if (v.n) {
+      if (s.lb) el('rect', { x: s.x0 - 1, y: s.lb - 9, width: w + 2.5, height: 12, fill: '#fff' });
+      el('rect', { x: s.x0 - 1, y: s.dy - 9, width: w + 2.5, height: 12, fill: '#fff' });
+      txt('( ' + v.n + ' )', cx, s.ly + 12.5, 'middle', w);
+      txt(v.p || s.lbl, cx, s.ly + 26, 'middle', w);
+      dy = s.ly + 40.5; const sw = (w - 12) / 3;
+      segs = [[s.x0, s.x0 + sw], [s.x0 + sw + 6, s.x0 + 2 * sw + 6], [s.x0 + 2 * sw + 12, s.x1]];
+      segs.forEach(([a, b], i) => { dots(a, b, dy + .4); if (i < 2) txt('/', b + 3, dy); });
+    }
+    if (dp) segs.forEach(([a, b], i) => txt(dp[i], (a + b) / 2, dy - 1.5, 'middle', b - a));
+  });
+  Object.keys(CHK).forEach(k => {
+    const a = num(chk && chk[k]); if (!(a > 0)) return; const c = CHK[k];
+    txt(fmt(a), (c.n[0] + c.n[1]) / 2, c.n[2], 'middle', c.n[1] - c.n[0]);
+    txt(bahtWords(a), (c.w[0] + c.w[1]) / 2, c.w[2], 'middle', c.w[1] - c.w[0]);
   });
   if (selfName) txt('( ' + selfName + ' )', 486, 416.8, 'start', 91);
 }
@@ -860,6 +880,7 @@ $('vNew').onclick = () => showView('new'); $('vHist').onclick = () => showView('
 $('cancelEdit').onclick = () => startNew();
 $('resetBtn').onclick = () => startNew();
 $('namePreRow').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; $('name').value = b.dataset.pre + normName($('name').value); rememberPrefix($('name').value); $('empSearch').value = $('name').value; render(); });
+$('sgBox').addEventListener('click', e => { const pb = e.target.closest('[data-pre]'); if (pb) { const i = $('sg_' + pb.dataset.k + '_n'); i.value = pb.dataset.pre + normName(i.value); rememberPrefix(i.value); render(); return; } const b = e.target.closest('[data-same]'); if (!b) return; const t = readItems().reduce((s, r) => s + (num(r.amt) || 0), 0); $('chk_' + b.dataset.same).value = t > 0 ? fmt(t) : ''; render(); });
 $('addItem').onclick = () => { const rows = readItems(); if (rows.length >= MAX_ROWS) return; const last = rows[rows.length - 1] || {}; rows.push(Object.assign(blankRow(), { kid: last.kid || '', school: last.school || '', cls: last.cls || '', fee: 'ค่าบำรุงการศึกษา' })); renderItems(rows); render(); const n = document.querySelectorAll('#items .item'); n[n.length - 1].querySelector('[data-f="amt"]').focus(); };
 $('items').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const rows = readItems(); rows.splice(+b.dataset.rm, 1); renderItems(rows.length ? rows : [blankRow()]); render(); });
 $('items').addEventListener('focusout', e => { if (e.target.dataset.f === 'amt') { const a = num(e.target.value); if (isFinite(a) && a > 0) e.target.value = fmt(a); render(); } });
