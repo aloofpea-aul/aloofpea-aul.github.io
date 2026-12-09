@@ -17,6 +17,8 @@
 <style>
 @font-face{font-family:'THSN';src:url('fonts/THSarabunNew.woff') format('woff');font-display:block}
 @font-face{font-family:'THSN';font-weight:700;src:url('fonts/THSarabunNew-Bold.woff') format('woff');font-display:block}
+@font-face{font-family:'THSIT';src:url('fonts/THSarabunIT9.woff2') format('woff2');font-display:block}
+@font-face{font-family:'THSIT';font-weight:700;src:url('fonts/THSarabunIT9-Bold.woff2') format('woff2');font-display:block}
 :root{
   --bg:#f4f2f8; --panel:#fff; --fg:#1f1b2a; --muted:#625c70; --line:#e2dceb;
   --accent:#5b21b6; --accent-soft:#ede7f8; --ok:#1f7a4d; --ok-soft:#e3f3ea; --bad:#b42318; --bad-soft:#fdecea;
@@ -112,6 +114,21 @@ details.more>.g{margin-top:10px}
 
 /* ====================== กระดาษ (A4 แนวนอน) — ตามตัวอย่าง PDF ====================== */
 .page{width:297mm;height:210mm;background:#fff;color:#000;font-family:'THSN',sans-serif;position:relative;overflow:hidden;box-sizing:border-box}
+.page.it{font-family:'THSIT','THSN',sans-serif}
+/* ฟอนต์ IT๙ ใช้ขนาดแบบ Word จริง (เว็บฟอนต์ Sarabun New ใหญ่กว่า ~1.53 เท่า) — หน้า 14, หลัง 16, หัวเรื่อง 18 */
+.page.it .t1,.page.it .sg1,.page.it .foot1{font-size:14pt}
+.page.it .t1,.page.it .sg1{line-height:1.2}
+.page.it .t1 .fx>span{line-height:1.3}
+.page.it .t1 .hh{line-height:1.05}
+.page.it .t1 td.sm{font-size:12.6pt}
+.page.it .t2,.page.it .box2{line-height:1.25}
+.page.it .ccr{font-size:9.6pt!important;line-height:.92!important;padding-top:0!important}
+.page.it h2{font-size:18pt!important}
+.page.it .t2,.page.it .t2 th,.page.it .t2 td.d,.page.it .box2{font-size:16pt}
+.page.it .cb{font-size:13.7pt}
+.numsw{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.numsw button{border:0;background:var(--panel);color:var(--muted);font:inherit;font-size:12px;padding:5px 10px;cursor:pointer}
+.numsw button.on{background:var(--accent);color:#fff}
 .page *{box-sizing:border-box}
 .page [data-f]{cursor:pointer}
 .page [data-f]:hover{background:rgba(91,33,182,.08)}
@@ -310,6 +327,7 @@ input.bad{border-color:var(--bad)!important;background:var(--bad-soft)!important
     <div class="paperwrap">
       <div class="ptools">
         <span>ตัวอย่างก่อนพิมพ์ · แตะข้อความบนใบเพื่อไปแก้ช่องนั้น</span><span class="sp"></span>
+        <span class="numsw" title="รูปแบบตัวเลขและฟอนต์บนใบ"><button type="button" id="numAr">1 2 3 · Sarabun New</button><button type="button" id="numTh">๑ ๒ ๓ · SarabunIT๙</button></span>
         <button class="btn mini" type="button" id="print1">พิมพ์หน้า</button>
         <button class="btn mini" type="button" id="print2">พิมพ์หลัง</button>
       </div>
@@ -583,7 +601,7 @@ function page1(c) {
     if (!perRow) {
       if (i === 0) r += `<td class="b wrapc sm" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
       else if (i >= ccRows) r += `<td class="b"></td>`;
-    } else r += `<td class="b c np" style="font-size:7.4pt;white-space:normal;line-height:1.12;overflow-wrap:anywhere;padding-top:.3mm">${F('items', it && !it.text ? esc(it.cc || c.costCenter || '') : '')}</td>`;
+    } else r += `<td class="b c np ccr" style="font-size:7.4pt;white-space:normal;line-height:1.12;overflow-wrap:anywhere;padding-top:.3mm">${F('items', it && !it.text ? esc(it.cc || c.costCenter || '') : '')}</td>`;
     if (it && !it.text) { const a = itemAmt(it), v = num(it.vat) || 0; r += `<td class="b r">${money(a)}</td><td class="b r">${money(v)}</td><td class="b r">${money(a + v)}</td>`; }
     else r += `<td class="b"></td><td class="b"></td><td class="b"></td>`;
     rows += `<tr>${r}</tr>`;
@@ -685,6 +703,22 @@ function page2(c) {
     </div>
   </div>`;
 }
+/* ====== ตัวเลขไทย + ฟอนต์ TH SarabunIT๙ (สลับได้ จำไว้ในเครื่อง) ====== */
+let thaiNum = ls('trv_thainum_v1') === '1';
+const paper = html => thaiNum ? html.replace(/class="page /g, 'class="page it ') : html;
+function thaiDigits(root) {
+  if (!thaiNum) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (/[0-9]/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/[0-9]/g, d => String.fromCharCode(0x0E50 + +d));
+}
+function setNum(on) {
+  thaiNum = on; ls('trv_thainum_v1', on ? '1' : '0');
+  $('numTh').classList.toggle('on', on); $('numAr').classList.toggle('on', !on);
+  render(); if (document.fonts) document.fonts.ready.then(fit);
+}
+$('numAr').onclick = () => setNum(false); $('numTh').onclick = () => setNum(true);
+$('numTh').classList.toggle('on', thaiNum); $('numAr').classList.toggle('on', !thaiNum);
+
 let rT;
 function render() {
   applyAuto();
@@ -692,7 +726,7 @@ function render() {
   const T = totals(c);
   $('sumTotal').textContent = money(T.t); $('sumWords').textContent = bahtWords(T.t);
   if ($('repAuto').checked && document.activeElement && !$('rrows').contains(document.activeElement)) renderReportRows();
-  $('sheet').innerHTML = page1(c) + page2(c);
+  $('sheet').innerHTML = paper(page1(c) + page2(c)); thaiDigits($('sheet'));
   fit();
   clearTimeout(rT); rT = setTimeout(() => { try { ls(K.draft, JSON.stringify(collect())); } catch (e) {} }, 400);
 }
@@ -833,7 +867,7 @@ $('tabForm').onclick = () => setView('form'); $('tabPaper').onclick = () => setV
 $('vNew').onclick = () => showView('new'); $('vHist').onclick = () => showView('hist');
 function doPrint(which) {
   const c = collect();
-  $('printArea').innerHTML = (which !== 2 ? page1(c) : '') + (which !== 1 ? page2(c) : '');
+  $('printArea').innerHTML = paper((which !== 2 ? page1(c) : '') + (which !== 1 ? page2(c) : '')); thaiDigits($('printArea'));
   const go = () => { window.print(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(go, 50)); else go();
 }
