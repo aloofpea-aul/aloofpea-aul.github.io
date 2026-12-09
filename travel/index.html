@@ -257,13 +257,14 @@ input.bad{border-color:var(--bad)!important;background:var(--bad-soft)!important
 
       <div class="card">
         <h2><span class="n">4</span>ค่าใช้จ่าย</h2>
+        <div class="g" style="margin-bottom:10px">
+          <label class="f full">รหัสศูนย์ต้นทุน (ใช้ทุกรายการ)<input id="costCenter" placeholder="เช่น I-67-K-AUl68.HB.1018"></label>
+          <p class="note full" style="margin:0">ถ้าบางรายการใช้รหัสต่างกัน ใส่ในช่องรหัสของรายการนั้นได้ ใบจะแสดงรหัสแยกทีละแถว</p>
+        </div>
         <div class="items" id="items"></div>
         <div class="actions" style="margin-top:8px">
           <button class="btn mini" type="button" id="addItem">+ เพิ่มรายการเงิน</button>
           <button class="btn mini" type="button" id="addText">+ เพิ่มบรรทัดข้อความ</button>
-        </div>
-        <div class="g" style="margin-top:10px">
-          <label class="f full">รหัสศูนย์ต้นทุน / หมายเลขงาน (ช่องขวาของตาราง)<input id="costCenter" placeholder="เช่น I-67-K-AUl68.HB.1018"></label>
         </div>
         <div class="total"><span>รวมเงินที่ขอเบิก</span><b id="sumTotal">0.00</b></div>
         <div class="words" id="sumWords">ศูนย์บาทถ้วน</div>
@@ -475,6 +476,7 @@ function renderItems() {
       <label class="f">หน่วย<input data-k="unit" value="${esc(it.unit)}"></label>
       <label class="f">${(num(it.rate) == null) ? 'จำนวนเงิน' : 'เงิน (คิดให้)'}<input data-k="amt" value="${esc(num(it.rate) == null ? (it.amt || '') : money(itemAmt(it)))}" inputmode="decimal" class="money" ${num(it.rate) == null ? '' : 'readonly tabindex="-1"'}></label>
       <label class="f">ภาษีมูลค่าเพิ่ม<input data-k="vat" value="${esc(it.vat)}" inputmode="decimal" class="money" placeholder="0.00"></label>
+      <label class="f s6">รหัสศูนย์ต้นทุนของรายการนี้ (เว้นว่าง = ใช้รหัสรวมด้านล่าง)<input data-k="cc" value="${esc(it.cc || '')}" placeholder="${esc($('costCenter').value || 'เช่น I-67-K-AUl68.HB.1018')}"></label>
     </div>`).join('');
 }
 $('items').addEventListener('input', e => {
@@ -559,6 +561,8 @@ function page1(c) {
   const dot = (v, w) => v ? esc(v) : '.'.repeat(w || 10);
   const tm = t => t ? esc(tFmt(t)) + ' น.' : '';
   const DOTS = '.'.repeat(200);
+  // รหัสศูนย์ต้นทุน: ถ้ามีรายการใดใส่รหัสของตัวเอง → แสดงรายแถว, ไม่งั้นรวมช่องเดียวแบบต้นฉบับ
+  const perRow = items.some(it => !it.text && String(it.cc || '').trim() && String(it.cc).trim() !== String(c.costCenter || '').trim());
   let rows = '';
   for (let i = 0; i < n; i++) {
     const L = legs[i] || {}, it = items[i];
@@ -576,8 +580,10 @@ function page1(c) {
         + `<td class="ds c np">${F('items', q == null ? '-' : esc(q))}</td>`
         + `<td class="ds c np">${F('items', esc(it.unit || ''))}</td>`;
     } else r += `<td class="b" colspan="5"></td>`;
-    if (i === 0) r += `<td class="b wrapc sm" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
-    else if (i >= ccRows) r += `<td class="b"></td>`;
+    if (!perRow) {
+      if (i === 0) r += `<td class="b wrapc sm" rowspan="${ccRows}" style="vertical-align:middle">${F('costCenter', esc(c.costCenter))}</td>`;
+      else if (i >= ccRows) r += `<td class="b"></td>`;
+    } else r += `<td class="b c np" style="font-size:7.4pt;white-space:normal;line-height:1.12;overflow-wrap:anywhere;padding-top:.3mm">${F('items', it && !it.text ? esc(it.cc || c.costCenter || '') : '')}</td>`;
     if (it && !it.text) { const a = itemAmt(it), v = num(it.vat) || 0; r += `<td class="b r">${money(a)}</td><td class="b r">${money(v)}</td><td class="b r">${money(a + v)}</td>`; }
     else r += `<td class="b"></td><td class="b"></td><td class="b"></td>`;
     rows += `<tr>${r}</tr>`;
