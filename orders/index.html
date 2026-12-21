@@ -101,8 +101,9 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .c-ok{color:var(--green)}.c-mid{color:#9A5B00}.c-bad{color:var(--red)}.c-teco{color:var(--blue)}
 .bg-ok{background:#3F8F4F}.bg-mid{background:#C99A2E}.bg-bad{background:#B42318}.bg-teco{background:var(--blue)}
 
-@keyframes acDetect{from{opacity:1}to{opacity:1}}
-#q:-webkit-autofill,#q:autofill{animation:acDetect .01s}
+#q{flex:1;min-width:0;outline:0;white-space:nowrap;overflow:hidden;line-height:40px;min-height:40px;cursor:text}
+#q:empty::before{content:attr(data-ph);color:#8A8293}
+#qx{border:0;background:transparent;font-size:18px;color:var(--sub);cursor:pointer;width:32px;height:32px;border-radius:50%;flex:none}#qx:hover{background:#F3F1F5}
 select.f{border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:40px;background:#fff}
 .tbl{overflow-x:auto}
 table.t{border-collapse:separate;border-spacing:0;width:100%;min-width:980px;font-size:14px}
@@ -205,7 +206,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <section id="v-list" class="card">
     <div class="tools">
       <h2 style="margin:0;flex:1 1 180px">ใบสั่งที่ต้องติดตาม</h2>
-      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5767" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" name="orders-search-x" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="ค้นหาเลขใบสั่ง คำอธิบาย สถานที่ ศูนย์งาน" aria-label="ค้นหา" readonly></label>
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5767" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><div id="q" contenteditable="true" role="searchbox" aria-label="ค้นหา" spellcheck="false" data-ph="ค้นหาเลขใบสั่ง คำอธิบาย สถานที่ ศูนย์งาน"></div><button type="button" id="qx" class="hide" aria-label="ล้างคำค้น">×</button></div>
     </div>
     <div class="chips" id="chips"></div>
     <div class="tools">
@@ -707,27 +708,16 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-id]'); if (t && !e.target.closest('a')) { location.hash = 'o/' + t.dataset.id; }
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('show')) closeOrder(); if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('oc')) location.hash = 'o/' + e.target.dataset.id; });
-/* ช่องค้นหา: รับเฉพาะที่ผู้ใช้พิมพ์/วางเอง — ค่าที่เบราว์เซอร์เติมให้ (ชื่อผู้ใช้ที่จำไว้) ล้างทิ้งทันที ไม่นำไปกรอง */
+/* ช่องค้นหา: ใช้ช่องพิมพ์แบบ contenteditable — เบราว์เซอร์ไม่เติมชื่อผู้ใช้/รหัสที่จำไว้ลงช่องแบบนี้ */
 (function () {
-  var q = $('q'), qt, human = 0;
-  function wipe() { if (q.value) q.value = ''; if (S.q) { S.q = ''; S.limit = 50; renderList(); } }
-  function apply() { clearTimeout(qt); var v = q.value; qt = setTimeout(function () { S.q = v; S.limit = 50; renderList(); }, 150); }
-  q.addEventListener('focus', function () { q.removeAttribute('readonly'); });
-  ['keydown', 'paste', 'compositionstart', 'cut', 'drop'].forEach(function (k) { q.addEventListener(k, function () { human = Date.now(); }); });
-  q.addEventListener('beforeinput', function (e) { if (e.inputType && e.inputType !== 'insertReplacementText') human = Date.now(); });
-  q.addEventListener('input', function (e) {
-    var byUser = Date.now() - human < 1500;
-    if (!byUser && q.value) { wipe(); return; }        // ไม่ได้พิมพ์เอง = เบราว์เซอร์เติม → ล้าง
-    apply();                                           // พิมพ์เอง หรือกด ✕ ล้างช่อง
-  });
-  q.addEventListener('search', function () { if (!q.value) apply(); });
-  q.addEventListener('animationstart', function (e) { if (e.animationName === 'acDetect') wipe(); });
-  q.addEventListener('change', function () { if (Date.now() - human > 1500 && q.value) wipe(); });
-  // กันอีกชั้น: ระหว่างยังไม่ได้แตะช่องค้นหา ถ้ามีค่าโผล่มาให้ล้าง (เช่น เติมหลังล็อกอินศูนย์รวมงาน)
-  var guard = setInterval(function () { if (!human && q.value) wipe(); }, 500);
-  setTimeout(function () { clearInterval(guard); }, 120000);
-  setTimeout(function () { q.removeAttribute('readonly'); }, 400);
-  window.addEventListener('pageshow', function () { if (!human) wipe(); });
+  var q = $('q'), x = $('qx'), qt;
+  function val() { return (q.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function apply() { x.classList.toggle('hide', !val()); clearTimeout(qt); qt = setTimeout(function () { S.q = val(); S.limit = 50; renderList(); }, 150); }
+  q.addEventListener('input', function () { if (!val() && q.innerHTML) q.innerHTML = ''; apply(); });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); q.blur(); } if (e.key === 'Escape') { q.textContent = ''; apply(); } });
+  q.addEventListener('paste', function (e) { e.preventDefault(); var t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\s+/g, ' '); document.execCommand('insertText', false, t); });
+  q.addEventListener('drop', function (e) { e.preventDefault(); });
+  x.addEventListener('click', function () { q.textContent = ''; apply(); q.focus(); });
 })();
 $('fType').onchange = function () { S.type = this.value; S.limit = 50; renderList(); };
 $('fWc').onchange = function () { S.wc = this.value; S.limit = 50; renderList(); };
