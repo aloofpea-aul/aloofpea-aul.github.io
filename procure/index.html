@@ -122,7 +122,7 @@ details.more summary{color:var(--pea);cursor:pointer;font-size:12.5px}
 .cmsig .sc{padding-right:22mm}
 .page.pinned{display:flex;flex-direction:column}.page.pinned>*{flex-shrink:0}.page.pinned>.tobottom{margin-top:auto}
 /* ช่องลงนามอยู่ที่เดิม (ต่อจากข้อความ) · เฉพาะกรอบอนุมัติที่ลงไปชิดล่าง */
-.page.pinned>.sig.tobottom{margin-top:0;flex-grow:1}.sig>.sgn{align-self:start}.sig>.bxc{align-self:end}
+.page.pinned>.sig.tobottom{margin-top:0;flex-grow:1}.page.pinned>.tobottom.nopin{margin-top:0;flex-grow:0}.sig>.sgn{align-self:start}.sig>.bxc{align-self:end}
 .page p{margin:0;text-align:justify;text-justify:inter-character}
 .page .in{text-indent:2.5cm}
 .page .in2{padding-left:2.5cm}
@@ -587,7 +587,11 @@ function paginate(box){
    while(moved.length&&moved[0].classList&&moved[0].classList.contains('gap'))moved.shift();
    moved.forEach(m=>nx.appendChild(m));cur=nx}
  });
- box.querySelectorAll('.page').forEach(pg=>pg.classList.add('pinned'))}
+ // กรอบอนุมัติ: ที่ว่างเหลือน้อย → ชิดล่าง · ที่ว่างเหลือเยอะ (เช่นหน้าต่อที่มีข้อความไม่กี่บรรทัด) → อยู่ต่อจากข้อความ แบบหน้าที่พอดี
+ box.querySelectorAll('.page').forEach(pg=>{const t=pg.querySelector(':scope>.tobottom');
+  if(t){const pb=parseFloat(getComputedStyle(pg).paddingBottom)||0,free=pg.getBoundingClientRect().bottom-pb-t.getBoundingClientRect().bottom,mm=free/(pg.getBoundingClientRect().height/297);
+   t.classList.toggle('nopin',mm>45)}
+  pg.classList.add('pinned')})}
 function renderPages(j,keys){torSync(j);const c=calc(j);w=W(j);return keys.map(k=>RENDER[k](j,c)).join('')}
 function thaiNumify(root){if(!SET.thaiNum)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(/[0-9]/.test(n.nodeValue))n.nodeValue=toThaiDigits(n.nodeValue)}}
 
