@@ -84,6 +84,23 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .vbars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
 .vbars .c .n{font-size:11.5px;color:#4B4453}.vbars .c .x{font-size:11px;color:var(--sub);white-space:nowrap}
 .vbars .c .st{width:66%;display:flex;flex-direction:column}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:10px}
+.tc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--tc);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.tc.on{outline:3px solid #D9731F}
+.tp{display:inline-block;background:var(--tc);color:#fff;font-weight:700;border-radius:6px;padding:0 7px;font-size:12.5px;white-space:nowrap}
+.tbar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#EEE}.tbar i{display:block;height:100%}
+.tbtn{flex:1;text-align:center;border:1px solid var(--pea);color:var(--pea);background:#fff;border-radius:8px;padding:6px 4px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.tbtn.ln{background:#05873C;border-color:#05873C;color:#fff}
+.ttabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;margin-top:10px}
+.ttab{border:2px solid var(--tc);background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.ttab i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tc);margin-right:6px}
+.ttab.on{background:var(--tc);color:#fff}.ttab.on i{background:#fff}.ttab.zero{opacity:.45}
+.thead{border-left:5px solid var(--tc);background:#F7F3F8;border-radius:8px;padding:9px 12px;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14.5px}
+table.t tr[data-id] td:first-child{border-left:5px solid var(--tc,transparent)}
+.oc{border-left:5px solid var(--tc,transparent)}
+.tmat{border-collapse:collapse;width:100%;font-size:14px}.tmat th{font-size:12.5px;color:var(--sub);font-weight:600;text-align:center;padding:6px}.tmat th:first-child,.tmat th:nth-child(2){text-align:left}
+.tmat td{border-top:1px solid var(--line);padding:7px 6px;text-align:center}.tmat td:first-child,.tmat td:nth-child(2){text-align:left}
+.tmat td[data-tm]{cursor:pointer;border-radius:6px}.tmat td[data-tm]:hover{background:#F3EAF2}
 .calw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .cal{border-collapse:separate;border-spacing:2px;font-size:11.5px;min-width:760px;width:100%}
 .cal th{font-weight:500;color:var(--sub);padding:0 0 2px;text-align:center}
@@ -190,6 +207,10 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <section id="v-dash">
     <div class="kpis" id="kpis"></div>
   </section>
+  <section id="v-types" class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:baseline"><h2 style="margin:0">แยกตามประเภทใบสั่ง · ใครรับผิดชอบ</h2><span class="sub">แถบสี = ขั้นตอนใน SAP (ม่วง ปล่อย · ม่วงอ่อน ยืนยันบางส่วน · ส้ม ยืนยันแล้ว · น้ำเงิน TECO) · แก้ชื่อ/ผู้รับผิดชอบได้ที่ “อัปเดต / LINE”</span></div>
+    <div class="tgrid" id="tcards"></div>
+  </section>
   <section id="v-charts" class="row2">
     <div class="card"><h2>อายุงานระหว่างทำ (วันนับจากวันสร้าง)</h2><div class="bars" id="aging"></div></div>
     <div class="card"><h2>งานค้างราย กฟฟ.</h2>
@@ -216,14 +237,21 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   </section>
 
   <!-- รายการ -->
+  <section id="v-tmat" class="card">
+    <h2 style="margin-bottom:2px">ประเภท × ขั้นตอน</h2><div class="sub" style="margin-bottom:8px">ใช้ไล่งานในที่ประชุม · กดตัวเลขเพื่อดูรายการ</div>
+    <div style="overflow-x:auto"><table class="tmat" id="tmat"></table></div>
+    <div class="insight hide" id="tmatIns" style="background:#FFF1D6;color:#8A4B00"></div>
+  </section>
   <section id="v-list" class="card">
     <div class="tools">
       <h2 style="margin:0;flex:1 1 180px">ใบสั่งที่ต้องติดตาม</h2>
       <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5767" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><div id="q" contenteditable="true" role="searchbox" aria-label="ค้นหา" spellcheck="false" data-ph="ค้นหาเลขใบสั่ง คำอธิบาย สถานที่ ศูนย์งาน"></div><button type="button" id="qx" class="hide" aria-label="ล้างคำค้น">×</button></div>
     </div>
+    <div class="ttabs" id="typeTabs" role="tablist" aria-label="ประเภทใบสั่ง"></div>
+    <div id="typeHead"></div>
     <div class="chips" id="chips"></div>
     <div class="tools">
-      <select class="f" id="fType" aria-label="ประเภทใบสั่ง"></select>
+      <select class="f hide" id="fType" aria-label="ประเภทใบสั่ง"></select>
       <select class="f" id="fWc" aria-label="ศูนย์งาน"></select>
       <select class="f" id="fSort" aria-label="เรียง"><option value="pri">เรียง: เร่งด่วนก่อน</option><option value="old">เก่าสุดก่อน</option><option value="new">ใหม่สุดก่อน</option><option value="money">ค่าใช้จ่ายมากก่อน</option></select>
       <span style="flex:1"></span>
@@ -295,6 +323,12 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
         <label class="fl">ผู้นำเข้า/ตั้งค่าได้ (ว่าง = ทุกคน)<input name="editors" placeholder="ชื่อผู้ใช้ คั่นด้วย ,"></label>
         <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">บันทึกการตั้งค่า</button><button class="btn" type="button" id="pushNow">ส่งสรุปเข้ากลุ่มตอนนี้</button></div>
       </form>
+      <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px">
+        <h3 style="margin:0 0 4px;font-size:16px">ประเภทใบสั่ง → ชื่อเรียก → ผู้รับผิดชอบ</h3>
+        <div class="sub" style="margin-bottom:8px">ตั้งครั้งเดียว ใช้ร่วมกันทุกเครื่อง · ขึ้นบนการ์ด แท็บ ตาราง และข้อความแชร์ LINE</div>
+        <div style="overflow-x:auto"><table class="tmat" id="typeSet"></table></div>
+        <button type="button" class="btn pri" id="typeSave" style="margin-top:8px">บันทึกประเภท/ผู้รับผิดชอบ</button>
+      </div>
       <details><summary style="cursor:pointer;font-weight:600">เชื่อม LINE OA (ทำครั้งเดียว)</summary>
         <ol style="font-size:14px;padding-left:20px;margin:8px 0">
           <li>สร้าง LINE OA ใหม่สำหรับระบบนี้ เปิด Messaging API</li>
@@ -329,6 +363,7 @@ var CK = 'orders_payload_v1', OK = 'orders_office';
 var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var ST_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
 var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', cal: '', limit: 50, view: 'dash', set: null };
+try { var QT = new URLSearchParams(location.search).get('type'); if (QT) S.type = QT; } catch (e) {}
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(n) { return Number(n || 0).toLocaleString('th-TH'); }
@@ -389,9 +424,84 @@ function render() {
   var per = {}; S.p.rows.forEach(function (r) { var o = r[7]; per[o] = per[o] || [0, 0]; per[o][st(r) === 'TECO' ? 1 : 0]++; });
   var keys = Object.keys(OFF), m2 = Math.max.apply(null, keys.map(function (o) { return per[o] ? per[o][0] + per[o][1] : 0; }).concat([1]));
   $('offbars').innerHTML = keys.map(function (o) { var v = per[o] || [0, 0]; return '<div class="bar" data-off="' + o + '"><span class="lb" style="font-weight:' + (o === S.office ? 700 : 400) + '">' + o + ' ' + OFF[o] + '</span><span class="tr" style="background:none"><i style="width:' + (v[0] / m2 * 100) + '%;background:var(--pea)"></i><i style="width:' + (v[1] / m2 * 100) + '%;background:var(--blue)"></i></span><span class="v"><b>' + fmt(v[0] + v[1]) + '</b> <span class="sub">(' + v[0] + '/' + v[1] + ')</span></span></div>'; }).join('');
-  renderList();
+  renderTypes(); renderList();
 }
 var FILTERS = [['open', 'ค้างรวม'], ['prog', 'ระหว่างทำ'], ['urg', 'ด่วนมาก'], ['long', 'เกิน 90 วัน'], ['teco', 'รอปิด TECO'], ['new', 'ใหม่ 3 วัน'], ['note', 'มีบันทึก']];
+/* ประเภทใบสั่ง: ค่าตั้งต้น [ชื่อเรียก, ผู้รับผิดชอบ, สี] — แก้ได้ที่หน้าอัปเดต (เก็บใน settings.types) */
+var TDEF = {
+  ZOM1: ['แก้ไฟฟ้าขัดข้อง (จาก OMS)', 'ทีมแก้ไฟ / ผปบ.', '#C4451C'],
+  ZPM4: ['บำรุงรักษาตามแผน', 'แผนกปฏิบัติการ (ผปร.)', '#74045F'],
+  ZW04: ['ตรวจสอบหน่วย / เลิกใช้ไฟ (SCS)', 'แผนกบริการลูกค้า', '#0F7489'],
+  ZW01: ['ขอใช้ไฟใหม่ / เพิ่มขนาด', 'แผนกบริการลูกค้า', '#2E7D32'],
+  ZW03: ['งานบริการอื่น / ตรวจนับเสาพาดสาย', 'แผนกปฏิบัติการ (ผปร.)', '#A86B00'],
+  ZW05: ['งดจ่ายไฟ', 'งานมิเตอร์ / งดจ่าย', '#7A4E2D'],
+  ZW06: ['ต่อกลับ / ถอดมิเตอร์', 'งานมิเตอร์ / งดจ่าย', '#4F5D7A'],
+  ZPM2: ['ซ่อมแก้ไขอุปกรณ์', 'แผนกปฏิบัติการ (ผปร.)', '#A85BB5'],
+  ZPM6: ['รื้อถอน / งานโครงการ', 'งานก่อสร้าง', '#6B6474']
+};
+var TPAL = ['#1D4ED8', '#B4235A', '#3F6212', '#9A3412', '#0E7490', '#6D28D9', '#854D0E', '#374151'];
+function tinfo(code) {
+  var d = TDEF[code], u = (S.p && S.p.settings && S.p.settings.types && S.p.settings.types[code]) || {};
+  if (!d) { var h = 0; String(code).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; }); d = ['', '', TPAL[h % TPAL.length]]; }
+  return { code: code, name: u.name || d[0] || code, owner: u.owner || d[1] || 'ยังไม่ระบุ', color: d[2] };
+}
+function typeOrder(rows) { var c = {}; rows.forEach(function (r) { c[r[8]] = (c[r[8]] || 0) + 1; }); return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }); }
+function tpill(code) { return '<span class="tp" style="--tc:' + tinfo(code).color + '">' + esc(code) + '</span>'; }
+function typeStats(rows) {
+  var o = { n: rows.length, urg: 0, long: 0, ag: 0, stg: { CRTD: 0, REL: 0, PCNF: 0, CNF: 0, TECO: 0 }, wc: {} };
+  rows.forEach(function (r) { var k = stageKey(r), a = age(r[2]); o.stg[k]++; o.ag += a; o.wc[r[6]] = (o.wc[r[6]] || 0) + 1; if (isUrg(r)) o.urg++; if (k !== 'TECO' && a > longDays()) o.long++; });
+  o.avg = rows.length ? Math.round(o.ag / rows.length) : 0; return o;
+}
+function renderTypes() {
+  var rows = rowsOf(), by = {}; rows.forEach(function (r) { (by[r[8]] = by[r[8]] || []).push(r); });
+  var codes = typeOrder(rows);
+  $('tcards').innerHTML = codes.map(function (c) {
+    var t = tinfo(c), o = typeStats(by[c]);
+    var bar = STG.map(function (x) { var v = o.stg[x[0]]; return v ? '<i style="width:' + (v / o.n * 100) + '%;background:' + x[3] + '" title="' + x[1] + ' ' + v + '"></i>' : ''; }).join('');
+    var wc = Object.keys(o.wc).sort(function (a, b) { return o.wc[b] - o.wc[a]; }).slice(0, 2).map(function (w) { return esc(w) + ' ' + o.wc[w]; }).join(' · ');
+    var tag = function (v, cls, l) { return v ? '<span class="tag ' + cls + '">' + l + ' ' + fmt(v) + '</span>' : ''; };
+    return '<div class="tc' + (S.type === c ? ' on' : '') + '" style="--tc:' + t.color + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tp">' + esc(c) + '</span><b style="font-size:28px;line-height:1">' + fmt(o.n) + '</b></div>' +
+      '<div style="font-weight:700;font-size:16px">' + esc(t.name) + '</div>' +
+      '<div style="font-size:13.5px;color:#4B4453">ผู้รับผิดชอบ: <b style="color:var(--ink)">' + esc(t.owner) + '</b></div>' +
+      '<div class="tbar">' + bar + '</div>' +
+      '<div>' + tag(o.urg, 't-urg', 'ด่วน') + tag(o.long, 't-urg', 'เกิน ' + longDays() + ' วัน') + tag(o.stg.CNF, 't-note', 'ยืนยันแล้ว รอ TECO') + tag(o.stg.TECO, 't-teco', 'TECO') + '<span class="tag t-crtd">เฉลี่ย ' + fmt(o.avg) + ' วัน</span></div>' +
+      '<div class="sub" style="font-size:12.5px">ศูนย์งาน: ' + wc + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:auto"><button type="button" class="tbtn" data-tview="' + esc(c) + '">ดูรายการ</button><button type="button" class="tbtn ln" data-tshare="' + esc(c) + '">แชร์ให้ผู้รับผิดชอบ</button></div></div>';
+  }).join('') || '<div class="sub">ไม่มีใบสั่งค้าง</div>';
+  // ตารางประเภท × ขั้นตอน
+  var tot = { CRTD: 0, REL: 0, PCNF: 0, CNF: 0, TECO: 0 }, ins = [];
+  var h = '<thead><tr><th>ประเภท</th><th>ผู้รับผิดชอบ</th>' + STG.map(function (x) { return '<th>' + x[1] + '</th>'; }).join('') + '<th>เกิน ' + longDays() + ' วัน</th><th style="text-align:right">รวม</th></tr></thead><tbody>';
+  codes.forEach(function (c) {
+    var t = tinfo(c), o = typeStats(by[c]);
+    h += '<tr><td>' + tpill(c) + ' ' + esc(t.name) + '</td><td>' + esc(t.owner) + '</td>' + STG.map(function (x) { var v = o.stg[x[0]]; tot[x[0]] += v; return v ? '<td data-tm="' + esc(c) + '|stg' + x[0] + '" style="font-weight:600;color:' + x[3] + '">' + fmt(v) + '</td>' : '<td class="sub">·</td>'; }).join('') +
+      (o.long ? '<td data-tm="' + esc(c) + '|long" style="font-weight:700;color:var(--red)">' + fmt(o.long) + '</td>' : '<td class="sub">·</td>') + '<td data-tm="' + esc(c) + '|open" style="text-align:right;font-weight:700">' + fmt(o.n) + '</td></tr>';
+    if (o.stg.CNF >= 10) ins.push(c + ' ยืนยันแล้ว ' + fmt(o.stg.CNF) + ' ใบแต่ยังไม่ TECO');
+    if (o.long >= 10 && o.long >= o.n * 0.4) ins.push(c + ' เกิน ' + longDays() + ' วัน ' + fmt(o.long) + ' ใบ');
+    else if (o.n >= 10 && o.avg > 120) ins.push(c + ' ค้างเฉลี่ย ' + fmt(o.avg) + ' วัน');
+  });
+  h += '<tr style="font-weight:700"><td colspan="2">รวม</td>' + STG.map(function (x) { return '<td>' + fmt(tot[x[0]]) + '</td>'; }).join('') + '<td></td><td style="text-align:right">' + fmt(rows.length) + '</td></tr></tbody>';
+  $('tmat').innerHTML = h;
+  $('tmatIns').innerHTML = ins.length ? '<b>สิ่งที่เห็นทันที:</b> ' + ins.slice(0, 4).map(esc).join(' · ') : ''; $('tmatIns').classList.toggle('hide', !ins.length);
+}
+function renderTypeTabs() {
+  var rows = base('type'), c = {}; rows.forEach(function (r) { c[r[8]] = (c[r[8]] || 0) + 1; });
+  var codes = typeOrder(rowsOf()); if (S.type && codes.indexOf(S.type) < 0) codes.push(S.type);
+  $('typeTabs').innerHTML = '<button type="button" class="ttab' + (S.type ? '' : ' on') + '" style="--tc:#231F29" data-ttab="">ทุกประเภท ' + fmt(rows.length) + '</button>' + codes.map(function (k) {
+    var t = tinfo(k), n = c[k] || 0; return '<button type="button" class="ttab' + (S.type === k ? ' on' : '') + (n ? '' : ' zero') + '" style="--tc:' + t.color + '" data-ttab="' + esc(k) + '" title="' + esc(t.name + ' · ' + t.owner) + '"><i></i>' + esc(k) + ' ' + esc(t.name.split(' (')[0].split(' /')[0]) + ' ' + fmt(n) + '</button>';
+  }).join('');
+  var on = $('typeTabs').querySelector('.ttab.on'); if (on && S.type) $('typeTabs').scrollLeft = on.offsetLeft - $('typeTabs').offsetLeft - 12;
+  if (!S.type) { $('typeHead').innerHTML = ''; return; }
+  var t = tinfo(S.type), tr = rowsOf().filter(function (r) { return r[8] === S.type; }), o = typeStats(tr);
+  $('typeHead').innerHTML = '<div class="thead" style="--tc:' + t.color + '"><span>' + tpill(S.type) + ' <b>' + esc(t.name) + '</b></span><span>ผู้รับผิดชอบ <b>' + esc(t.owner) + '</b></span><span class="sub" style="color:#4B4453">' + fmt(o.n) + ' ใบ · ระหว่างทำ ' + fmt(o.n - o.stg.TECO) + (o.long ? ' · เกิน ' + longDays() + ' วัน <b style="color:var(--red)">' + fmt(o.long) + '</b>' : '') + (o.stg.TECO ? ' · TECO ' + fmt(o.stg.TECO) : '') + '</span><span style="flex:1"></span><button type="button" class="tbtn ln" style="flex:0 0 auto;padding:4px 12px" data-tshare="' + esc(S.type) + '">แชร์ให้ผู้รับผิดชอบ</button></div>';
+}
+function typeShareText(code) {
+  var t = tinfo(code), tr = rowsOf().filter(function (r) { return r[8] === code; }), o = typeStats(tr);
+  var old = tr.filter(function (r) { return st(r) !== 'TECO'; }).sort(function (a, b) { return String(a[2]).localeCompare(String(b[2])); }).slice(0, 5);
+  var url = location.origin + location.pathname + '?type=' + encodeURIComponent(code) + '#list';
+  return 'ใบสั่ง ' + code + ' ' + t.name + ' · ' + offName(S.office) + '\nผู้รับผิดชอบ: ' + t.owner + '\nค้าง ' + o.n + ' ใบ (ระหว่างทำ ' + (o.n - o.stg.TECO) + ' · รอปิด TECO ' + o.stg.TECO + ')' +
+    (o.stg.CNF ? '\nยืนยันแล้ว รอ TECO ' + o.stg.CNF + ' ใบ — ปิดใน SAP ได้เลย' : '') + (o.urg ? '\nด่วนมาก ' + o.urg + ' ใบ' : '') + (o.long ? '\nเกิน ' + longDays() + ' วัน ' + o.long + ' ใบ' : '') +
+    (old.length ? '\n\nเก่าสุด ' + old.length + ' ใบ:\n' + old.map(function (r) { return '• ' + r[0] + ' ' + String(/^(DCC_?)?$/.test(String(place(r)).trim()) ? r[3] : place(r)).slice(0, 34) + ' (' + age(r[2]) + ' วัน)'; }).join('\n') : '') + '\n\nดูทั้งหมด: ' + url;
+}
 /* เงื่อนไขของปุ่ม (ค้างรวม/ด่วน/TECO …) */
 function chipOk(f, r) {
   var s = st(r), notes = (S.p && S.p.notes) || {};
@@ -611,19 +721,20 @@ function renderKanban(all) {
 function setLv(v) { S.lv = v; try { localStorage.setItem('orders_lv', v); } catch (e) {} document.querySelectorAll('[data-lv]').forEach(function (b) { b.classList.toggle('on', b.dataset.lv === v); b.setAttribute('aria-selected', b.dataset.lv === v); }); $('viewTable').classList.toggle('hide', v === 'kanban'); $('viewKanban').classList.toggle('hide', v !== 'kanban'); }
 
 function renderList() {
-  renderChips(); fillSelects(); renderHeat(); renderTrend();
+  renderChips(); fillSelects(); renderTypeTabs(); renderHeat(); renderTrend();
   var all = filtered(), rows = all.slice(0, S.limit);
   $('tbody').innerHTML = rows.length ? rows.map(function (r) {
-    return '<tr data-id="' + esc(r[0]) + '"><td><a href="#o/' + esc(r[0]) + '" style="font-weight:600">' + esc(r[0]) + '</a><div class="sub">' + esc(r[8]) + ' · ' + esc(r[6]) + '</div><div>' + badges(r) + '</div></td>' +
-      '<td><div>' + esc(r[3]) + '</div><div class="sub">' + esc(place(r)) + '</div></td>' +
+    var ti = tinfo(r[8]);
+    return '<tr data-id="' + esc(r[0]) + '" style="--tc:' + ti.color + '"><td><a href="#o/' + esc(r[0]) + '" style="font-weight:600">' + esc(r[0]) + '</a><div class="sub">' + tpill(r[8]) + ' ' + esc(r[6]) + '</div><div>' + badges(r) + '</div></td>' +
+      '<td><div>' + esc(r[3]) + '</div><div class="sub">' + esc(place(r)) + (place(r) ? ' · ' : '') + 'ผู้รับผิดชอบ ' + esc(ti.owner) + '</div></td>' +
       '<td>' + stepsHtml(r) + '</td>' +
       '<td>' + ageBar(r) + '<div class="sub" style="font-size:12.5px">สร้าง ' + thDate(r[2]) + '</div></td>' +
       '<td style="text-align:right;white-space:nowrap">' + money(r[10]) + '<div class="sub">' + money(r[12]) + '</div></td></tr>';
   }).join('') : '<tr><td colspan="5" class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</td></tr>';
   $('cards').innerHTML = rows.length ? rows.map(function (r) {
-    return '<div class="oc" data-id="' + esc(r[0]) + '" role="button" tabindex="0"><div class="h"><b>' + esc(r[0]) + '</b><span>' + badges(r) + '</span></div><div>' + esc(r[3]) + (place(r) ? ' · <span class="sub">' + esc(place(r)) + '</span>' : '') + '</div>' +
+    return '<div class="oc" data-id="' + esc(r[0]) + '" role="button" tabindex="0" style="--tc:' + tinfo(r[8]).color + '"><div class="h"><b>' + esc(r[0]) + '</b><span>' + badges(r) + '</span></div><div>' + esc(r[3]) + (place(r) ? ' · <span class="sub">' + esc(place(r)) + '</span>' : '') + '</div>' +
       '<div style="display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap"><div style="flex:0 0 auto">' + stepsHtml(r) + '</div><div style="flex:1 1 140px">' + ageBar(r) + '</div></div>' +
-      '<div class="sub" style="margin-top:2px">' + esc(r[8]) + ' · ' + esc(r[6]) + '</div></div>';
+      '<div class="sub" style="margin-top:2px">' + tpill(r[8]) + ' ' + esc(r[6]) + ' · ' + esc(tinfo(r[8]).owner) + '</div></div>';
   }).join('') : '<div class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</div>';
   var stgx = S.f && S.f.indexOf('stg') === 0 ? STG.filter(function (x) { return 'stg' + x[0] === S.f; })[0] : null;
   var extra = stgx ? ' · ขั้นตอน ' + stgx[1] + ' (กด “ค้างรวม” เพื่อล้าง)' : S.f && S.f.indexOf('age') === 0 ? ' · ช่วงอายุ ' + AGEB[+S.f.slice(3)][2] + (S.wc ? ' · ' + S.wc : '') + ' (กด “ค้างรวม” เพื่อล้าง)' : '';
@@ -719,6 +830,8 @@ function fillSettings() {
   var f = $('setForm'); f.office.innerHTML = Object.keys(OFF).map(function (k) { return '<option value="' + k + '">' + k + ' ' + OFF[k] + '</option>'; }).join('');
   ['office', 'members', 'longDays', 'urgentWord', 'urgentDays', 'urgentCap', 'stopPct', 'sendHour', 'editors'].forEach(function (k) { if (f[k]) f[k].value = s[k]; });
   f.autoWeekly.value = String(!!s.autoWeekly);
+  var codes = typeOrder(S.p.rows); Object.keys(TDEF).forEach(function (k) { if (codes.indexOf(k) < 0) codes.push(k); });
+  $('typeSet').innerHTML = '<thead><tr><th>ประเภท</th><th>ชื่อเรียก</th><th>ผู้รับผิดชอบ</th></tr></thead><tbody>' + codes.map(function (k) { var t = tinfo(k); return '<tr><td>' + tpill(k) + '</td><td><input class="f" style="width:100%;min-width:180px" data-tn="' + esc(k) + '" value="' + esc(t.name) + '"></td><td><input class="f" style="width:100%;min-width:160px" data-to="' + esc(k) + '" value="' + esc(t.owner) + '"></td></tr>'; }).join('') + '</tbody>';
   estimate();
 }
 function estimate() {
@@ -749,6 +862,8 @@ function route() {
   $('v-dash').classList.toggle('hide', h === 'update' || (narrow && h === 'list'));
   $('v-charts').classList.toggle('hide', h !== 'dash');
   $('v-heat').classList.toggle('hide', h !== 'dash');
+  $('v-types').classList.toggle('hide', h !== 'dash');
+  $('v-tmat').classList.toggle('hide', h !== 'dash');
   $('v-trend').classList.toggle('hide', h !== 'dash');
   $('v-list').classList.toggle('hide', h === 'update' || (narrow && h === 'dash'));
   $('v-update').classList.toggle('hide', h !== 'update');
@@ -769,6 +884,10 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-heat]'); if (t) { var hp = t.dataset.heat.split('|'); var same = S.wc === hp[0] && S.f === 'age' + hp[1]; S.wc = same ? '' : hp[0]; S.f = same ? 'open' : 'age' + hp[1]; S.limit = 50; renderList(); if (!same) { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-hwc]'); if (t) { S.wc = t.dataset.hwc; S.f = 'prog'; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   if (e.target.id === 'heatAll') { S.heatAll = !S.heatAll; renderHeat(); return; }
+  t = e.target.closest('[data-ttab]'); if (t) { S.type = t.dataset.ttab; S.limit = 50; renderList(); return; }
+  t = e.target.closest('[data-tview]'); if (t) { S.type = t.dataset.tview; S.f = 'open'; S.wc = ''; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
+  t = e.target.closest('[data-tshare]'); if (t) { shareLine(typeShareText(t.dataset.tshare)); return; }
+  t = e.target.closest('[data-tm]'); if (t) { var tm = t.dataset.tm.split('|'); S.type = tm[0]; S.f = tm[1]; S.wc = ''; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-cal]'); if (t) { var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); return; }
   t = e.target.closest('[data-stg]'); if (t) { var sk = 'stg' + t.dataset.stg; S.f = S.f === sk ? 'open' : sk; S.limit = 50; renderList(); if (S.f !== 'open') { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-lv]'); if (t) { setLv(t.dataset.lv); renderList(); return; }
@@ -821,6 +940,13 @@ $('setForm').onsubmit = function (e) {
   ['members', 'longDays', 'urgentDays', 'urgentCap', 'stopPct', 'sendHour'].forEach(function (k) { s[k] = Number(f[k].value); });
   s.autoWeekly = f.autoWeekly.value === 'true'; s.autoUrgent = Number(f.urgentCap.value) > 0;
   api({ action: 'saveSettings', settings: s }).then(function (r) { S.p.settings = r.settings; S.set = r.settings; try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (x) {} toast('บันทึกการตั้งค่าแล้ว'); render(); }).catch(function (x) { toast('บันทึกไม่สำเร็จ: ' + x.message); });
+};
+$('typeSave').onclick = function () {
+  var ty = {}; document.querySelectorAll('[data-tn]').forEach(function (i) { var k = i.dataset.tn, o = document.querySelector('[data-to="' + k + '"]'); ty[k] = { name: i.value.trim(), owner: o ? o.value.trim() : '' }; });
+  api({ action: 'saveSettings', settings: { types: ty } }).then(function (r) {
+    if (!r.settings || !r.settings.types) { toast('หลังบ้านยังไม่รองรับ — ต้องอัปเดต Apps Script ก่อน'); return; }
+    S.p.settings = r.settings; S.set = r.settings; try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (x) {} toast('บันทึกประเภท/ผู้รับผิดชอบแล้ว'); render();
+  }).catch(function (x) { toast('บันทึกไม่สำเร็จ: ' + x.message); });
 };
 $('pushNow').onclick = function () {
   var m = Number($('setForm').members.value) || 20;
