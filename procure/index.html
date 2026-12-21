@@ -591,8 +591,10 @@ function paginate(box){
  });
  // กรอบอนุมัติ: ที่ว่างเหลือน้อย → ชิดล่าง · ที่ว่างเหลือเยอะ (เช่นหน้าต่อที่มีข้อความไม่กี่บรรทัด) → อยู่ต่อจากข้อความ แบบหน้าที่พอดี
  box.querySelectorAll('.page').forEach(pg=>{const t=pg.querySelector(':scope>.tobottom');
-  if(t){const pb=parseFloat(getComputedStyle(pg).paddingBottom)||0,free=pg.getBoundingClientRect().bottom-pb-t.getBoundingClientRect().bottom,mm=free/(pg.getBoundingClientRect().height/297);
-   t.classList.toggle('nopin',mm>45)}
+  if(t){const pxmm=pg.getBoundingClientRect().height/297,pb=parseFloat(getComputedStyle(pg).paddingBottom)||0,free=(pg.getBoundingClientRect().bottom-pb-t.getBoundingClientRect().bottom)/pxmm;
+   const sg=t.querySelector(':scope>.sgn'),bx=t.querySelector(':scope>.bxc'),need=sg?sg.getBoundingClientRect().height/pxmm+4:0;   // ที่ต้องใช้เพิ่มเพื่อวางกรอบต่ำกว่าผู้เสนอ
+   // ที่ว่างเยอะ → กรอบอยู่ใต้ผู้เสนอ ถัดลงมาเล็กน้อย · ที่ว่างพอ → กรอบชิดล่าง (ต่ำกว่าผู้เสนออยู่แล้ว) · ไม่พอจริงๆ → วางเคียงข้างผู้เสนอ
+   const up=free>need+45;t.classList.toggle('nopin',up);if(bx)bx.style.paddingTop=up&&sg?(need*pxmm)+'px':''}
   pg.classList.add('pinned')})}
 function renderPages(j,keys){torSync(j);const c=calc(j);w=W(j);return keys.map(k=>RENDER[k](j,c)).join('')}
 function thaiNumify(root){if(!SET.thaiNum)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(/[0-9]/.test(n.nodeValue))n.nodeValue=toThaiDigits(n.nodeValue)}}
