@@ -31,7 +31,9 @@ var DEFAULT_SETTINGS = {
 };
 
 /* ---------- พื้นฐาน ---------- */
-function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+var SHEET_ID = '1Uh9Bld65tt4PvHhGDRgvmUZ8FQ5RDHsba9lQoLcLE34'; // Google Sheet ของระบบนี้
+var SS_ = null;
+function ss_() { return SS_ || (SS_ = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID)); }
 function props_() { return PropertiesService.getScriptProperties(); }
 function sheet_(name, header) {
   var s = ss_().getSheetByName(name);
