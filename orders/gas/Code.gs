@@ -1,0 +1,348 @@
+/**
+ * ระบบสถานะใบสั่ง SAP — หลังบ้าน (Google Apps Script ผูกกับ Google Sheet)
+ * กฟส.อ่าวลึก · ศูนย์รวมงาน (หน้าเว็บอยู่ที่ /orders/ บน GitHub Pages)
+ *
+ * ชีต
+ *   Orders   — ใบสั่งทั้งหมด 1 แถวต่อ 1 ใบสั่ง (อัปเดตแบบจับคู่เลขใบสั่ง ไม่ลบของเดิม)
+ *   Staging  — พักข้อมูลระหว่างนำเข้าไฟล์
+ *   Notes    — บันทึกติดตาม/ผู้รับผิดชอบ/กำหนดปิด (ข้อมูลของเรา SAP ไม่มี)
+ *   ImportLog, LineLog — ประวัติ
+ *
+ * ติดตั้งครั้งแรก: เรียก setup() 1 ครั้ง แล้ว Deploy เป็น Web app (Execute as: Me, Who has access: Anyone)
+ * LINE: ตั้งค่า Channel access token ในหน้าเว็บ (แท็บ อัปเดต) แล้วใส่ URL web app เป็น Webhook ใน LINE Developers
+ */
+
+var TZ = 'Asia/Bangkok';
+var COLS = ['id', 'sys', 'created', 'desc', 'floc', 'by', 'wc', 'office', 'type', 'act', 'plan', 'ustat', 'actual', 'desc2', 'firstSeen', 'changedAt'];
+var NDATA = 14; // 14 คอลัมน์แรกมาจาก SAP
+var OFFICES = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
+var DEFAULT_SETTINGS = {
+  office: 'K042',          // กฟฟ. หลักของกลุ่ม LINE
+  members: 20,             // ประมาณจำนวนสมาชิกกลุ่ม (ใช้เมื่อถาม LINE ไม่ได้)
+  longDays: 90,            // ค้างนาน
+  urgentWord: 'ด่วน',      // คำในคำอธิบายที่ถือว่าด่วน
+  autoWeekly: true,        // ส่งสรุปทุกวันจันทร์
+  autoUrgent: true,        // ส่งเมื่อใบด่วนค้างเกิน urgentDays วัน
+  urgentDays: 3,
+  urgentCap: 5,            // ไม่เกินกี่ครั้งต่อเดือน
+  stopPct: 80,             // ใช้โควต้าถึง % นี้ หยุดส่งอัตโนมัติ
+  sendHour: 8,
+  editors: ''              // ชื่อผู้ใช้ศูนย์รวมงานที่นำเข้า/ตั้งค่าได้ (คั่นด้วย ,) ว่าง = ทุกคนที่ล็อกอิน
+};
+
+/* ---------- พื้นฐาน ---------- */
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function props_() { return PropertiesService.getScriptProperties(); }
+function sheet_(name, header) {
+  var s = ss_().getSheetByName(name);
+  if (!s) { s = ss_().insertSheet(name); if (header) s.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold'); s.setFrozenRows(1); }
+  return s;
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function settings_() {
+  var s = {}; try { s = JSON.parse(props_().getProperty('SETTINGS') || '{}'); } catch (e) {}
+  var o = {}; for (var k in DEFAULT_SETTINGS) o[k] = (s[k] === undefined ? DEFAULT_SETTINGS[k] : s[k]);
+  return o;
+}
+function canEdit_(user) {
+  var ed = String(settings_().editors || '').split(',').map(function (x) { return x.trim(); }).filter(String);
+  return !ed.length || ed.indexOf(String(user || '').trim()) >= 0;
+}
+
+function setup() {
+  var o = sheet_('Orders', COLS); o.getRange('A:A').setNumberFormat('@'); o.getRange('C:C').setNumberFormat('@');
+  sheet_('Staging', COLS.slice(0, NDATA)).getRange('A:A').setNumberFormat('@');
+  sheet_('Notes', ['id', 'ts', 'user', 'owner', 'due', 'text']).getRange('A:A').setNumberFormat('@');
+  sheet_('ImportLog', ['ts', 'user', 'source', 'rows', 'added', 'changed', 'closed', 'same']);
+  sheet_('LineLog', ['ts', 'kind', 'to', 'members', 'note']);
+  var d = ss_().getSheetByName('Sheet1') || ss_().getSheetByName('ชีต1'); if (d && ss_().getSheets().length > 1) ss_().deleteSheet(d);
+  if (!props_().getProperty('SETTINGS')) props_().setProperty('SETTINGS', JSON.stringify(DEFAULT_SETTINGS));
+  installTriggers();
+  return 'ok';
+}
+function installTriggers() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyJob') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dailyJob').timeBased().everyDays(1).atHour(Number(settings_().sendHour) || 8).inTimezone(TZ).create();
+}
+
+/* ---------- ข้อมูลสำหรับหน้าเว็บ (เก็บเป็นไฟล์ JSON ใน Drive ให้เปิดเร็ว) ---------- */
+function readOrders_() {
+  var s = sheet_('Orders', COLS), n = s.getLastRow() - 1;
+  return n > 0 ? s.getRange(2, 1, n, COLS.length).getValues() : [];
+}
+function state_(sys) { return String(sys || '').trim().split(/\s+/)[0] || ''; }
+function buildPayload_() {
+  var rows = readOrders_(), counts = {}, closed7 = {}, open = [];
+  var wk = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), TZ, 'yyyy-MM-dd');
+  rows.forEach(function (r) {
+    var off = String(r[7] || '-'), st = state_(r[1]);
+    counts[off] = counts[off] || { CLSD: 0, REL: 0, CRTD: 0, TECO: 0, other: 0 };
+    if (counts[off][st] === undefined) st = 'other';
+    counts[off][st]++;
+    if (st === 'CLSD') { if (String(r[15]).slice(0, 10) >= wk && String(r[14]).slice(0, 10) < String(r[15]).slice(0, 10)) closed7[off] = (closed7[off] || 0) + 1; }
+    else open.push(r.slice(0, NDATA).map(function (v, i) { return (i === 10 || i === 12) ? Number(v) || 0 : String(v); }).concat([String(r[14]).slice(0, 10)]));
+  });
+  var lastImp = props_().getProperty('LAST_IMPORT') || '';
+  var p = { v: 1, at: now_(), lastImport: lastImp, total: rows.length, counts: counts, closed7: closed7, offices: OFFICES, rows: open };
+  var txt = JSON.stringify(p), id = props_().getProperty('CACHE_FILE'), f = null;
+  try { if (id) f = DriveApp.getFileById(id); } catch (e) { f = null; }
+  if (f) f.setContent(txt); else { f = DriveApp.createFile('orders-payload.json', txt, 'application/json'); props_().setProperty('CACHE_FILE', f.getId()); }
+  return p;
+}
+function payload_() {
+  var id = props_().getProperty('CACHE_FILE');
+  if (id) { try { return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString()); } catch (e) {} }
+  return buildPayload_();
+}
+function notes_() {
+  var s = sheet_('Notes'), n = s.getLastRow() - 1, out = {};
+  if (n <= 0) return out;
+  s.getRange(2, 1, n, 6).getValues().forEach(function (r) {
+    var id = String(r[0]), o = out[id] = out[id] || { owner: '', due: '', list: [] };
+    if (r[3]) o.owner = String(r[3]);
+    if (r[4]) o.due = r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'yyyy-MM-dd') : String(r[4]);
+    if (r[5]) o.list.push({ ts: r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, "yyyy-MM-dd HH:mm") : String(r[1]), user: String(r[2]), text: String(r[5]) });
+  });
+  return out;
+}
+
+/* ---------- Web API ---------- */
+function doGet(e) {
+  var a = (e && e.parameter && e.parameter.action) || 'data';
+  try {
+    if (a === 'data') { var p = payload_(); p.notes = notes_(); p.settings = publicSettings_(); return json_(p); }
+    if (a === 'notes') return json_({ ok: true, notes: notes_() });
+    if (a === 'ping') return json_({ ok: true, at: now_() });
+    return json_({ error: 'unknown action' });
+  } catch (err) { return json_({ error: String(err) }); }
+}
+function publicSettings_() {
+  var s = settings_(); s.lineReady = !!props_().getProperty('LINE_TOKEN'); s.groupId = props_().getProperty('LINE_GROUP') ? 'ตั้งแล้ว' : '';
+  return s;
+}
+function doPost(e) {
+  var body = {};
+  try { body = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json_({ error: 'bad json' }); }
+  if (body.events) { try { lineWebhook_(body.events); } catch (err) { log_('error', '', 0, String(err)); } return json_({ ok: true }); }
+  var a = body.action, user = body.user || '';
+  try {
+    if (a === 'saveNote') return json_(saveNote_(body, user));
+    if (!canEdit_(user) && /^(import|saveSettings|setLineToken|testPush)/.test(a)) return json_({ error: 'ไม่มีสิทธิ์ (' + user + ')' });
+    if (a === 'importBegin') { var st = sheet_('Staging', COLS.slice(0, NDATA)); if (st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, NDATA).clearContent(); return json_({ ok: true }); }
+    if (a === 'importChunk') return json_(importChunk_(body.rows || []));
+    if (a === 'importPreview') return json_(mergeStaging_(false, user, body.source || 'ไฟล์'));
+    if (a === 'importCommit') return json_(mergeStaging_(true, user, body.source || 'ไฟล์'));
+    if (a === 'saveSettings') { var cur = settings_(); for (var k in body.settings) if (k in DEFAULT_SETTINGS) cur[k] = body.settings[k]; props_().setProperty('SETTINGS', JSON.stringify(cur)); if (body.settings.sendHour !== undefined) installTriggers(); return json_({ ok: true, settings: publicSettings_() }); }
+    if (a === 'setLineToken') { props_().setProperty('LINE_TOKEN', String(body.token || '').trim()); return json_({ ok: true, info: lineInfo_() }); }
+    if (a === 'lineStatus') return json_({ ok: true, info: lineInfo_() });
+    if (a === 'testPush') return json_(pushSummary_('manual', true));
+    return json_({ error: 'unknown action' });
+  } catch (err) { return json_({ error: String(err) }); }
+}
+
+/* ---------- บันทึกติดตาม ---------- */
+function saveNote_(b, user) {
+  if (!b.id) return { error: 'ไม่มีเลขใบสั่ง' };
+  sheet_('Notes').appendRow([String(b.id), now_().replace('T', ' '), user, b.owner || '', b.due || '', b.text || '']);
+  var n = notes_(); return { ok: true, note: n[String(b.id)] || null };
+}
+
+/* ---------- นำเข้าไฟล์ ---------- */
+function importChunk_(rows) {
+  if (!rows.length) return { ok: true, n: 0 };
+  var st = sheet_('Staging', COLS.slice(0, NDATA)), clean = rows.map(function (r) {
+    var x = []; for (var i = 0; i < NDATA; i++) x.push(r[i] === null || r[i] === undefined ? '' : r[i]); x[0] = String(x[0]).trim(); return x;
+  }).filter(function (r) { return r[0]; });
+  if (clean.length) st.getRange(st.getLastRow() + 1, 1, clean.length, NDATA).setValues(clean);
+  return { ok: true, n: clean.length };
+}
+function mergeStaging_(commit, user, source) {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var st = sheet_('Staging'), n = st.getLastRow() - 1;
+    if (n <= 0) return { error: 'ยังไม่มีข้อมูลที่นำเข้า' };
+    var inc = st.getRange(2, 1, n, NDATA).getValues();
+    var o = sheet_('Orders', COLS), cur = readOrders_(), idx = {}, t = now_();
+    cur.forEach(function (r, i) { idx[String(r[0])] = i; });
+    var first = cur.length === 0;
+    var add = 0, chg = 0, cls = 0, same = 0, sample = { added: [], changed: [], closed: [] }, seen = {};
+    inc.forEach(function (r) {
+      var id = String(r[0]); if (seen[id]) return; seen[id] = 1;
+      var i = idx[id];
+      if (i === undefined) {
+        add++; if (sample.added.length < 5) sample.added.push(id);
+        if (commit) { var nr = r.slice(0, NDATA).concat(first ? [String(r[2]).slice(0, 10), ''] : [t, t]); idx[id] = cur.length; cur.push(nr); }
+        return;
+      }
+      var old = cur[i], before = state_(old[1]), after = state_(r[1]);
+      var changed = String(old[1]).replace(/\s+/g, ' ').trim() !== String(r[1]).replace(/\s+/g, ' ').trim() || String(old[11]).trim() !== String(r[11]).trim();
+      if (changed) {
+        if (after === 'CLSD' && before !== 'CLSD') { cls++; if (sample.closed.length < 5) sample.closed.push(id); }
+        else { chg++; if (sample.changed.length < 5) sample.changed.push(id); }
+      } else same++;
+      if (commit) { var keep = [old[14], changed ? t : old[15]]; cur[i] = r.slice(0, NDATA).concat(keep); }
+    });
+    var res = { ok: true, rows: n, added: add, changed: chg, closed: cls, same: same, sample: sample };
+    if (commit) {
+      var out = cur.map(function (r) { return r.map(function (v, k) { return (k === 10 || k === 12) ? Number(v) || 0 : (v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v)); }); });
+      if (o.getMaxRows() < out.length + 1) o.insertRowsAfter(o.getMaxRows(), out.length + 1 - o.getMaxRows());
+      o.getRange(2, 1, out.length, COLS.length).setNumberFormat('@').setValues(out);
+      o.getRange(2, 11, out.length, 1).setNumberFormat('#,##0.00'); o.getRange(2, 13, out.length, 1).setNumberFormat('#,##0.00');
+      st.getRange(2, 1, n, NDATA).clearContent();
+      props_().setProperty('LAST_IMPORT', t);
+      sheet_('ImportLog').appendRow([t, user, source, n, add, chg, cls, same]);
+      buildPayload_();
+    }
+    return res;
+  } finally { lock.releaseLock(); }
+}
+
+/* อนาคต: SAP ส่งไฟล์ .xlsx เข้าโฟลเดอร์ Drive แล้วดึงเองทุกเช้า (ต้องเปิดบริการ Drive API ในโปรเจกต์ — ตั้งไว้ใน appsscript.json แล้ว) */
+var HEAD_MAP = ['ใบสั่ง', 'สถานะระบบ', 'สร้างเมื่อ', 'คำอธิบาย', 'พท.ซ่อมบำรุง', 'ป้อนโดย', 'ศูนย์งานหลัก', 'ประเภทธุรกิจ', 'ประเภทใบสั่ง', 'กิจกรรมซ่อม', 'ผลรวม (ตามแผน)', 'สถานะผู้ใช้', 'ผลรวม (ค่าจริง)', 'คำอธิบาย'];
+function mapHeader_(head) {
+  var used = {}, pos = [];
+  HEAD_MAP.forEach(function (h) { var j = -1; for (var i = 0; i < head.length; i++) if (String(head[i]).trim() === h && !used[i]) { j = i; break; } if (j >= 0) used[j] = 1; pos.push(j); });
+  return pos;
+}
+function importFromDrive() {
+  var s = settings_(), folderId = props_().getProperty('DRIVE_FOLDER'); if (!folderId) return 'ยังไม่ได้ตั้งโฟลเดอร์ (Script property DRIVE_FOLDER)';
+  var done = JSON.parse(props_().getProperty('DRIVE_DONE') || '[]'), it = DriveApp.getFolderById(folderId).getFiles(), best = null;
+  while (it.hasNext()) { var f = it.next(); if (/\.xlsx?$/i.test(f.getName()) && done.indexOf(f.getId()) < 0 && (!best || f.getLastUpdated() > best.getLastUpdated())) best = f; }
+  if (!best) return 'ไม่มีไฟล์ใหม่';
+  var r = importFileId(best.getId(), 'Drive: ' + best.getName());
+  done.push(best.getId()); props_().setProperty('DRIVE_DONE', JSON.stringify(done.slice(-50)));
+  return r;
+}
+function importFileId(fileId, source) {
+  var conv = Drive.Files.copy({ name: 'tmp-import', mimeType: 'application/vnd.google-apps.spreadsheet' }, fileId);
+  try {
+    var vals = SpreadsheetApp.openById(conv.id).getSheets()[0].getDataRange().getValues();
+    var pos = mapHeader_(vals[0]); if (pos[0] < 0) return 'ไม่พบคอลัมน์ ใบสั่ง';
+    var rows = vals.slice(1).map(function (r) { return pos.map(function (j, k) { var v = j < 0 ? '' : r[j]; if (v instanceof Date) v = Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); return k === 0 ? String(v).replace(/\.0+$/, '') : v; }); });
+    var st = sheet_('Staging', COLS.slice(0, NDATA)); if (st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, NDATA).clearContent();
+    for (var i = 0; i < rows.length; i += 5000) importChunk_(rows.slice(i, i + 5000));
+    return JSON.stringify(mergeStaging_(true, 'อัตโนมัติ', source || 'Drive'));
+  } finally { DriveApp.getFileById(conv.id).setTrashed(true); }
+}
+
+/* ---------- สรุปข้อความ ---------- */
+function age_(d) { var t = new Date(String(d).slice(0, 10) + 'T00:00:00+07:00'); return isNaN(t) ? 0 : Math.floor((Date.now() - t.getTime()) / 864e5); }
+function stats_(office) {
+  var p = payload_(), s = settings_(), rows = p.rows.filter(function (r) { return !office || r[7] === office; });
+  var st = { office: office, name: OFFICES[office] || 'ทุก กฟฟ.', open: rows.length, prog: 0, teco: 0, urgent: 0, long: 0, wc: {}, at: p.lastImport || p.at, rows: rows };
+  rows.forEach(function (r) {
+    var state = state_(r[1]);
+    if (state === 'TECO') { st.teco++; return; }
+    st.prog++; st.wc[r[6]] = (st.wc[r[6]] || 0) + 1;
+    if (String(r[3]).indexOf(s.urgentWord) >= 0) st.urgent++;
+    if (age_(r[2]) > s.longDays) st.long++;
+  });
+  return st;
+}
+function fmt_(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function summaryText_(office) {
+  var s = stats_(office), top = Object.keys(s.wc).sort(function (a, b) { return s.wc[b] - s.wc[a]; }).slice(0, 3);
+  return 'สรุปใบสั่งค้าง ' + s.name + ' (' + Utilities.formatDate(new Date(), TZ, 'd/M/yyyy') + ')\n' +
+    'ค้างรวม ' + fmt_(s.open) + ' ใบ\n' +
+    '  ระหว่างทำ ' + fmt_(s.prog) + ' · รอปิด TECO ' + fmt_(s.teco) + '\n' +
+    'ด่วนมาก ยังไม่ปิด ' + fmt_(s.urgent) + '\n' +
+    'ค้างเกิน ' + settings_().longDays + ' วัน ' + fmt_(s.long) + '\n' +
+    (top.length ? 'ศูนย์งานค้างมาก: ' + top.map(function (k) { return k + ' ' + s.wc[k]; }).join(' · ') + '\n' : '') +
+    'ข้อมูล SAP ล่าสุด ' + String(s.at).slice(0, 10) + '\n' +
+    'ดูรายการ: https://aloofpea-aul.github.io/orders/';
+}
+function listText_(office, kind) {
+  var s = stats_(office), set = settings_(), title, rows = s.rows.filter(function (r) {
+    var st = state_(r[1]);
+    if (kind === 'teco') return st === 'TECO';
+    if (st === 'TECO') return false;
+    if (kind === 'urgent') return String(r[3]).indexOf(set.urgentWord) >= 0;
+    if (kind === 'long') return age_(r[2]) > set.longDays;
+    return true;
+  }).sort(function (a, b) { return String(a[2]).localeCompare(String(b[2])); });
+  title = { teco: 'รอปิด TECO', urgent: 'ด่วนมาก ยังไม่ปิด', long: 'ค้างเกิน ' + set.longDays + ' วัน' }[kind];
+  return title + ' · ' + s.name + ' ' + fmt_(rows.length) + ' ใบ\n(เก่าสุด 10 ใบ)\n' +
+    rows.slice(0, 10).map(function (r) { return '• ' + r[0] + ' ' + age_(r[2]) + ' วัน\n  ' + String(r[3]).slice(0, 40) + (r[13] && r[13] !== '-' ? ' · ' + String(r[13]).slice(0, 30) : ''); }).join('\n');
+}
+var STATUS_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
+function orderText_(id) {
+  var r = readOrders_().filter(function (x) { return String(x[0]) === id; })[0];
+  if (!r) return 'ไม่พบใบสั่ง ' + id;
+  var codes = String(r[1]).trim().split(/\s+/);
+  return 'ใบสั่ง ' + id + ' (' + r[8] + ' · ' + r[7] + ')\n' + r[3] + (r[13] ? '\n' + r[13] : '') +
+    '\nสถานะ: ' + codes.map(function (c) { return STATUS_TH[c] || c; }).join(' · ') +
+    '\nสร้าง ' + String(r[2]).slice(0, 10) + (state_(r[1]) === 'CLSD' ? '' : ' · ค้าง ' + age_(r[2]) + ' วัน') +
+    '\nศูนย์งาน ' + r[6] + ' · แผน ' + fmt_(Number(r[10]).toFixed(2)) + ' / จริง ' + fmt_(Number(r[12]).toFixed(2)) + ' บาท';
+}
+
+/* ---------- LINE ---------- */
+function lineApi_(method, path, payload) {
+  var tok = props_().getProperty('LINE_TOKEN'); if (!tok) throw new Error('ยังไม่ได้ตั้ง LINE token');
+  var opt = { method: method, headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true, contentType: 'application/json' };
+  if (payload) opt.payload = JSON.stringify(payload);
+  var res = UrlFetchApp.fetch('https://api.line.me' + path, opt), code = res.getResponseCode(), txt = res.getContentText();
+  if (code >= 300) throw new Error('LINE ' + code + ': ' + txt);
+  return txt ? JSON.parse(txt) : {};
+}
+function reply_(token, text) { lineApi_('post', '/v2/bot/message/reply', { replyToken: token, messages: [{ type: 'text', text: String(text).slice(0, 4900) }] }); }
+function lineWebhook_(events) {
+  events.forEach(function (ev) {
+    var src = ev.source || {}, gid = src.groupId || src.roomId;
+    if (gid && !props_().getProperty('LINE_GROUP')) props_().setProperty('LINE_GROUP', gid);
+    if (ev.type === 'join' && ev.replyToken) { reply_(ev.replyToken, 'สวัสดีครับ บอทสถานะใบสั่ง\nพิมพ์: ใบสั่ง · ด่วน · TECO · ค้างนาน · หรือเลขใบสั่ง\n(ตอบเมื่อถามเท่านั้น ไม่เสียโควต้า)'); return; }
+    if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text' || !ev.replyToken) return;
+    var t = String(ev.message.text).trim(), office = (t.match(/K04[1-6]/i) || [settings_().office])[0].toUpperCase(), out = null;
+    var idm = t.match(/\b(\d{10,12})\b/);
+    if (idm) out = orderText_(idm[1]);
+    else if (/^(ใบสั่ง|สรุป)/.test(t)) out = summaryText_(office);
+    else if (/^ด่วน/.test(t)) out = listText_(office, 'urgent');
+    else if (/^teco/i.test(t)) out = listText_(office, 'teco');
+    else if (/^(ค้างนาน|เกิน\s*90)/.test(t)) out = listText_(office, 'long');
+    else if (/^(วิธีใช้|help|\?)$/i.test(t)) out = 'คำสั่ง: ใบสั่ง · ด่วน · TECO · ค้างนาน · เลขใบสั่ง\nเติม K041–K046 ต่อท้ายเพื่อดู กฟฟ. อื่น เช่น "ใบสั่ง K043"';
+    if (out) reply_(ev.replyToken, out);
+  });
+}
+function lineInfo_() {
+  var info = { ready: !!props_().getProperty('LINE_TOKEN'), group: !!props_().getProperty('LINE_GROUP'), limit: 300, used: null, members: null, estimate: Number(settings_().members) || 20 };
+  if (!info.ready) return info;
+  try { var q = lineApi_('get', '/v2/bot/message/quota'); if (q.type === 'limited') info.limit = q.value; else info.limit = 0; } catch (e) { info.err = String(e); }
+  try { info.used = lineApi_('get', '/v2/bot/message/quota/consumption').totalUsage; } catch (e) { info.err = String(e); }
+  var g = props_().getProperty('LINE_GROUP');
+  if (g) { try { info.members = lineApi_('get', '/v2/bot/group/' + g + '/members/count').count; } catch (e) { try { info.members = lineApi_('get', '/v2/bot/room/' + g + '/members/count').count; } catch (e2) {} } }
+  try { info.bot = lineApi_('get', '/v2/bot/info').displayName; } catch (e) {}
+  return info;
+}
+function quotaOk_(info) {
+  var m = info.members || info.estimate, lim = info.limit;
+  if (!lim) return { ok: true, m: m };
+  return { ok: (Number(info.used) || 0) + m <= lim * (Number(settings_().stopPct) || 80) / 100, m: m };
+}
+function log_(kind, to, members, note) { sheet_('LineLog', ['ts', 'kind', 'to', 'members', 'note']).appendRow([now_(), kind, to, members, note]); }
+function pushSummary_(kind, force) {
+  var g = props_().getProperty('LINE_GROUP'); if (!g) return { error: 'ยังไม่มีกลุ่ม LINE — เชิญบอทเข้ากลุ่มก่อน' };
+  var info = lineInfo_(), q = quotaOk_(info);
+  if (!q.ok && !force) { log_('skip-' + kind, g, q.m, 'เกินเกณฑ์โควต้า'); return { ok: false, skipped: 'quota' }; }
+  var text = kind === 'urgent' ? arguments[2] : summaryText_(settings_().office);
+  lineApi_('post', '/v2/bot/message/push', { to: g, messages: [{ type: 'text', text: text }] });
+  log_(kind, g, q.m, ''); return { ok: true, members: q.m };
+}
+/* ทุกเช้า: จันทร์ส่งสรุป · ใบด่วนที่เพิ่งค้างครบ urgentDays วัน ส่งรวมเป็นข้อความเดียว (ไม่เกิน urgentCap ครั้ง/เดือน) */
+function dailyJob() {
+  if (props_().getProperty('DRIVE_FOLDER')) { try { importFromDrive(); } catch (e) { log_('drive-error', '', 0, String(e)); } }
+  var s = settings_(); if (!props_().getProperty('LINE_TOKEN') || !props_().getProperty('LINE_GROUP')) return;
+  var dow = Number(Utilities.formatDate(new Date(), TZ, 'u'));
+  if (s.autoWeekly && dow === 1) { try { pushSummary_('weekly'); } catch (e) { log_('error', '', 0, String(e)); } }
+  if (!s.autoUrgent) return;
+  var mk = 'URG_' + Utilities.formatDate(new Date(), TZ, 'yyyyMM'), sent = Number(props_().getProperty(mk) || 0);
+  if (sent >= s.urgentCap) return;
+  var done = JSON.parse(props_().getProperty('URG_DONE') || '[]');
+  var hits = stats_(s.office).rows.filter(function (r) { return state_(r[1]) !== 'TECO' && String(r[3]).indexOf(s.urgentWord) >= 0 && age_(r[2]) >= s.urgentDays && age_(r[2]) <= s.urgentDays + 7 && done.indexOf(r[0]) < 0; });
+  if (!hits.length) return;
+  var text = 'ใบด่วนค้างเกิน ' + s.urgentDays + ' วัน · ' + OFFICES[s.office] + ' ' + hits.length + ' ใบ\n' + hits.slice(0, 15).map(function (r) { return '• ' + r[0] + ' ' + age_(r[2]) + ' วัน · ' + (r[13] || r[6]); }).join('\n') + '\nhttps://aloofpea-aul.github.io/orders/';
+  try {
+    var res = pushSummary_('urgent', false, text);
+    if (res.ok) { props_().setProperty(mk, String(sent + 1)); props_().setProperty('URG_DONE', JSON.stringify(done.concat(hits.map(function (r) { return r[0]; })).slice(-3000))); }
+  } catch (e) { log_('error', '', 0, String(e)); }
+}

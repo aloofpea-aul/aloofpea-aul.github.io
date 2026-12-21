@@ -1,0 +1,13 @@
+{
+  "name": "สถานะใบสั่ง SAP · กฟส.อ่าวลึก",
+  "short_name": "สถานะใบสั่ง",
+  "start_url": "/orders/index.html",
+  "scope": "/orders/",
+  "display": "standalone",
+  "background_color": "#F4F2F6",
+  "theme_color": "#74045F",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
