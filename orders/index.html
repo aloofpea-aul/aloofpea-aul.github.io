@@ -64,6 +64,7 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;min-height:38px;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--pea);border-color:var(--pea);color:#fff}
+.chip.zero:not(.on){opacity:.45}
 select.f{border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:40px;background:#fff}
 .tbl{overflow-x:auto}
 table.t{border-collapse:separate;border-spacing:0;width:100%;min-width:980px;font-size:14px}
@@ -302,34 +303,51 @@ function render() {
   var per = {}; S.p.rows.forEach(function (r) { var o = r[7]; per[o] = per[o] || [0, 0]; per[o][st(r) === 'TECO' ? 1 : 0]++; });
   var keys = Object.keys(OFF), m2 = Math.max.apply(null, keys.map(function (o) { return per[o] ? per[o][0] + per[o][1] : 0; }).concat([1]));
   $('offbars').innerHTML = keys.map(function (o) { var v = per[o] || [0, 0]; return '<div class="bar" data-off="' + o + '"><span class="lb" style="font-weight:' + (o === S.office ? 700 : 400) + '">' + o + ' ' + OFF[o] + '</span><span class="tr" style="background:none"><i style="width:' + (v[0] / m2 * 100) + '%;background:var(--pea)"></i><i style="width:' + (v[1] / m2 * 100) + '%;background:var(--blue)"></i></span><span class="v"><b>' + fmt(v[0] + v[1]) + '</b> <span class="sub">(' + v[0] + '/' + v[1] + ')</span></span></div>'; }).join('');
-  renderChips(s); fillSelects(rows); renderList();
+  renderList();
 }
 var FILTERS = [['open', 'ค้างรวม'], ['prog', 'ระหว่างทำ'], ['urg', 'ด่วนมาก'], ['long', 'เกิน 90 วัน'], ['teco', 'รอปิด TECO'], ['new', 'ใหม่ 3 วัน'], ['note', 'มีบันทึก']];
-function renderChips(s) {
-  var n = { open: s.open, prog: s.prog, urg: s.urg, long: s.long, teco: s.teco, nw: s.nw };
-  $('chips').innerHTML = FILTERS.map(function (f) { var c = f[0] === 'new' ? n.nw : n[f[0]]; var l = f[0] === 'long' ? 'เกิน ' + longDays() + ' วัน' : f[1]; return '<button type="button" class="chip' + (S.f === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + l + (c !== undefined ? ' ' + fmt(c) : '') + '</button>'; }).join('');
+/* เงื่อนไขของปุ่ม (ค้างรวม/ด่วน/TECO …) */
+function chipOk(f, r) {
+  var s = st(r), notes = (S.p && S.p.notes) || {};
+  if (f === 'prog') return s !== 'TECO';
+  if (f === 'teco') return s === 'TECO';
+  if (f === 'urg') return isUrg(r);
+  if (f === 'long') return s !== 'TECO' && age(r[2]) > longDays();
+  if (f === 'new') return isNew(r);
+  if (f === 'note') return !!notes[r[0]];
+  if (f && f.indexOf('age') === 0) { var B = [[0, 7], [8, 30], [31, 90], [91, 180], [181, 365], [366, 1e9]][+f.slice(3)], a = age(r[2]); return s !== 'TECO' && a >= B[0] && a <= B[1]; }
+  return true;
 }
-function fillSelects(rows) {
-  var t = {}, w = {}; rows.forEach(function (r) { t[r[8]] = (t[r[8]] || 0) + 1; w[r[6]] = (w[r[6]] || 0) + 1; });
-  var opt = function (o, all, cur) { return '<option value="">' + all + '</option>' + Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(k) + ' (' + o[k] + ')</option>'; }).join(''); };
-  $('fType').innerHTML = opt(t, 'ทุกประเภทใบสั่ง', S.type); $('fWc').innerHTML = opt(w, 'ทุกศูนย์งาน', S.wc);
-}
-function filtered() {
-  var q = S.q.trim().toLowerCase(), notes = (S.p && S.p.notes) || {}, ld = longDays();
-  var out = rowsOf().filter(function (r) {
-    var s = st(r);
-    if (S.f === 'prog' && s === 'TECO') return false;
-    if (S.f === 'teco' && s !== 'TECO') return false;
-    if (S.f === 'urg' && !isUrg(r)) return false;
-    if (S.f === 'long' && (s === 'TECO' || age(r[2]) <= ld)) return false;
-    if (S.f === 'new' && !isNew(r)) return false;
-    if (S.f === 'note' && !notes[r[0]]) return false;
-    if (S.f && S.f.indexOf('age') === 0) { var B = [[0, 7], [8, 30], [31, 90], [91, 180], [181, 365], [366, 1e9]][+S.f.slice(3)], a = age(r[2]); if (s === 'TECO' || a < B[0] || a > B[1]) return false; }
-    if (S.type && r[8] !== S.type) return false;
-    if (S.wc && r[6] !== S.wc) return false;
+/* กรองทุกเงื่อนไข ยกเว้นตัวที่ระบุใน skip ('f' | 'type' | 'wc') — ใช้นับตัวเลือกของแต่ละตัวกรองให้สัมพันธ์กัน */
+function base(skip) {
+  var q = S.q.trim().toLowerCase(), notes = (S.p && S.p.notes) || {};
+  return rowsOf().filter(function (r) {
+    if (skip !== 'f' && !chipOk(S.f, r)) return false;
+    if (skip !== 'type' && S.type && r[8] !== S.type) return false;
+    if (skip !== 'wc' && S.wc && r[6] !== S.wc) return false;
     if (q) { var n = notes[r[0]], hay = (r[0] + ' ' + r[3] + ' ' + r[13] + ' ' + r[6] + ' ' + r[4] + ' ' + r[8] + ' ' + (n ? n.owner + ' ' + n.list.map(function (x) { return x.text; }).join(' ') : '')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
     return true;
   });
+}
+function renderChips() {
+  var rows = base('f');
+  $('chips').innerHTML = FILTERS.map(function (f) {
+    var c = 0; rows.forEach(function (r) { if (chipOk(f[0], r)) c++; });
+    var l = f[0] === 'long' ? 'เกิน ' + longDays() + ' วัน' : f[1];
+    return '<button type="button" class="chip' + (S.f === f[0] ? ' on' : '') + (c ? '' : ' zero') + '" data-f="' + f[0] + '">' + l + ' ' + fmt(c) + '</button>';
+  }).join('');
+}
+function fillSelects() {
+  var t = {}, w = {};
+  base('type').forEach(function (r) { t[r[8]] = (t[r[8]] || 0) + 1; });
+  base('wc').forEach(function (r) { w[r[6]] = (w[r[6]] || 0) + 1; });
+  if (S.type && !t[S.type]) t[S.type] = 0;   // ค่าที่เลือกอยู่ยังแสดง (0) ให้เห็นและกดล้างได้
+  if (S.wc && !w[S.wc]) w[S.wc] = 0;
+  var opt = function (o, all, cur) { return '<option value="">' + all + '</option>' + Object.keys(o).sort(function (a, b) { return o[b] - o[a] || a.localeCompare(b); }).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(k) + ' (' + fmt(o[k]) + ')</option>'; }).join(''); };
+  $('fType').innerHTML = opt(t, 'ทุกประเภทใบสั่ง', S.type); $('fWc').innerHTML = opt(w, 'ทุกศูนย์งาน', S.wc);
+}
+function filtered() {
+  var out = base('');
   var sorters = {
     pri: function (a, b) { return (isUrg(b) - isUrg(a)) || ((st(a) === 'TECO') - (st(b) === 'TECO')) || String(a[2]).localeCompare(String(b[2])); },
     old: function (a, b) { return String(a[2]).localeCompare(String(b[2])); },
@@ -349,6 +367,7 @@ function tags(r) {
 function ageCls(r) { var a = age(r[2]); return st(r) === 'TECO' ? 'a-mid' : a > longDays() ? 'a-bad' : a > 30 ? 'a-mid' : 'a-ok'; }
 function place(r) { var p = r[13] && r[13] !== '-' ? r[13] : ''; return p; }
 function renderList() {
+  renderChips(); fillSelects();
   var all = filtered(), rows = all.slice(0, S.limit);
   $('tbody').innerHTML = rows.length ? rows.map(function (r) { return '<tr data-id="' + esc(r[0]) + '"><td><a href="#o/' + esc(r[0]) + '" style="font-weight:600">' + esc(r[0]) + '</a></td><td><div>' + esc(r[3]) + '</div><div class="sub">' + esc(place(r)) + '</div></td><td>' + esc(r[8]) + '</td><td>' + esc(r[6]) + '</td><td>' + tags(r) + '</td><td>' + thDate(r[2]) + '</td><td class="age ' + ageCls(r) + '">' + fmt(age(r[2])) + ' วัน</td><td>' + money(r[10]) + ' / ' + money(r[12]) + '</td></tr>'; }).join('') : '<tr><td colspan="8" class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</td></tr>';
   $('cards').innerHTML = rows.length ? rows.map(function (r) { return '<div class="oc" data-id="' + esc(r[0]) + '" role="button" tabindex="0"><div class="h"><b>' + esc(r[0]) + '</b><span class="age ' + ageCls(r) + '">' + fmt(age(r[2])) + ' วัน</span></div><div>' + esc(r[3]) + (place(r) ? ' · <span class="sub">' + esc(place(r)) + '</span>' : '') + '</div><div style="margin-top:4px">' + tags(r) + '<span class="tag t-crtd">' + esc(r[8]) + '</span><span class="tag t-crtd">' + esc(r[6]) + '</span></div></div>'; }).join('') : '<div class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</div>';
