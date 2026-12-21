@@ -114,6 +114,8 @@ details.more summary{color:var(--pea);cursor:pointer;font-size:12.5px}
 /* กรอบอนุมัติ/ช่องลงนาม ชิดโซนล่างของหน้าเสมอ เว้นขอบล่าง 5 มม. + ขอบกระดาษ 6 มม. ≈ 11 มม. (ต้นฉบับ ≈ 12 มม.)
    แบ่งหน้าด้วยการจัดวางปกติก่อน แล้วค่อยใส่ .pinned ให้ดันลงล่าง */
 .page .tobottom{padding-bottom:5mm}
+#sheets.hl .page .hv{background:#fff1a6;box-shadow:0 0 0 1px #fff1a6;border-radius:2px}
+@media print{.page .hv{background:none!important;box-shadow:none!important}}
 .cmsig .sc{padding-right:22mm}
 .page.pinned{display:flex;flex-direction:column}.page.pinned>*{flex-shrink:0}.page.pinned>.tobottom{margin-top:auto}
 /* ช่องลงนามอยู่ที่เดิม (ต่อจากข้อความ) · เฉพาะกรอบอนุมัติที่ลงไปชิดล่าง */
@@ -451,106 +453,109 @@ function W(j){const h=j.kind==='hire',one=j.inspect==='single';return{act:h?'จ
 const lbl=(j,t)=>j.kind==='hire'?t.replace(/ซื้อ/g,'จ้าง'):t;
 let DEPTS=SET.depts;
 function setDept(j,d){const x=DEPTS[d]||{};j.dept=d;j.deptFull=d+SET.office;j.deptCode=x.code||'';j.headAbbr=x.head||'';j.headShort=(x.head||'')+SET.office;if(x.cc)j.cc=x.cc;if(x.acc)j.acc=x.acc;if(x.accName)j.accName=x.accName}
-const E=(f,s)=>`<span data-e="${f}">${s}</span>`;
+const E=(f,s)=>`<span data-e="${f}" class="hv">${s}</span>`;
+/* ไฮไลต์ข้อความที่มาจากข้อมูลงาน — เห็นบนจอเท่านั้น ตอนพิมพ์เป็นตัวดำปกติ */
+const hv=x=>{const t=String(x??'');return t.trim()?`<span class="hv">${t}</span>`:t};
+const hvIn=(t,part)=>part&&t.includes(part)?t.replace(part,hv(part)):t;
 function memoHead(j,k,o){const d=j.docs[k]||{},ov=d.ov||{};
  return `<img class="logo" src="${LOGO}">
- <div class="mh"><div>จาก</div><div>${E('from',esc(ov.from||o.from))}</div><div>ถึง</div><div>${esc(ov.to||o.to)}</div>
- <div>เลขที่</div><div>${docNo(j,k)}</div><div>วันที่</div><div>${thDate(d.date)}</div></div>
- <div class="subj"><div>เรื่อง</div><div>${esc(ov.subj||o.subj)}</div></div>
+ <div class="mh"><div>จาก</div><div>${E('from',esc(ov.from||o.from))}</div><div>ถึง</div><div>${hv(esc(ov.to||o.to))}</div>
+ <div>เลขที่</div><div>${hv(docNo(j,k))}</div><div>วันที่</div><div>${hv(thDate(d.date))}</div></div>
+ <div class="subj"><div>เรื่อง</div><div>${hvIn(esc(ov.subj||o.subj),esc(j.title))}</div></div>
  <div class="gap"></div>
- <div class="subj"><div>เรียน</div><div>${esc(ov.attn||o.attn)}</div></div><div class="gap"></div>`}
-function itemTable(j,c){const r=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${esc(i.name)}</td><td class="ctr">${i.qty} ${esc(i.unit)}</td><td class="r">${money(i.price)}</td><td class="r">${money(i.qty*i.price)}</td></tr>`).join('');
+ <div class="subj"><div>เรียน</div><div>${hv(esc(ov.attn||o.attn))}</div></div><div class="gap"></div>`}
+function itemTable(j,c){const r=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td class="ctr">${hv(i.qty)} ${hv(esc(i.unit))}</td><td class="r">${hv(money(i.price))}</td><td class="r">${hv(money(i.qty*i.price))}</td></tr>`).join('');
  return `<table class="t t15" style="margin-left:-6mm;width:calc(100% + 6mm)"><colgroup><col style="width:13mm"><col><col style="width:22mm"><col style="width:32mm"><col style="width:40mm"></colgroup>
  <tr><th>ลำดับ</th><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย (บาท)</th><th>รวมเป็นเงินทั้งสิ้น</th></tr>${r}
- <tr><td colspan="4" class="r"><b>(${bahtText(c.total)})&nbsp; รวมเป็นเงิน (บาท)</b></td><td class="r"><b>${money(c.total)}</b></td></tr>
- <tr><td colspan="4" class="r"><b>ภาษีมูลค่าเพิ่ม 7 %</b></td><td class="r"><b>${money(c.vat)}</b></td></tr>
- <tr><td colspan="4" class="r"><b>ราคา${w.goods}รวม</b></td><td class="r"><b>${money(c.net)}</b></td></tr></table>`}
+ <tr><td colspan="4" class="r"><b>(${hv(bahtText(c.total))})&nbsp; รวมเป็นเงิน (บาท)</b></td><td class="r"><b>${hv(money(c.total))}</b></td></tr>
+ <tr><td colspan="4" class="r"><b>ภาษีมูลค่าเพิ่ม 7 %</b></td><td class="r"><b>${hv(money(c.vat))}</b></td></tr>
+ <tr><td colspan="4" class="r"><b>ราคา${w.goods}รวม</b></td><td class="r"><b>${hv(money(c.net))}</b></td></tr></table>`}
 const hA=j=>j.headAbbr||((DEPTS[j.dept]||{}).head)||String(j.headShort||'').replace(SET.office,'')||'หผ.';
 function approverBox(j,k,lines){const d=j.docs[k]||{},ov=d.ov||{};const L=(ov.box||lines.join('\n')).split('\n');const ap=(d.ap&&(d.ap.name||'').trim())?d.ap:(j.approver||{});
- return `<div class="box"><div>${esc(L[0])}</div>${L.slice(1).map(l=>`<div class="l">${esc(l)}</div>`).join('')}
+ return `<div class="box"><div>${hv(esc(L[0]))}</div>${L.slice(1).map(l=>`<div class="l">${hv(esc(l))}</div>`).join('')}
  <div class="gap2"></div><div class="gap2"></div><div class="gap"></div>
- <div class="sc">(${esc(withPre(ap.name))})</div>${String(ap.pos||'').split('\n').filter(x=>x.trim()).map(x=>`<div class="sc">${esc(x)}</div>`).join('')}<div class="sc">${thDate(d.date)}</div><div class="gap"></div></div>`}
-function signer(p,extra){return `<div class="sc">(${esc(withPre(p.name))})</div><div class="sc">${esc(p.pos)}</div>${(extra||[]).map(x=>`<div class="sc">${esc(x)}</div>`).join('')}`}
+ <div class="sc">(${hv(esc(withPre(ap.name)))})</div>${String(ap.pos||'').split('\n').filter(x=>x.trim()).map(x=>`<div class="sc">${hv(esc(x))}</div>`).join('')}<div class="sc">${hv(thDate(d.date))}</div><div class="gap"></div></div>`}
+function signer(p,extra){return `<div class="sc">(${hv(esc(withPre(p.name)))})</div><div class="sc">${hv(esc(p.pos))}</div>${(extra||[]).map(x=>`<div class="sc">${hv(esc(x))}</div>`).join('')}`}
 const closing=(j,k,def)=>esc(((j.docs[k]||{}).ov||{}).close||def);
 const P=(s,c='in')=>`<p class="${c}">${s}</p>`;
 const PK=(s,c='in')=>`<p class="${c} kwn">${s}</p>`;   // คำลงท้าย: ไปหน้าใหม่พร้อมช่องลงนามเสมอ
 
-function R_d1(j,c){const auth=`ตามคำสั่งการไฟฟ้าส่วนภูมิภาค ที่ ${SET.authNo} เรื่อง มอบอำนาจดำเนินการจัดซื้อจัดจ้างจัดเช่า สั่ง ณ วันที่ ${thDate(SET.authDate)} ข้อ 2 การแต่งตั้งคณะกรรมการหรือบุคคลใดบุคคลหนึ่งในการจัดทำร่างขอบเขตของงานฯ กำหนดราคากลาง รวมถึงให้ความเห็นชอบร่างฯ ข้อ 2.2 ผู้จัดการการไฟฟ้าส่วนภูมิภาค...สาขา หรือผู้รักษาการแทนตำแหน่งดังกล่าว กรณีวงเงินที่จะจัดซื้อ จัดจ้างจัดเช่าครั้งหนึ่งไม่เกิน ${SET.authLimit} นั้น`;
- const rows=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${esc(i.name)}</td><td class="ctr">${i.qty}</td><td class="ctr">${esc(i.unit)}</td></tr>`).join('');
+function R_d1(j,c){const auth=`ตามคำสั่งการไฟฟ้าส่วนภูมิภาค ที่ ${SET.authNo} เรื่อง มอบอำนาจดำเนินการจัดซื้อจัดจ้างจัดเช่า สั่ง ณ วันที่ ${hv(thDate(SET.authDate))} ข้อ 2 การแต่งตั้งคณะกรรมการหรือบุคคลใดบุคคลหนึ่งในการจัดทำร่างขอบเขตของงานฯ กำหนดราคากลาง รวมถึงให้ความเห็นชอบร่างฯ ข้อ 2.2 ผู้จัดการการไฟฟ้าส่วนภูมิภาค...สาขา หรือผู้รักษาการแทนตำแหน่งดังกล่าว กรณีวงเงินที่จะจัดซื้อ จัดจ้างจัดเช่าครั้งหนึ่งไม่เกิน ${SET.authLimit} นั้น`;
+ const rows=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td class="ctr">${hv(i.qty)}</td><td class="ctr">${hv(esc(i.unit))}</td></tr>`).join('');
  return `<div class="page">${memoHead(j,'d1',{from:j.deptFull,to:SET.office,subj:`ขออนุมัติแต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตของงาน (TOR) พร้อมกำหนดหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอและกำหนดราคากลางในการ${w.act}${j.title}`,attn:`ผจก.${SET.office}`})}
  ${P(auth)}<div class="gap"></div>
- ${P(`เพื่อให้สอดคล้องตามระเบียบกระทรวงการคลังว่าด้วยหลักเกณฑ์การจัดซื้อจัดจ้าง และการบริหารพัสดุภาครัฐ พ.ศ.2560 จึงขอแต่งตั้ง ${esc(withPre(j.officer.name))} ${esc(j.officer.pos)} เป็นเจ้าหน้าที่จัดทำร่างขอบเขตงานและกำหนดราคากลาง ในการ${w.act}${esc(j.title)}จำนวน ${c.n} รายการ ${esc(j.purpose)}`)}
+ ${P(`เพื่อให้สอดคล้องตามระเบียบกระทรวงการคลังว่าด้วยหลักเกณฑ์การจัดซื้อจัดจ้าง และการบริหารพัสดุภาครัฐ พ.ศ.2560 จึงขอแต่งตั้ง ${hv(esc(withPre(j.officer.name)))} ${hv(esc(j.officer.pos))} เป็นเจ้าหน้าที่จัดทำร่างขอบเขตงานและกำหนดราคากลาง ในการ${w.act}${hv(esc(j.title))}จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}
  <table class="t" style="width:120mm;margin-left:20mm"><colgroup><col style="width:11mm"><col><col style="width:19mm"><col style="width:17mm"></colgroup><tr><td class="ctr">ที่</td><td class="ctr">รายการ</td><td class="ctr">จำนวน</td><td class="ctr">หน่วย</td></tr>${rows}</table>
- <div class="gap"></div>${P(`โดยเบิกจ่ายจาก${esc(j.budgetType)} รหัสศูนย์ต้นทุน ${esc(j.cc)} รหัสบัญชี ${esc(j.acc)} ${esc(j.accName)}`,'')}
+ <div class="gap"></div>${P(`โดยเบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))}`,'')}
  <div class="gap"></div>${PK(closing(j,'d1','จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบโปรดอนุมัติตามเสนอต่อไป'),'c')}<div class="gap"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc">${approverBox(j,'d1',[`เรียน   ${j.headShort}, เจ้าหน้าที่จัดทำร่างฯ`,'-  อนุมัติตามเสนอ','-  ดำเนินการต่อไป'])}</div><div class="sgn" style="padding-top:6mm">${signer(j.head)}</div></div></div>`}
 
 function R_d2(j,c){return `<div class="page">${memoHead(j,'d2',{from:'เจ้าหน้าที่จัดทำร่างขอบเขตของงานฯ',to:`ผจก.${SET.office}`,subj:`ขอความเห็นชอบร่างขอบเขตของงาน (TOR) พร้อมกำหนดหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอและกำหนดราคากลางในการ${w.act}${j.title}`,attn:`ผจก.${SET.office} ผ่าน ${j.headShort}`})}
- ${P(`ตามอนุมัติ ผจก.${SET.office} ลว.${thDate(j.docs.d1.date)} ได้แต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตของงาน (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ พร้อมกำหนดราคากลางสำหรับงาน${w.act}${esc(j.title)} จำนวน ${c.n} รายการ ${esc(j.purpose)}`)}<div class="gap"></div>
- ${P(`ฉะนั้น เพื่อให้การดำเนินการดังกล่าวสอดคล้องกับพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 นั้น เจ้าหน้าที่จัดทำร่างขอบเขตงานฯ ได้จัดทำร่างขอบเขตของงานหรือรูปแบบรายการสำหรับงาน${w.act}${esc(j.title)} จำนวน ${c.n} รายการ ${esc(j.purpose)} โดยมีรายละเอียดดังนี้`)}<div class="gap"></div>
+ ${P(`ตามอนุมัติ ผจก.${SET.office} ลว.${hv(thDate(j.docs.d1.date))} ได้แต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตของงาน (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ พร้อมกำหนดราคากลางสำหรับงาน${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}<div class="gap"></div>
+ ${P(`ฉะนั้น เพื่อให้การดำเนินการดังกล่าวสอดคล้องกับพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 นั้น เจ้าหน้าที่จัดทำร่างขอบเขตงานฯ ได้จัดทำร่างขอบเขตของงานหรือรูปแบบรายการสำหรับงาน${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))} โดยมีรายละเอียดดังนี้`)}<div class="gap"></div>
  ${P('ขอบเขตงาน (TOR) (ตามเอกสารแนบ)')}<div class="gap"></div>
- ${P(`ราคากลางเป็นเงิน ${money(c.total)} บาท เป็นราคาที่สืบจากท้องตลาด (${esc(j.vendor)} ${esc(j.vendorAddr)})`)}<div class="gap"></div>
+ ${P(`ราคากลางเป็นเงิน ${hv(money(c.total))} บาท เป็นราคาที่สืบจากท้องตลาด (${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))})`)}<div class="gap"></div>
  ${PK(closing(j,'d2','จึงเรียนมาเพื่อพิจารณา เห็นชอบร่างขอบเขตของงาน (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอต่อไป'))}
  <div class="gap2"></div><div class="gap2"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc" style="padding-top:12mm">${approverBox(j,'d2',[`เรียน   ${j.headShort}, เจ้าหน้าที่จัดทำร่างฯ`,'- เห็นชอบร่างฯ/อนุมัติราคากลาง','- ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.officer,['เจ้าหน้าที่จัดทำร่างขอบเขตฯและ','กำหนดราคากลาง'])}</div></div></div>`}
 
-function R_d3(j,c){const quals=[esc(j.bidderQual),'ไม่เป็นบุคคลล้มละลายหรืออยู่ระหว่างเลิกกิจการ','ไม่เป็นผู้ได้รับเอกสิทธิ์หรือความคุ้มกันซึ่งอาจปฏิเสธไม่ยอมขึ้นศาลไทย เว้นแต่รัฐบาลของผู้ยื่นข้อเสนอได้มีคำสั่งให้สละสิทธิและความคุ้มกันเช่นว่านั้น','ไม่เป็นบุคคลซึ่งถูกระบุชื่อไว้ในบัญชีผู้ทิ้งงานหรือได้แจ้งเวียนชื่อเป็นผู้ทิ้งงานของหน่วยงานของรัฐ'];
+function R_d3(j,c){const quals=[hv(esc(j.bidderQual)),'ไม่เป็นบุคคลล้มละลายหรืออยู่ระหว่างเลิกกิจการ','ไม่เป็นผู้ได้รับเอกสิทธิ์หรือความคุ้มกันซึ่งอาจปฏิเสธไม่ยอมขึ้นศาลไทย เว้นแต่รัฐบาลของผู้ยื่นข้อเสนอได้มีคำสั่งให้สละสิทธิและความคุ้มกันเช่นว่านั้น','ไม่เป็นบุคคลซึ่งถูกระบุชื่อไว้ในบัญชีผู้ทิ้งงานหรือได้แจ้งเวียนชื่อเป็นผู้ทิ้งงานของหน่วยงานของรัฐ'];
  const H=(n,t)=>`<div class="gap"></div><p class="kwn">${n}. ${t}</p>`;
- const spec=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${esc(i.name)}</td><td style="">${esc(i.spec).replace(/\n/g,'<br>')}</td></tr>`).join('');
- const money5=`วงเงินในการ${w.act} เบิกจ่ายจาก${esc(j.budgetType)} รหัสศูนย์ต้นทุน ${esc(j.cc)} รหัสบัญชี ${esc(j.acc)} ${esc(j.accName)} เป็นจำนวนเงินทั้งสิ้น ${money(c.net)} บาท (${bahtText(c.net)}) (ไม่รวมภาษีมูลค่าเพิ่ม)`;
- return `<div class="page" data-flow="tor" style="padding-top:14mm"><p class="c"><b>ร่างขอบเขตงาน (Terms of Reference : TOR)</b></p><p class="c"><b>งาน${w.act}${esc(j.title)}</b></p><p class="c"><b>โดยวิธีเฉพาะเจาะจง ตามมาตรา 56 วรรคหนึ่ง(2)(ข)</b></p><div class="gap"></div>
+ const spec=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td style="">${hv(esc(i.spec).replace(/\n/g,'<br>'))}</td></tr>`).join('');
+ const money5=`วงเงินในการ${w.act} เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.net))} บาท (${hv(bahtText(c.net))}) (ไม่รวมภาษีมูลค่าเพิ่ม)`;
+ return `<div class="page" data-flow="tor" style="padding-top:14mm"><p class="c"><b>ร่างขอบเขตงาน (Terms of Reference : TOR)</b></p><p class="c"><b>งาน${w.act}${hv(esc(j.title))}</b></p><p class="c"><b>โดยวิธีเฉพาะเจาะจง ตามมาตรา 56 วรรคหนึ่ง(2)(ข)</b></p><div class="gap"></div>
  ${H(1,'ความเป็นมา')}${P(esc(j.background))}${H(2,'วัตถุประสงค์')}${P(esc(j.objective))}${H(3,'คุณสมบัติของผู้ยื่นข้อเสนอ')}
  ${quals.map((q,x)=>P(`3.${x+1} ${q}`)).join('')}${H(4,'รายละเอียดคุณลักษณะเฉพาะของงาน')}
  <table class="t t14" style="width:150mm;margin-left:10mm"><colgroup><col style="width:13mm"><col style="width:52mm"><col></colgroup><tr><td class="ctr">ลำดับ</td><td class="ctr">รายการ</td><td class="ctr">คุณสมบัติสินค้า</td></tr>${spec}</table>
- ${H(5,`วงเงินในการ${w.act}`)}${P(money5)}${H(6,`ระยะเวลาส่งมอบ${w.item}`)}${P(`ส่งมอบงานภายใน ${j.days} วัน นับถัดจากวันที่ได้รับอนุมัติสั่ง${w.s}`)}${H(7,'หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ')}${P('ใช้เกณฑ์การพิจารณาถึงประโยชน์ของหน่วยงานของรัฐ และวัตถุประสงค์ของการใช้งานเป็นสำคัญ โดยคำนึงเกณฑ์ราคา')}
- ${H(8,'วงเงินงบประมาณ/วงเงินที่ได้รับจัดสรร')}${P(`งบประมาณที่ได้รับจัดสรร เป็นเงิน ${money(c.net)} บาท (${bahtText(c.net)}) (ไม่รวมภาษีมูลค่าเพิ่ม)`)}
+ ${H(5,`วงเงินในการ${w.act}`)}${P(money5)}${H(6,`ระยะเวลาส่งมอบ${w.item}`)}${P(`ส่งมอบงานภายใน ${hv(j.days)} วัน นับถัดจากวันที่ได้รับอนุมัติสั่ง${w.s}`)}${H(7,'หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ')}${P('ใช้เกณฑ์การพิจารณาถึงประโยชน์ของหน่วยงานของรัฐ และวัตถุประสงค์ของการใช้งานเป็นสำคัญ โดยคำนึงเกณฑ์ราคา')}
+ ${H(8,'วงเงินงบประมาณ/วงเงินที่ได้รับจัดสรร')}${P(`งบประมาณที่ได้รับจัดสรร เป็นเงิน ${hv(money(c.net))} บาท (${hv(bahtText(c.net))}) (ไม่รวมภาษีมูลค่าเพิ่ม)`)}
  ${H(9,'งวดงานและการจ่ายเงิน')}${P('ส่งมอบงานงวดเดียวและจ่ายเงินครบตามจำนวนที่ดำเนินการจริง')}
- ${H(10,'อัตราค่าปรับ')}${P(`หากส่งมอบล่าช้าคิดค่าปรับเป็นอัตรารายวัน ร้อยละ ${esc(j.penalty)} ของมูลค่า${w.item}ที่ยังไม่ส่งมอบ`)}
+ ${H(10,'อัตราค่าปรับ')}${P(`หากส่งมอบล่าช้าคิดค่าปรับเป็นอัตรารายวัน ร้อยละ ${hv(esc(j.penalty))} ของมูลค่า${w.item}ที่ยังไม่ส่งมอบ`)}
  <div class="gap2"></div><div class="gap2"></div><div class="signer" style="margin-left:74mm"><div class="sc">(ลงชื่อ)………………………………………</div>${signer(j.officer,['เจ้าหน้าที่ร่างขอบเขตงาน'])}</div></div>`}
 
-function R_d4(j,c){const cm=cmList(j).map((m,x)=>`<div class="in3" style="display:grid;grid-template-columns:52mm 50mm 1fr;gap:0 2mm"><span>${w.single?'':'2.'+(x+1)+' '}${esc(withPre(m.name))}</span><span>${esc(m.pos)}</span><span style="min-width:30mm">${esc(m.role)}</span></div>`).join('');
+function R_d4(j,c){const cm=cmList(j).map((m,x)=>`<div class="in3" style="display:grid;grid-template-columns:52mm 50mm 1fr;gap:0 2mm"><span>${w.single?'':'2.'+(x+1)+' '}${hv(esc(withPre(m.name)))}</span><span>${hv(esc(m.pos))}</span><span style="min-width:30mm">${hv(esc(m.role))}</span></div>`).join('');
  return `<div class="page">${memoHead(j,'d4',{from:j.deptFull,to:SET.office,subj:`รายงานขอ${w.s}${j.title}`,attn:`ผจก.${SET.office}`})}
- ${P(`ด้วย ${esc(j.deptFull)} มีความประสงค์จะ${w.act}${esc(j.title)}จำนวน ${c.n} รายการ ${esc(j.purpose)} และเพื่อให้สอดคล้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ตามมาตรา 56 (2)(ข) และตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 จึงเห็นควรดำเนินการ${w.act}โดยวิธีเฉพาะเจาะจง มีรายละเอียดดังต่อไปนี้`)}<div class="gap"></div>
+ ${P(`ด้วย ${hv(esc(j.deptFull))} มีความประสงค์จะ${w.act}${hv(esc(j.title))}จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))} และเพื่อให้สอดคล้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ตามมาตรา 56 (2)(ข) และตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 จึงเห็นควรดำเนินการ${w.act}โดยวิธีเฉพาะเจาะจง มีรายละเอียดดังต่อไปนี้`)}<div class="gap"></div>
  <p class="in2">1. เหตุผลและความจำเป็นที่ต้อง${w.s}</p>${P(esc(j.reason))}<div class="gap"></div>
- <p class="in2">2. รายละเอียดของ${w.item}ที่${w.s} จำนวน ${c.n} รายการ</p>${itemTable(j,c)}<div class="gap"></div>
- ${P(`3. ราคากลางของ${w.item}ที่จะ${w.s} เป็นราคาจากการสืบหาจากบริษัทฯ/ห้างร้านในท้องถิ่น โดยได้ไปสอบถามราคาจาก ${esc(j.vendor)} ${esc(j.vendorAddr)}`)}
- ${P(`4. วงเงินที่จะ${w.s}เบิกจ่ายจาก${esc(j.budgetType)} รหัสศูนย์ต้นทุน ${esc(j.cc)} รหัสบัญชี ${esc(j.acc)} ${esc(j.accName)} เป็นจำนวนเงินทั้งสิ้น ${money(c.net)} บาท (${bahtText(c.net)}) (ไม่รวมภาษีมูลค่าเพิ่ม)`)}
- ${P(`5. ระยะเวลาแล้วเสร็จ กำหนด${w.deliv}ภายใน ${j.days} วัน นับถัดจากวันที่ได้รับอนุมัติสั่ง${w.s}`)}
+ <p class="in2">2. รายละเอียดของ${w.item}ที่${w.s} จำนวน ${hv(c.n)} รายการ</p>${itemTable(j,c)}<div class="gap"></div>
+ ${P(`3. ราคากลางของ${w.item}ที่จะ${w.s} เป็นราคาจากการสืบหาจากบริษัทฯ/ห้างร้านในท้องถิ่น โดยได้ไปสอบถามราคาจาก ${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))}`)}
+ ${P(`4. วงเงินที่จะ${w.s}เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.net))} บาท (${hv(bahtText(c.net))}) (ไม่รวมภาษีมูลค่าเพิ่ม)`)}
+ ${P(`5. ระยะเวลาแล้วเสร็จ กำหนด${w.deliv}ภายใน ${hv(j.days)} วัน นับถัดจากวันที่ได้รับอนุมัติสั่ง${w.s}`)}
  ${P(`6. วิธีจะ${w.s} พิจารณาเห็นสมควรดำเนินการ${w.act}โดยวิธีเฉพาะเจาะจง ตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ตามมาตรา 56 (2)(ข) เนื่องจากการ${w.act}ครั้งนี้ มีราคาไม่เกิน 500,000.00 บาท และดำเนินการตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 79`)}
  ${P('7. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ ใช้เกณฑ์ราคา')}${P('8. ข้อเสนออื่นๆ')}
- <p class="in2">&nbsp;&nbsp;(1) เห็นสมควรให้เจ้าหน้าที่พัสดุโดย ${esc(withPre(j.officer.name))} ${esc(j.officer.pos)} เป็นผู้ติดต่อตกลงราคากับ${w.vendor}โดยตรง</p>
+ <p class="in2">&nbsp;&nbsp;(1) เห็นสมควรให้เจ้าหน้าที่พัสดุโดย ${hv(esc(withPre(j.officer.name)))} ${hv(esc(j.officer.pos))} เป็นผู้ติดต่อตกลงราคากับ${w.vendor}โดยตรง</p>
  <p class="in2">&nbsp;&nbsp;(2) แต่งตั้ง${w.single?'ผู้ตรวจรับพัสดุ':'คณะกรรมการตรวจรับงาน'+w.s} ตามรายงานฉบับนี้ ${w.single?'ได้แก่':'ดังนี้'}</p>${cm}<div class="gap"></div>
- ${P(`ทั้งนี้เป็นอำนาจของ ผู้จัดการการไฟฟ้าส่วนภูมิภาคสาขา ระดับ 9 หรือผู้รักษาการแทนตำแหน่งดังกล่าว ตามคำสั่ง กฟภ. ที่ ${SET.authNo} เรื่อง มอบอำนาจดำเนินการจัดซื้อจัดจ้างจัดเช่า สั่ง ณ วันที่ ${thDate(SET.authDate)}`)}<div class="gap"></div>
+ ${P(`ทั้งนี้เป็นอำนาจของ ผู้จัดการการไฟฟ้าส่วนภูมิภาคสาขา ระดับ 9 หรือผู้รักษาการแทนตำแหน่งดังกล่าว ตามคำสั่ง กฟภ. ที่ ${SET.authNo} เรื่อง มอบอำนาจดำเนินการจัดซื้อจัดจ้างจัดเช่า สั่ง ณ วันที่ ${hv(thDate(SET.authDate))}`)}<div class="gap"></div>
  ${PK(closing(j,'d4',`จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้ดำเนินการจัดซื้อจัดจ้าง โดยวิธีเฉพาะเจาะจง ตามมาตรา 56(2)(ข) และแต่งตั้ง${w.cmS}ฯ ตามรายละเอียดในรายงานขอ${w.s}ดังกล่าวข้างต้น`))}
  <div class="gap2"></div><div class="gap2"></div><div style="margin-left:80mm">${signer(j.head)}</div><div class="gap2"></div><div class="gap2"></div>
- <div class="tobottom" style="width:72mm;margin-left:62mm">${approverBox(j,'d4',[`เรียน ${hA(j)}`,`- เห็นชอบขอ${w.s}และลงนามแล้ว`,'- ดำเนินการต่อไป'])}</div></div>`}
+ <div class="tobottom" style="width:72mm;margin-left:62mm">${approverBox(j,'d4',[`เรียน ${hv(hA(j))}`,`- เห็นชอบขอ${w.s}และลงนามแล้ว`,'- ดำเนินการต่อไป'])}</div></div>`}
 
 function R_d5(j,c){return `<div class="page">${memoHead(j,'d5',{from:j.deptFull,to:`ผจก.${SET.office}`,subj:`ขออนุมัติ${w.act}${j.title}`,attn:`ผจก.${SET.office}`})}
- ${P(`ตามอนุมัติ ผจก.${SET.office} ลงวันที่ ${thDate(j.docs.d4.date)} เห็นชอบรายงานขอ${w.s}${esc(j.title)} จำนวน ${c.n} รายการ ในวงเงินงบประมาณ จำนวน ${money(c.net)} บาท (${bahtText(c.net)}) (ไม่รวมภาษีมูลค่าเพิ่ม) นั้น และตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 การดำเนินการตามข้อ 79 กรณีตามมาตรา 56(2)(ข) ให้เจ้าหน้าที่เจรจาตกลงราคากับผู้ประกอบการนั้นโดยตรง แล้วให้หัวหน้าเจ้าหน้าที่ซื้อหรือจ้างได้ภายในวงเงินที่ได้รับความเห็นชอบจากหัวหน้าหน่วยงานของรัฐ ตามข้อ 24`)}
- ${P(`เจ้าหน้าที่ได้ดำเนินการสำรวจราคาและรายการ${w.act}${esc(j.title)} จำนวน ${c.n} รายการ เห็นว่าราคาที่${w.act}เท่ากับราคางบประมาณที่ได้รับความเห็นชอบ จึงเห็นว่าราคาดังกล่าวเหมาะสมแล้ว จึงเห็นควรขออนุมัติ${w.act}${esc(j.title)} ${esc(j.purpose)} จาก${esc(j.vendor)} ${esc(j.vendorAddr)} ดังนี้`)}
+ ${P(`ตามอนุมัติ ผจก.${SET.office} ลงวันที่ ${hv(thDate(j.docs.d4.date))} เห็นชอบรายงานขอ${w.s}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ในวงเงินงบประมาณ จำนวน ${hv(money(c.net))} บาท (${hv(bahtText(c.net))}) (ไม่รวมภาษีมูลค่าเพิ่ม) นั้น และตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 การดำเนินการตามข้อ 79 กรณีตามมาตรา 56(2)(ข) ให้เจ้าหน้าที่เจรจาตกลงราคากับผู้ประกอบการนั้นโดยตรง แล้วให้หัวหน้าเจ้าหน้าที่ซื้อหรือจ้างได้ภายในวงเงินที่ได้รับความเห็นชอบจากหัวหน้าหน่วยงานของรัฐ ตามข้อ 24`)}
+ ${P(`เจ้าหน้าที่ได้ดำเนินการสำรวจราคาและรายการ${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ เห็นว่าราคาที่${w.act}เท่ากับราคางบประมาณที่ได้รับความเห็นชอบ จึงเห็นว่าราคาดังกล่าวเหมาะสมแล้ว จึงเห็นควรขออนุมัติ${w.act}${hv(esc(j.title))} ${hv(esc(j.purpose))} จาก${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))} ดังนี้`)}
  ${itemTable(j,c)}<div class="gap"></div>${PK(closing(j,'d5',`จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้สั่ง${w.s}จากผู้เสนอราคาดังกล่าว`))}
- <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc" style="padding-top:2mm">${approverBox(j,'d5',[`เรียน   ${hA(j)}`,`-  อนุมัติ${w.act}`,'ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
+ <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc" style="padding-top:2mm">${approverBox(j,'d5',[`เรียน   ${hv(hA(j))}`,`-  อนุมัติ${w.act}`,'ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
 
-function R_d6(j,c){const d=j.docs.d6;const cm=cmList(j).map(m=>`<div class="cmsig"><div>(ลงชื่อ)……………………………… ${esc(m.role)}</div><div class="sc">(${esc(withPre(m.name))})</div><div class="sc">${esc(m.pos)}</div></div>`).join('<div class="gap"></div>');
+function R_d6(j,c){const d=j.docs.d6;const cm=cmList(j).map(m=>`<div class="cmsig"><div>(ลงชื่อ)……………………………… ${hv(esc(m.role))}</div><div class="sc">(${hv(esc(withPre(m.name)))})</div><div class="sc">${hv(esc(m.pos))}</div></div>`).join('<div class="gap"></div>');
  return `<div class="page"><div style="position:relative;min-height:38mm"><img class="logo" style="margin-left:0;position:absolute;left:0;top:0" src="${LOGO}">
  <div class="c"><b>การไฟฟ้าส่วนภูมิภาค</b></div><div class="c"><b>รายงานการตรวจรับงาน${w.s}</b></div><div class="gap2"></div>
- <div style="margin-left:72mm">${esc(j.budgetType)} ${esc(j.accName)}</div><div style="margin-left:72mm">รหัสบัญชี ${esc(j.acc)}</div><div style="margin-left:72mm">ตรวจรับที่ ${esc(j.deptFull)}</div></div>
- <div class="gap"></div><div class="c">${thDate(d.date)}</div><div class="gap"></div>
- ${P(`ตาม${w.inv} เล่มที่ ${esc(j.invBook)} เลขที่ ${esc(j.invNo)} ลงวันที่ ${thDate(j.invDate)} ${esc(j.deptFull)} ${w.act}${esc(j.title)} จำนวน ${c.n} รายการ ${esc(j.purpose)} จาก${esc(j.vendor)} ${esc(j.vendorAddr)} เป็นเงิน ${money(c.total)} บาท รวมภาษีมูลค่าเพิ่ม`)}
- ${P(`${w.cmS} ได้ทำการตรวจรับ${esc(j.title)}จากการ${w.act}ตามรายละเอียด ดังนี้`)}${itemTable(j,c)}<div class="gap"></div>
- ${P(`${w.cmS} ได้ตรวจสอบรายการ${esc(j.title)} ที่ส่งมอบแล้ว ${w.goods}ถูกต้อง และครบถ้วนตามจำนวนที่${w.act}จึงเห็นควรตรวจรับ${esc(j.title)} เพื่อใช้งานต่อไป`)}<div class="gap"></div>
- <div class="sig tobottom" style="margin-left:-9mm;margin-right:-8mm;grid-template-columns:90mm 1fr;gap:0 3mm"><div class="bxc"><div class="box"><p class="in" style="text-indent:8mm">- ${esc(j.deptFull)} ได้ตรวจรับ${esc(j.title)} จาก${w.cmS} ไว้ใช้งานเป็นที่เรียบร้อยแล้ว ตั้งแต่วันที่ ${thDate(d.date)}</p><div class="gap2"></div>${signer(j.officer)}</div>
+ <div style="margin-left:72mm">${hv(esc(j.budgetType))} ${hv(esc(j.accName))}</div><div style="margin-left:72mm">รหัสบัญชี ${hv(esc(j.acc))}</div><div style="margin-left:72mm">ตรวจรับที่ ${hv(esc(j.deptFull))}</div></div>
+ <div class="gap"></div><div class="c">${hv(thDate(d.date))}</div><div class="gap"></div>
+ ${P(`ตาม${w.inv} เล่มที่ ${hv(esc(j.invBook))} เลขที่ ${hv(esc(j.invNo))} ลงวันที่ ${hv(thDate(j.invDate))} ${hv(esc(j.deptFull))} ${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))} จาก${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))} เป็นเงิน ${hv(money(c.total))} บาท รวมภาษีมูลค่าเพิ่ม`)}
+ ${P(`${w.cmS} ได้ทำการตรวจรับ${hv(esc(j.title))}จากการ${w.act}ตามรายละเอียด ดังนี้`)}${itemTable(j,c)}<div class="gap"></div>
+ ${P(`${w.cmS} ได้ตรวจสอบรายการ${hv(esc(j.title))} ที่ส่งมอบแล้ว ${w.goods}ถูกต้อง และครบถ้วนตามจำนวนที่${w.act}จึงเห็นควรตรวจรับ${hv(esc(j.title))} เพื่อใช้งานต่อไป`)}<div class="gap"></div>
+ <div class="sig tobottom" style="margin-left:-9mm;margin-right:-8mm;grid-template-columns:90mm 1fr;gap:0 3mm"><div class="bxc"><div class="box"><p class="in" style="text-indent:8mm">- ${hv(esc(j.deptFull))} ได้ตรวจรับ${hv(esc(j.title))} จาก${w.cmS} ไว้ใช้งานเป็นที่เรียบร้อยแล้ว ตั้งแต่วันที่ ${hv(thDate(d.date))}</p><div class="gap2"></div>${signer(j.officer)}</div>
  <div style="height:1.5mm"></div>${approverBox(j,'d6',[`เรียน  ${w.cmFull}, ${j.dept}`,'-   ทราบและดำเนินการต่อไป'])}</div><div class="sgn" style="padding-top:4mm">${cm}</div></div></div>`}
 
 function R_d7(j,c){return `<div class="page">${memoHead(j,'d7',{from:j.deptFull,to:`ผจก.${SET.office}`,subj:`ขออนุมัติจ่ายเงินค่า${w.s}${j.title}`,attn:`ผจก.${SET.office}`})}
- ${P(`ตามหนังสือ${w.cmFull} ลงวันที่ ${thDate(j.docs.d6.date)} เรื่องรายงานผลการตรวจรับ${esc(j.title)} จาก${esc(j.vendor)} ซึ่งได้ส่งมอบ${w.goods}ตาม${w.inv}เล่มที่ ${esc(j.invBook)} เลขที่ ${esc(j.invNo)} ลงวันที่ ${thDate(j.invDate)} ครบถ้วนตามจำนวนที่ได้สั่ง${w.s} มีรายละเอียดดังนี้`)}
+ ${P(`ตามหนังสือ${w.cmFull} ลงวันที่ ${hv(thDate(j.docs.d6.date))} เรื่องรายงานผลการตรวจรับ${hv(esc(j.title))} จาก${hv(esc(j.vendor))} ซึ่งได้ส่งมอบ${w.goods}ตาม${w.inv}เล่มที่ ${hv(esc(j.invBook))} เลขที่ ${hv(esc(j.invNo))} ลงวันที่ ${hv(thDate(j.invDate))} ครบถ้วนตามจำนวนที่ได้สั่ง${w.s} มีรายละเอียดดังนี้`)}
  ${itemTable(j,c)}<div class="gap"></div>
  ${P(`เจ้าหน้าที่ได้ดำเนินการ${w.act}และ${w.cmK}ได้ตรวจรับ${w.goods}ครบถ้วน จึงเห็นควรดำเนินการ ดังนี้`)}
- ${P(`1. อนุมัติเบิกจ่ายเงินค่า${w.act}${esc(j.title)}รวมทั้งสิ้น ${money(c.total)} บาท (${bahtText(c.total)}) (รวมภาษีมูลค่าเพิ่ม) ให้แก่ ${esc(j.vendor)}`)}
- ${P(`2. เบิกจ่ายจาก${esc(j.budgetType)} รหัสศูนย์ต้นทุน ${esc(j.cc)} รหัสบัญชี ${esc(j.acc)} ${esc(j.accName)}`)}
- ${P(`3. ให้ ${esc(j.deptFull)} ดำเนินการโอนเงินให้กับ${esc(j.vendor)} โอนเงินเข้าบัญชี${esc(j.bank)} ชื่อบัญชี ${esc(j.vendor)} เลขที่บัญชี ${esc(j.bankAcc)} ทั้งนี้ ค่าธรรมเนียม ในการโอนเงิน ${w.vendor}ยินยอมให้หักจากจำนวนเงินข้างต้น`)}
+ ${P(`1. อนุมัติเบิกจ่ายเงินค่า${w.act}${hv(esc(j.title))}รวมทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม) ให้แก่ ${hv(esc(j.vendor))}`)}
+ ${P(`2. เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))}`)}
+ ${P(`3. ให้ ${hv(esc(j.deptFull))} ดำเนินการโอนเงินให้กับ${hv(esc(j.vendor))} โอนเงินเข้าบัญชี${hv(esc(j.bank))} ชื่อบัญชี ${hv(esc(j.vendor))} เลขที่บัญชี ${hv(esc(j.bankAcc))} ทั้งนี้ ค่าธรรมเนียม ในการโอนเงิน ${w.vendor}ยินยอมให้หักจากจำนวนเงินข้างต้น`)}
  <div class="gap"></div>${PK(closing(j,'d7','จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติตามเสนอ'))}
- <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc" style="padding-top:2mm">${approverBox(j,'d7',[`เรียน   ${hA(j)}`,'-  อนุมัติเบิกจ่าย','ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
+ <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc" style="padding-top:2mm">${approverBox(j,'d7',[`เรียน   ${hv(hA(j))}`,'-  อนุมัติเบิกจ่าย','ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
 function cmList(j){return w.single?[{...j.committee[0],role:'ผู้ตรวจรับพัสดุ'}]:j.committee}
 const RENDER={d1:R_d1,d2:R_d2,d3:R_d3,d4:R_d4,d5:R_d5,d6:R_d6,d7:R_d7};
 
@@ -646,7 +651,7 @@ function jobView(){const j=cur,c=calc(j);setTop(j.title?(W(j).act+j.title):('ง
  ${d.k!=='d3'&&d.k!=='d6'?['from:จาก','to:ถึง','subj:เรื่อง','attn:เรียน'].map(z=>{const[a,b]=z.split(':');return `<label class="f"><span>${b} (เว้นว่าง = ค่าอัตโนมัติ)</span><input data-ov="${d.k}.${a}" value="${esc(ov[a]||'')}"></label>`}).join(''):''}
  ${d.k!=='d3'?`<label class="f"><span>คำลงท้าย</span><input data-ov="${d.k}.close" value="${esc(ov.close||'')}" placeholder="(ค่าอัตโนมัติ)"></label><label class="f"><span>ข้อความในกล่องสั่งการของผู้อนุมัติ (บรรทัดละข้อ)</span><textarea data-ov="${d.k}.box" rows="3" placeholder="(ค่าอัตโนมัติ)">${esc(ov.box||'')}</textarea></label>`:''}</details></div></div>`}).join('')}`;
  const pv=`<div class="pvbar"><b>ตัวอย่างพิมพ์</b><select id="pvSel" style="border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;max-width:100%">${[['all','ทั้งชุด (7 ฉบับ)'],...DOCS.map((d,x)=>[d.k,(x+1)+'. '+lbl(j,d.short)])].map(([v,t])=>`<option value="${v}" ${pvSel===v?'selected':''}>${t}</option>`).join('')}</select>
- <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum?'checked':''}> เลขไทย</label><label class="muted"><input type="checkbox" id="ed" ${editing?'checked':''}> แก้บนกระดาษ</label><span class="sp"></span><button class="btn" id="zoomBtn">${pvReal?'↔ พอดีจอ':'🔍 ขนาดจริง'}</button><button class="btn p" id="prt">🖨 พิมพ์ / PDF</button></div><div class="sheetbox ${pvReal?'real':''}" id="sheets"></div>`;
+ <label class="muted"><input type="checkbox" id="tn" ${SET.thaiNum?'checked':''}> เลขไทย</label><label class="muted"><input type="checkbox" id="ed" ${editing?'checked':''}> แก้บนกระดาษ</label><label class="muted" title="ไฮไลต์ส่วนที่มาจากข้อมูลงาน (ไม่ติดตอนพิมพ์)"><input type="checkbox" id="hlt" ${store.get('procure_hl',true)?'checked':''}> <span style="background:#fff1a6;padding:0 4px;border-radius:3px">ไฮไลต์</span></label><span class="sp"></span><button class="btn" id="zoomBtn">${pvReal?'↔ พอดีจอ':'🔍 ขนาดจริง'}</button><button class="btn p" id="prt">🖨 พิมพ์ / PDF</button></div><div class="sheetbox ${pvReal?'real':''} ${store.get('procure_hl',true)?'hl':''}" id="sheets"></div>`;
  $('#view').innerHTML=tab==='pv'?pv:`<div class="split"><div>${L}<div style="height:60px"></div></div><div class="pv" id="pvcol">${pv}</div></div>`;
  bindJob();drawSheets();}
 function toggleReal(){pvReal=!pvReal;const zb=$('#zoomBtn');if(zb)zb.textContent=pvReal?'↔ พอดีจอ':'🔍 ขนาดจริง';drawSheets();if(pvReal)toast('ขนาดเท่ากระดาษ A4 จริง (100%) — เลื่อนซ้าย/ขวาเพื่อดู');}
@@ -681,6 +686,7 @@ function bindJob(){const j=cur;const V=$('#view');
  const ps=$('#pvSel');if(ps)ps.onchange=()=>{pvSel=ps.value;drawSheets()};
  const tn=$('#tn');if(tn)tn.onchange=()=>{SET.thaiNum=tn.checked;store.set('procure_thainum',tn.checked);drawSheets()};
  const ed=$('#ed');if(ed)ed.onchange=()=>{editing=ed.checked;$('#app').classList.toggle('editing',editing);drawSheets();if(editing)toast('คลิกที่ข้อความบนกระดาษเพื่อแก้ไขก่อนพิมพ์')};
+ const hl=$('#hlt');if(hl)hl.onchange=()=>{store.set('procure_hl',hl.checked);$('#sheets').classList.toggle('hl',hl.checked)};
  const zb=$('#zoomBtn');if(zb)zb.onclick=()=>toggleReal();
  const pr=$('#prt');if(pr)pr.onclick=doPrint;}
 function doPrint(){const keys=pvSel==='all'?DOCS.map(d=>d.k):[pvSel];const pa=$('#printArea');
