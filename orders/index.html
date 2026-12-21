@@ -260,7 +260,7 @@ function api(body) { return fetch(API, { method: 'POST', headers: { 'Content-Typ
 
 /* ---------- โหลดข้อมูล ---------- */
 function load(force) {
-  if (API.indexOf('AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYRmHYiymAX4GAbYbaPeWbqgXzDQHZjVBrARFfz07') >= 0) { $('srcInfo').textContent = 'ยังไม่ได้เชื่อมหลังบ้าน (Apps Script) — ตั้งค่า API ในไฟล์นี้ก่อนใช้งาน'; return Promise.resolve(); }
+  if (!/\/macros\/s\/[\w-]{20,}\/exec$/.test(API)) { $('srcInfo').textContent = 'ยังไม่ได้เชื่อมหลังบ้าน (Apps Script) — ตั้งค่า API ในไฟล์นี้ก่อนใช้งาน'; return Promise.resolve(); }
   try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && !S.p) { S.p = c; render(); } } catch (e) {}
   $('srcInfo').textContent = S.p ? srcText() + ' · กำลังตรวจข้อมูลใหม่…' : 'กำลังโหลดข้อมูล…';
   return fetch(API + '?action=data' + (force ? '&t=' + Date.now() : '')).then(function (r) { return r.json(); }).then(function (p) {
