@@ -84,6 +84,19 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .vbars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
 .vbars .c .n{font-size:11.5px;color:#4B4453}.vbars .c .x{font-size:11px;color:var(--sub);white-space:nowrap}
 .vbars .c .st{width:66%;display:flex;flex-direction:column}
+.calw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cal{border-collapse:separate;border-spacing:2px;font-size:11.5px;min-width:760px;width:100%}
+.cal th{font-weight:500;color:var(--sub);padding:0 0 2px;text-align:center}
+.cal th.m,.cal td.m{text-align:left;white-space:nowrap;padding-right:6px;color:#4B4453;font-size:12px}
+.cal td.t{text-align:right;font-weight:700;padding-left:6px;font-size:12px}
+.cal td.d{height:20px;min-width:18px;border-radius:4px;background:#F3F0F5;text-align:center;font-weight:600;cursor:pointer}
+.cal td.d.e{cursor:default;color:transparent}.cal td.d.x{background:repeating-linear-gradient(45deg,#F3F0F5 0 3px,#fff 3px 6px);cursor:default}
+.cal td.d.l1{background:#EEDDF1;color:#5B2B63}.cal td.d.l2{background:#D7B3DE;color:#4A1E52}.cal td.d.l3{background:#A85BB5;color:#fff}.cal td.d.l4{background:#74045F;color:#fff}
+.cal td.d.on{outline:2px solid #D9731F;outline-offset:1px}.cal .sep{border-left:2px solid #C9C2D0}
+.pbar .seg3{display:block;cursor:pointer}.pbar .seg3.on{outline:2px solid #D9731F;outline-offset:-2px}
+.lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:12px;color:var(--sub)}.lg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.ptile{flex:1 1 0;min-width:0;background:#F6F3F8;border-radius:10px;padding:8px 10px;cursor:pointer}
+@media (max-width:599px){.ptile{padding:6px 8px;font-size:12.5px}.ptile b{font-size:16px!important}}.ptile.on{outline:2px solid #D9731F}
 .stg{display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:8px;padding:2px 4px}.stg:hover{background:#FBF8FC}
 .stg.on{outline:2px solid #FFB020}
 .stg .lb{width:122px;font-size:14px;line-height:1.25}.stg .tr{flex:1;background:#F4F2F6;border-radius:6px}.stg .tr i{display:block;height:24px;border-radius:6px;min-width:6px}.stg .v{width:46px;text-align:right;font-weight:700}
@@ -221,9 +234,10 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
         <div class="sumk" id="sumKpi"></div>
         <div style="display:flex;flex-wrap:wrap;gap:18px">
-          <div style="flex:2 1 420px;min-width:0"><div style="font-size:14px;font-weight:600;margin-bottom:4px">สร้างเดือนไหน <span class="sub">· ส้ม = ด่วน · ม่วงอ่อน = ปกติ · น้ำเงิน = TECO</span></div><div class="vbars" id="sumMonth" style="height:120px"></div></div>
+          <div style="flex:2 1 420px;min-width:0"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin-bottom:4px"><div style="font-size:14px;font-weight:600">สร้างเดือนไหน แบ่งต้น/กลาง/ปลายเดือน</div><div><span class="lg"><i style="background:#4A0040"></i>ต้น (1–10)</span><span class="lg"><i style="background:#A85BB5"></i>กลาง (11–20)</span><span class="lg"><i style="background:#D9731F"></i>ปลาย (21–สิ้นเดือน)</span></div></div><div class="vbars pbar" id="sumMonth" style="height:130px"></div><div id="sumPart" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div></div>
           <div style="flex:1 1 220px"><div style="font-size:14px;font-weight:600;margin-bottom:6px">พื้นที่ค้างมาก</div><div id="sumPlace" style="display:flex;flex-direction:column;gap:5px;font-size:14px"></div></div>
         </div>
+        <div><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin-bottom:4px"><div style="font-size:14px;font-weight:600">ปฏิทินวันที่สร้าง <span class="sub">· เดือน × วันที่ · ยิ่งเข้มยิ่งมาก · กดช่องเพื่อดูใบสั่งของวันนั้น</span></div><div><span class="lg"><i style="background:#EEDDF1"></i>1–2</span><span class="lg"><i style="background:#D7B3DE"></i>3–5</span><span class="lg"><i style="background:#A85BB5"></i>6–10</span><span class="lg"><i style="background:#74045F"></i>11+</span></div></div><div class="calw" id="sumCal"></div><div id="sumCalIns" class="sub" style="margin-top:6px;font-size:13px"></div></div>
       </div>
     </details>
     <div id="viewKanban" class="hide"><div class="kb" id="kb"></div></div>
@@ -314,7 +328,7 @@ var API = 'https://script.google.com/macros/s/AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYR
 var CK = 'orders_payload_v1', OK = 'orders_office';
 var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var ST_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
-var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', limit: 50, view: 'dash', set: null };
+var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', cal: '', limit: 50, view: 'dash', set: null };
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(n) { return Number(n || 0).toLocaleString('th-TH'); }
@@ -392,12 +406,29 @@ function chipOk(f, r) {
   return true;
 }
 /* กรองทุกเงื่อนไข ยกเว้นตัวที่ระบุใน skip ('f' | 'type' | 'wc') — ใช้นับตัวเลือกของแต่ละตัวกรองให้สัมพันธ์กัน */
+/* ตัวกรองจากกราฟวันที่สร้าง: 'd2026-03-08' = วันนั้น · 'p2026-03|0' = ช่วงต้น(0)/กลาง(1)/ปลาย(2) ของเดือน */
+function partOf(d) { return d <= 10 ? 0 : d <= 20 ? 1 : 2; }
+var PARTS = [['ต้นเดือน', '1–10', '#4A0040'], ['กลางเดือน', '11–20', '#A85BB5'], ['ปลายเดือน', '21–สิ้นเดือน', '#D9731F']];
+function calOk(r) {
+  var c = String(r[2]).slice(0, 10);
+  if (S.cal[0] === 'd') return c === S.cal.slice(1);
+  var v = S.cal.slice(1).split('|'), p = +v[1];
+  if (v[0] && c.slice(0, 7) !== v[0]) return false;
+  return partOf(+c.slice(8, 10)) === p;
+}
+function calLabel() {
+  if (!S.cal) return '';
+  var th = function (ym) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1); return d.toLocaleDateString('th-TH', { month: 'short', year: '2-digit' }); };
+  if (S.cal[0] === 'd') { var c = S.cal.slice(1); return 'สร้าง ' + (+c.slice(8)) + ' ' + th(c); }
+  var v = S.cal.slice(1).split('|'); return 'สร้าง' + PARTS[+v[1]][0] + (v[0] ? ' ' + th(v[0]) : ' (ทุกเดือน)');
+}
 function base(skip) {
   var q = S.q.trim().toLowerCase(), notes = (S.p && S.p.notes) || {};
   return rowsOf().filter(function (r) {
     if (skip !== 'f' && !chipOk(S.f, r)) return false;
     if (skip !== 'type' && S.type && r[8] !== S.type) return false;
     if (skip !== 'wc' && S.wc && r[6] !== S.wc) return false;
+    if (skip !== 'cal' && S.cal && !calOk(r)) return false;
     if (q) { var n = notes[r[0]], hay = (r[0] + ' ' + r[3] + ' ' + r[13] + ' ' + r[6] + ' ' + r[4] + ' ' + r[8] + ' ' + (n ? n.owner + ' ' + n.list.map(function (x) { return x.text; }).join(' ') : '')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
     return true;
   });
@@ -511,20 +542,56 @@ function renderTrend() {
   var avg = wk.slice(1).reduce(function (a, x) { return a + x[0] + x[1]; }, 0) / 11, now = wk[0][0] + wk[0][1];
   $('weekNote').innerHTML = 'สัปดาห์นี้สร้าง <b>' + fmt(now) + ' ใบ</b> (ยังค้างอยู่) · เฉลี่ย 11 สัปดาห์ก่อน ' + fmt(Math.round(avg)) + ' ใบ/สัปดาห์' + (now > avg * 1.5 && now > 10 ? ' — <b style="color:var(--red)">สูงกว่าปกติ</b>' : '');
 }
+/* กราฟเดือน × ช่วงของเดือน + ปฏิทินวันที่สร้าง (ใช้ทุกตัวกรอง ยกเว้นตัวกรองของกราฟเอง) */
+function renderCalCharts() {
+  var rows = base('cal'), ms = [], idx = {}, d0 = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), older = 0;
+  for (var i = 11; i >= 0; i--) { var x = new Date(d0.getFullYear(), d0.getMonth() - i, 1), k = x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); idx[k] = ms.length; ms.push({ k: k, l: x.toLocaleDateString('th-TH', { month: 'short' }), ly: x.toLocaleDateString('th-TH', { month: 'short', year: '2-digit' }), dim: new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(), p: [0, 0, 0], d: {}, n: 0 }); }
+  var tp = [0, 0, 0];
+  rows.forEach(function (r) { var c = String(r[2]), m = idx[c.slice(0, 7)]; if (m === undefined) { older++; return; } var dd = +c.slice(8, 10), o = ms[m], pp = partOf(dd); o.p[pp]++; o.d[dd] = (o.d[dd] || 0) + 1; o.n++; tp[pp]++; });
+  var mx = Math.max.apply(null, ms.map(function (m) { return m.n; }).concat([1]));
+  var selP = S.cal[0] === 'p' ? S.cal.slice(1) : '';
+  $('sumMonth').innerHTML = ms.map(function (m) {
+    var segs = [2, 1, 0].map(function (p) { var v = m.p[p]; if (!v) return ''; var key = m.k + '|' + p; return '<i class="seg3' + (selP === key ? ' on' : '') + '" data-cal="p' + key + '" title="' + m.ly + ' ' + PARTS[p][0] + ' ' + v + ' ใบ" style="height:' + Math.max(v / mx * 100, 2) + 'px;background:' + PARTS[p][2] + (p === 2 || (p === 1 && !m.p[2]) || (p === 0 && !m.p[1] && !m.p[2]) ? ';border-radius:3px 3px 0 0' : '') + '"></i>'; }).join('');
+    return '<div class="c"><span class="n">' + (m.n || '') + '</span><div class="st">' + segs + '</div><span class="x">' + m.l + '</span></div>';
+  }).join('');
+  var tot = tp[0] + tp[1] + tp[2] || 1;
+  $('sumPart').innerHTML = PARTS.map(function (p, j) { var key = '|' + j; return '<div class="ptile' + (selP === key ? ' on' : '') + '" data-cal="p' + key + '" role="button" tabindex="0"><div class="sub" style="font-size:12.5px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + p[2] + ';margin-right:5px"></i>' + p[0] + ' (' + p[1] + ')</div><b style="font-size:19px">' + fmt(tp[j]) + '</b> ใบ · ' + Math.round(tp[j] / tot * 100) + '%</div>'; }).join('');
+  // ปฏิทิน
+  var selD = S.cal[0] === 'd' ? S.cal.slice(1) : '', lv = function (v) { return v >= 11 ? 4 : v >= 6 ? 3 : v >= 3 ? 2 : 1; };
+  var h = '<table class="cal"><thead><tr><th class="m">เดือน</th>';
+  for (var dd = 1; dd <= 31; dd++) h += '<th' + (dd === 11 || dd === 21 ? ' class="sep"' : '') + '>' + dd + '</th>';
+  h += '<th style="text-align:right">รวม</th></tr></thead><tbody>';
+  ms.forEach(function (m) {
+    h += '<tr><td class="m">' + m.ly + '</td>';
+    for (var dd = 1; dd <= 31; dd++) {
+      var sep = dd === 11 || dd === 21 ? ' sep' : '';
+      if (dd > m.dim) { h += '<td class="d x' + sep + '"></td>'; continue; }
+      var v = m.d[dd] || 0, key = m.k + '-' + ('0' + dd).slice(-2);
+      h += v ? '<td class="d l' + lv(v) + sep + (selD === key ? ' on' : '') + '" data-cal="d' + key + '" title="' + dd + ' ' + m.ly + ' · ' + v + ' ใบ">' + v + '</td>' : '<td class="d e' + sep + '"></td>';
+    }
+    h += '<td class="t">' + (m.n || '·') + '</td></tr>';
+  });
+  $('sumCal').innerHTML = h + '</tbody></table>';
+  // ข้อสังเกตอัตโนมัติ
+  var ins = [], top = ms.slice().sort(function (a, b) { return b.n - a.n; })[0];
+  if (top && top.n >= 5) {
+    var days = Object.keys(top.d).map(Number).sort(function (a, b) { return a - b; }), big = days.slice().sort(function (a, b) { return top.d[b] - top.d[a]; }).slice(0, 2), bs = big.reduce(function (s2, x2) { return s2 + top.d[x2]; }, 0);
+    ins.push('<b>' + top.ly + ' มากที่สุด ' + fmt(top.n) + ' ใบ</b> สร้างช่วงวันที่ ' + days[0] + (days.length > 1 ? '–' + days[days.length - 1] : '') + (bs >= top.n * 0.4 && top.n >= 10 ? ' — แค่วันที่ ' + big.join(' กับ ') + ' ก็ ' + fmt(bs) + ' ใบแล้ว (น่าจะลงเป็นชุด)' : ''));
+  }
+  var late = ms.filter(function (m) { return m.n >= 10 && m.p[2] / m.n >= 0.5; }).map(function (m) { return m.l; });
+  if (late.length) ins.push('เดือนที่งานค้างกองช่วง<b>ปลายเดือน</b>: ' + late.join(', '));
+  if (older) ins.push('สร้างก่อน 12 เดือนล่าสุดอีก ' + fmt(older) + ' ใบ (ไม่อยู่ในกราฟ)');
+  if (S.cal) ins.push('<button type="button" class="chip on" data-cal="">' + esc(calLabel()) + ' ✕ ล้าง</button>');
+  $('sumCalIns').innerHTML = ins.join(' · ');
+}
 function renderSummary(all) {
   var urg = 0, lng = 0, ag = 0, pl = 0, ac = 0, ld = longDays();
   all.forEach(function (r) { var a = age(r[2]); ag += a; pl += Number(r[10]) || 0; ac += Number(r[12]) || 0; if (isUrg(r)) urg++; if (st(r) !== 'TECO' && a > ld) lng++; });
-  var chips = [S.type, S.wc, S.q ? '“' + S.q + '”' : ''].filter(String);
+  var chips = [S.type, S.wc, S.q ? '“' + S.q + '”' : '', calLabel()].filter(String);
   $('sumTitle').textContent = 'สรุปรายการที่กรอง · ' + fmt(all.length) + ' ใบ' + (chips.length ? ' · ' + chips.join(' · ') : '');
   var k = function (l, v, c) { return '<div><div class="l">' + l + '</div><div class="v" style="color:' + (c || 'var(--ink)') + '">' + v + '</div></div>'; };
   $('sumKpi').innerHTML = k('ใบสั่ง', fmt(all.length)) + k('ด่วนมาก', fmt(urg), 'var(--org)') + k('เกิน ' + ld + ' วัน', fmt(lng), 'var(--red)') + k('อายุงานเฉลี่ย', (all.length ? fmt(Math.round(ag / all.length)) : 0) + ' <span style="font-size:14px">วัน</span>') + k('แผน / จริง (บาท)', '<span style="font-size:17px">' + fmt(Math.round(pl)) + ' / ' + fmt(Math.round(ac)) + '</span>');
-  // รายเดือน 12 เดือนล่าสุด
-  var ms = [], d = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
-  for (var i = 11; i >= 0; i--) { var x = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push({ k: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2), l: x.toLocaleDateString('th-TH', { month: 'short' }), n: 0, u: 0, t: 0 }); }
-  var older = { l: 'ก่อนหน้า', n: 0, u: 0, t: 0 }, idx = {}; ms.forEach(function (m, i) { idx[m.k] = i; });
-  all.forEach(function (r) { var m = idx[String(r[2]).slice(0, 7)], o = m === undefined ? older : ms[m]; if (st(r) === 'TECO') o.t++; else if (isUrg(r)) o.u++; else o.n++; });
-  var bars = (older.n + older.u + older.t ? [older] : []).concat(ms), mx = Math.max.apply(null, bars.map(function (b) { return b.n + b.u + b.t; }).concat([1]));
-  $('sumMonth').innerHTML = bars.map(function (b) { var t = b.n + b.u + b.t, h = function (v) { return v / mx * 92; }; return '<div class="c"><span class="n">' + (t || '') + '</span><div class="st"><i style="display:block;height:' + h(b.u) + 'px;background:#C4451C;border-radius:3px 3px 0 0"></i><i style="display:block;height:' + h(b.n) + 'px;background:#C9A6CF"></i><i style="display:block;height:' + h(b.t) + 'px;background:var(--blue)"></i></div><span class="x">' + b.l + '</span></div>'; }).join('');
+  renderCalCharts();
   var pc = {}; all.forEach(function (r) { var p = place(r).trim(); if (!p) return; if (p === 'DCC_') p = 'DCC_ (ไม่ระบุพื้นที่)'; pc[p] = (pc[p] || 0) + 1; });
   var top = Object.keys(pc).sort(function (a, b) { return pc[b] - pc[a]; }).slice(0, 6);
   $('sumPlace').innerHTML = top.length ? top.map(function (p) { return '<div style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(p) + '</span><b>' + pc[p] + '</b></div>'; }).join('') : '<div class="sub">ไม่มีข้อมูลสถานที่</div>';
@@ -560,7 +627,7 @@ function renderList() {
   }).join('') : '<div class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</div>';
   var stgx = S.f && S.f.indexOf('stg') === 0 ? STG.filter(function (x) { return 'stg' + x[0] === S.f; })[0] : null;
   var extra = stgx ? ' · ขั้นตอน ' + stgx[1] + ' (กด “ค้างรวม” เพื่อล้าง)' : S.f && S.f.indexOf('age') === 0 ? ' · ช่วงอายุ ' + AGEB[+S.f.slice(3)][2] + (S.wc ? ' · ' + S.wc : '') + ' (กด “ค้างรวม” เพื่อล้าง)' : '';
-  $('cnt').textContent = 'แสดง ' + fmt(rows.length) + ' จาก ' + fmt(all.length) + ' รายการ' + extra;
+  $('cnt').textContent = 'แสดง ' + fmt(rows.length) + ' จาก ' + fmt(all.length) + ' รายการ' + extra + (S.cal ? ' · ' + calLabel() : '');
   renderSummary(all); if (S.lv === 'kanban') renderKanban(all);
   $('moreBtn').classList.toggle('hide', S.lv === 'kanban' || rows.length >= all.length);
 }
@@ -694,14 +761,15 @@ function closeOrderSilently() { $('ov').classList.remove('show'); document.body.
 /* ---------- เหตุการณ์ ---------- */
 $('office').innerHTML = Object.keys(OFF).map(function (k) { return '<option value="' + k + '">' + k + ' ' + OFF[k] + '</option>'; }).join('') + '<option value="ALL">ทุก กฟฟ. (K041–K046)</option>';
 $('office').value = S.office;
-$('office').onchange = function () { S.office = this.value; S.type = S.wc = ''; S.limit = 50; localStorage.setItem(OK, S.office); render(); };
+$('office').onchange = function () { S.office = this.value; S.type = S.wc = S.cal = ''; S.limit = 50; localStorage.setItem(OK, S.office); render(); };
 document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-f]'); if (t) { S.f = t.dataset.f; S.limit = 50; render(); if (t.classList.contains('kpi') && matchMedia('(max-width:899px)').matches) location.hash = 'list'; else if (t.classList.contains('kpi')) $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
-  t = e.target.closest('[data-off]'); if (t) { S.office = t.dataset.off; $('office').value = S.office; localStorage.setItem(OK, S.office); S.type = S.wc = ''; render(); return; }
+  t = e.target.closest('[data-off]'); if (t) { S.office = t.dataset.off; $('office').value = S.office; localStorage.setItem(OK, S.office); S.type = S.wc = S.cal = ''; render(); return; }
   t = e.target.closest('[data-age]'); if (t) { S.f = 'age' + t.dataset.age; S.limit = 50; render(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-heat]'); if (t) { var hp = t.dataset.heat.split('|'); var same = S.wc === hp[0] && S.f === 'age' + hp[1]; S.wc = same ? '' : hp[0]; S.f = same ? 'open' : 'age' + hp[1]; S.limit = 50; renderList(); if (!same) { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-hwc]'); if (t) { S.wc = t.dataset.hwc; S.f = 'prog'; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   if (e.target.id === 'heatAll') { S.heatAll = !S.heatAll; renderHeat(); return; }
+  t = e.target.closest('[data-cal]'); if (t) { var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); return; }
   t = e.target.closest('[data-stg]'); if (t) { var sk = 'stg' + t.dataset.stg; S.f = S.f === sk ? 'open' : sk; S.limit = 50; renderList(); if (S.f !== 'open') { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-lv]'); if (t) { setLv(t.dataset.lv); renderList(); return; }
   t = e.target.closest('[data-kbmore]'); if (t) { S.kbLim = S.kbLim || {}; S.kbLim[t.dataset.kbmore] = (S.kbLim[t.dataset.kbmore] || 20) + 40; renderKanban(filtered()); return; }
