@@ -118,7 +118,8 @@ details.more summary{color:var(--pea);cursor:pointer;font-size:12.5px}
 .page .sgsp{height:14mm}
 .sig.tobottom{grid-template-columns:79mm 1fr;gap:0 4mm}.sig>.sgn{padding-top:2mm}
 #sheets.hl .page .hv{background:#fff1a6;box-shadow:0 0 0 1px #fff1a6;border-radius:2px}
-@media print{.page .hv{background:none!important;box-shadow:none!important}}
+#sheets .page .hv.flash{background:#ffb84d!important;box-shadow:0 0 0 2px #ff8a00!important;border-radius:2px;transition:background .3s}
+@media print{.page .hv,.page .hv.flash{background:none!important;box-shadow:none!important}}
 .cmsig .sc{padding-right:22mm}
 .page.pinned{display:flex;flex-direction:column}.page.pinned>*{flex-shrink:0}.page.pinned>.tobottom{margin-top:auto}
 /* ช่องลงนามอยู่ที่เดิม (ต่อจากข้อความ) · เฉพาะกรอบอนุมัติที่ลงไปชิดล่าง */
@@ -241,7 +242,7 @@ function blankJob() {
     budgetType: 'งบทำการ', cc: '', acc: '', accName: '',
     background: '', objective: '', reason: '',
     bidderQual: 'เป็นบุคคลธรรมดาหรือนิติบุคคลผู้มีอาชีพขายหรือรับจ้างงานที่จัดซื้อจัดจ้างนี้',
-    vendor: '', vendorAddr: '', bank: '', bankAcc: '', days: 7, penalty: '0.10', vatIncl: true, invBook: '', invNo: '', invDate: '',
+    vendor: '', vendorAddr: '', bank: '', bankAcc: '', days: 7, penalty: '0.10', vatIncl: false, invBook: '', invNo: '', invDate: '',
     items: [{ name: '', qty: 1, unit: '', price: 0, spec: '' }],
     officer: { name: '', pos: '' }, head: { name: '', pos: '' }, approver: Object.assign({}, SET.approver),
     committee: [{ name: '', pos: '', role: 'ประธานกรรมการ' }, { name: '', pos: '', role: 'กรรมการ' }, { name: '', pos: '', role: 'กรรมการ' }],
@@ -255,6 +256,7 @@ function fixJob(j) {   // งานเก่า/ข้อมูลไม่ค�
   for (const k in b.docs) j.docs[k] = j.docs[k] || {};
   j.printed = j.printed || {};
   if (!j.committee.length) j.committee.push({ name: '', pos: '', role: 'ประธานกรรมการ' });
+  if (!j.vatv) { j.vatIncl = false; j.vatv = 1; }   // ราคาที่กรอกเป็นราคาก่อนภาษี ระบบบวก VAT 7% ให้ (งานเดิมปรับครั้งเดียว)
   if (!j.apv) { AP_DOCS.forEach(k => { const d = j.docs[k]; if (!(d.ap && d.ap.name)) d.ap = { name: (j.approver || {}).name || '', pos: (j.approver || {}).pos || '' }; }); j.apv = 1; }  // ผู้อนุมัติเป็นของแต่ละฉบับ
   return j;
 }
@@ -497,7 +499,7 @@ function R_d2(j,c){return `<div class="page">${memoHead(j,'d2',{from:'เจ้�
  ${P(`ตามอนุมัติ ผจก.${SET.office} ลว.${hv(thDate(j.docs.d1.date))} ได้แต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตของงาน (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ พร้อมกำหนดราคากลางสำหรับงาน${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}<div class="gap"></div>
  ${P(`ฉะนั้น เพื่อให้การดำเนินการดังกล่าวสอดคล้องกับพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ.2560 นั้น เจ้าหน้าที่จัดทำร่างขอบเขตงานฯ ได้จัดทำร่างขอบเขตของงานหรือรูปแบบรายการสำหรับงาน${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))} โดยมีรายละเอียดดังนี้`)}<div class="gap"></div>
  ${P('ขอบเขตงาน (TOR) (ตามเอกสารแนบ)')}<div class="gap"></div>
- ${P(`ราคากลางเป็นเงิน ${hv(money(c.total))} บาท เป็นราคาที่สืบจากท้องตลาด (${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))})`)}<div class="gap"></div>
+ ${P(`ราคากลางเป็นเงิน ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม) เป็นราคาที่สืบจากท้องตลาด (${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))})`)}<div class="gap"></div>
  ${PK(closing(j,'d2','จึงเรียนมาเพื่อพิจารณา เห็นชอบร่างขอบเขตของงาน (TOR) และหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอต่อไป'))}
  <div class="gap"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc">${approverBox(j,'d2',[`เรียน   ${j.headShort}, เจ้าหน้าที่จัดทำร่างฯ`,'- เห็นชอบร่างฯ/อนุมัติราคากลาง','- ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.officer,['เจ้าหน้าที่จัดทำร่างขอบเขตฯและ','กำหนดราคากลาง'])}</div></div></div>`}
@@ -636,7 +638,7 @@ function jobView(){const j=cur,c=calc(j);setTop(j.title?(W(j).act+j.title):('ง
  <div class="muted" style="margin:-2px 0 6px">ระบบร่างข้อ 1–2 ให้จากชื่องาน แผนก และแบบข้อความ — เปลี่ยนชื่องานแล้วข้อความเปลี่ยนตาม · พิมพ์แก้เองได้ทันที</div>
  ${autoFld('background','bgManual','1. ความเป็นมา (TOR)',4)}${autoFld('objective','objManual','2. วัตถุประสงค์ (TOR)',2)}${fld('bidderQual','3.1 คุณสมบัติผู้ยื่นข้อเสนอ',{ta:1,rows:2})}${fld('reason',`เหตุผลและความจำเป็น (${lbl(j,'รายงานขอซื้อ')})`,{ta:1})}
  <div class="row">${fld('days','ส่งมอบภายใน (วัน)',{type:'number'})}${fld('penalty','ค่าปรับรายวัน ร้อยละ')}</div></div>`;
- if(tab==='items')L=`<div class="card"><h3>รายการพัสดุ</h3><label class="muted"><input type="checkbox" id="vat" ${j.vatIncl?'checked':''}> ราคาต่อหน่วยรวม VAT แล้ว</label></div>
+ if(tab==='items')L=`<div class="card"><h3>รายการพัสดุ</h3><div class="muted">ใส่ราคาต่อหน่วย <b>ก่อนภาษี</b> — ระบบบวกภาษีมูลค่าเพิ่ม 7% ให้ตามขั้นตอน</div><label class="muted"><input type="checkbox" id="vat" ${j.vatIncl?'checked':''}> ราคาที่ใส่รวม VAT แล้ว (กรณีพิเศษ)</label></div>
  ${j.items.map((i,x)=>`<div class="it"><div class="hd"><div class="no">${x+1}</div><input data-i="${x}" data-k="name" value="${esc(i.name)}" placeholder="ชื่อรายการ" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-weight:600;font-size:14.5px">
  <button class="btn sm" data-up="${x}">↑</button><button class="btn sm" data-del="${x}" style="color:#c62828">✕</button></div>
  <div class="row" style="margin-top:6px"><label class="f"><span>จำนวน</span><input type="number" data-i="${x}" data-k="qty" value="${i.qty}"></label><label class="f"><span>หน่วย</span><input data-i="${x}" data-k="unit" value="${esc(i.unit)}"></label><label class="f"><span>ราคา/หน่วย</span><input type="number" step="0.01" data-i="${x}" data-k="price" value="${i.price}"></label><label class="f"><span>รวม</span><input disabled value="${money(i.qty*i.price)}"></label></div>
@@ -661,10 +663,25 @@ function jobView(){const j=cur,c=calc(j);setTop(j.title?(W(j).act+j.title):('ง
  $('#view').innerHTML=tab==='pv'?pv:`<div class="split"><div>${L}<div style="height:60px"></div></div><div class="pv" id="pvcol">${pv}</div></div>`;
  bindJob();drawSheets();}
 function toggleReal(){pvReal=!pvReal;const zb=$('#zoomBtn');if(zb)zb.textContent=pvReal?'↔ พอดีจอ':'🔍 ขนาดจริง';drawSheets();if(pvReal)toast('ขนาดเท่ากระดาษ A4 จริง (100%) — เลื่อนซ้าย/ขวาเพื่อดู');}
+/* คลิก/พิมพ์ในช่อง → เลื่อนตัวอย่างหน้ากระดาษไปที่ข้อความนั้น และกระพริบให้เห็น */
+let lastField=null;
+function fieldCands(el){let v=String(el.value||'').trim();if(!v)return[];
+ if(el.tagName==='TEXTAREA')v=v.split('\n')[0].trim().slice(0,30);
+ const c=[];if(el.type==='date'||/^\d{4}-\d{2}-\d{2}$/.test(v))c.push(thDate(v));
+ if(/^-?\d+(\.\d+)?$/.test(v.replace(/,/g,''))&&el.dataset.k!=='qty'){const n=+v.replace(/,/g,'');c.push(money(n));const cc=cur&&calc(cur);if(cc&&el.dataset.k==='price')c.push(money(cc.total))}
+ c.push(v);return c.map(x=>SET.thaiNum?toThaiDigits(x):x).filter(x=>x.length>=1)}
+function locateField(el,smooth){const pv=$('#pvcol'),box=$('#sheets');if(!pv||!box||!el||!pv.offsetParent)return;
+ const cands=fieldCands(el);if(!cands.length)return;const spans=[...box.querySelectorAll('.hv')];let hit=[];
+ for(const c of cands){hit=spans.filter(s=>s.textContent.trim()===c);if(!hit.length&&c.length>=3)hit=spans.filter(s=>s.textContent.includes(c));if(hit.length)break}
+ if(!hit.length)return;box.querySelectorAll('.flash').forEach(x=>x.classList.remove('flash'));hit.slice(0,8).forEach(x=>x.classList.add('flash'));
+ const r=hit[0].getBoundingClientRect(),pr=pv.getBoundingClientRect();pv.scrollTo({top:pv.scrollTop+r.top-pr.top-pv.clientHeight/3,behavior:smooth?'smooth':'auto'});
+ clearTimeout(locateField._t);locateField._t=setTimeout(()=>box.querySelectorAll('.flash').forEach(x=>x.classList.remove('flash')),2200)}
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.closest||!el.closest('#view')||el.closest('#pvcol'))return;if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.type==='checkbox')return;lastField=el;locateField(el,true)});
 function drawSheets(){const box=$('#sheets');if(!box)return;const keys=pvSel==='all'?DOCS.map(d=>d.k):[pvSel];
  box.innerHTML=renderPages(cur,keys);thaiNumify(box);paginate(box);
  const pages=[...box.querySelectorAll('.page')];const W=box.clientWidth||600;const z=pvReal?1:Math.min(1,(W-4)/(210*3.7795));box.classList.toggle('real',pvReal);
- pages.forEach(p=>{const w=document.createElement('div');w.className='sheetwrap';p.parentNode.insertBefore(w,p);w.appendChild(p);w.style.zoom=z;if(!editing)w.ondblclick=toggleReal;if(p.scrollHeight>p.clientHeight+2)w.classList.add('ovf');if(editing)p.contentEditable=true});}
+ pages.forEach(p=>{const w=document.createElement('div');w.className='sheetwrap';p.parentNode.insertBefore(w,p);w.appendChild(p);w.style.zoom=z;if(!editing)w.ondblclick=toggleReal;if(p.scrollHeight>p.clientHeight+2)w.classList.add('ovf');if(editing)p.contentEditable=true});
+ if(lastField&&document.activeElement===lastField)locateField(lastField,false);}
 function bindJob(){const j=cur;const V=$('#view');
  const redraw=()=>{save();clearTimeout(bindJob._t);bindJob._t=setTimeout(()=>{drawSheets();const c=calc(j);const sa=$('#subAmt');if(sa)sa.textContent=`${money(c.total)} บาท · ${c.n} รายการ`},250)};
  V.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{j.torType=b.dataset.tt;j.bgManual=false;j.objManual=false;torSync(j);save();jobView()});
