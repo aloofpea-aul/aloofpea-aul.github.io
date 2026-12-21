@@ -149,7 +149,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <section id="v-list" class="card">
     <div class="tools">
       <h2 style="margin:0;flex:1 1 180px">ใบสั่งที่ต้องติดตาม</h2>
-      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5767" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="ค้นหาเลขใบสั่ง คำอธิบาย สถานที่ ศูนย์งาน" aria-label="ค้นหา"></label>
+      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5767" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" name="orders-search-x" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="ค้นหาเลขใบสั่ง คำอธิบาย สถานที่ ศูนย์งาน" aria-label="ค้นหา" readonly></label>
     </div>
     <div class="chips" id="chips"></div>
     <div class="tools">
@@ -255,7 +255,7 @@ function st(r) { return String(r[1]).trim().split(/\s+/)[0]; }
 function urgentWord() { return (S.p && S.p.settings && S.p.settings.urgentWord) || 'ด่วน'; }
 function longDays() { return Number(S.p && S.p.settings && S.p.settings.longDays) || 90; }
 function isUrg(r) { return st(r) !== 'TECO' && String(r[3]).indexOf(urgentWord()) >= 0; }
-function isNew(r) { return age(r[14] || r[2]) <= 3; }
+function isNew(r) { var f = /^\d{4}-\d{2}-\d{2}/.test(String(r[14])) ? r[14] : r[2]; return age(f) <= 3; }
 function api(body) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ user: user() }, body)) }).then(function (r) { return r.json(); }).then(function (r) { if (r && r.error) throw new Error(r.error); return r; }); }
 
 /* ---------- โหลดข้อมูล ---------- */
@@ -491,6 +491,14 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-id]'); if (t && !e.target.closest('a')) { location.hash = 'o/' + t.dataset.id; }
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('show')) closeOrder(); if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('oc')) location.hash = 'o/' + e.target.dataset.id; });
+(function () {
+  var q = $('q'), typed = false;
+  q.addEventListener('focus', function () { q.removeAttribute('readonly'); });
+  q.addEventListener('keydown', function () { typed = true; });
+  setTimeout(function () { q.removeAttribute('readonly'); }, 400);
+  [0, 300, 1000, 2500].forEach(function (ms) { setTimeout(function () { if (!typed && q.value) { q.value = ''; if (S.q) { S.q = ''; renderList(); } } }, ms); });
+  window.addEventListener('pageshow', function () { if (!typed) { q.value = ''; S.q = ''; } });
+})();
 var qt; $('q').oninput = function () { clearTimeout(qt); var v = this.value; qt = setTimeout(function () { S.q = v; S.limit = 50; renderList(); }, 150); };
 $('fType').onchange = function () { S.type = this.value; S.limit = 50; renderList(); };
 $('fWc').onchange = function () { S.wc = this.value; S.limit = 50; renderList(); };
