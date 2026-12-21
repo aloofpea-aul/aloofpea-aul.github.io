@@ -237,7 +237,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
 
 <script>
 'use strict';
-var API = 'https://script.google.com/macros/s/__DEPLOY_ID__/exec';
+var API = 'https://script.google.com/macros/s/AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYRmHYiymAX4GAbYbaPeWbqgXzDQHZjVBrARFfz07/exec';
 var CK = 'orders_payload_v1', OK = 'orders_office';
 var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var ST_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
@@ -260,7 +260,7 @@ function api(body) { return fetch(API, { method: 'POST', headers: { 'Content-Typ
 
 /* ---------- โหลดข้อมูล ---------- */
 function load(force) {
-  if (API.indexOf('__DEPLOY_ID__') >= 0) { $('srcInfo').textContent = 'ยังไม่ได้เชื่อมหลังบ้าน (Apps Script) — ตั้งค่า API ในไฟล์นี้ก่อนใช้งาน'; return Promise.resolve(); }
+  if (API.indexOf('AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYRmHYiymAX4GAbYbaPeWbqgXzDQHZjVBrARFfz07') >= 0) { $('srcInfo').textContent = 'ยังไม่ได้เชื่อมหลังบ้าน (Apps Script) — ตั้งค่า API ในไฟล์นี้ก่อนใช้งาน'; return Promise.resolve(); }
   try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && !S.p) { S.p = c; render(); } } catch (e) {}
   $('srcInfo').textContent = S.p ? srcText() + ' · กำลังตรวจข้อมูลใหม่…' : 'กำลังโหลดข้อมูล…';
   return fetch(API + '?action=data' + (force ? '&t=' + Date.now() : '')).then(function (r) { return r.json(); }).then(function (p) {
