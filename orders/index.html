@@ -637,9 +637,18 @@ function armDone(btn) {
   if (S.armed === id) { clearTimeout(S.armT); S.armed = null; setDone(id, on); return; }
   document.querySelectorAll('.dn.arm').forEach(function (b) { b.classList.remove('arm'); b.innerHTML = b.dataset.html; });
   clearTimeout(S.armT); S.armed = id;
-  document.querySelectorAll('[data-done="' + id + '"]').forEach(function (b) { b.dataset.html = b.innerHTML; b.classList.add('arm'); b.innerHTML = '<b></b>' + (on ? 'กดอีกครั้งเพื่อยืนยัน' : 'กดอีกครั้งเพื่อยกเลิกติ๊ก'); });
-  S.armT = setTimeout(function () { S.armed = null; document.querySelectorAll('.dn.arm').forEach(function (b) { b.classList.remove('arm'); b.innerHTML = b.dataset.html; }); }, 3000);
+  document.querySelectorAll('[data-done="' + id + '"]').forEach(function (b) { b.dataset.html = b.innerHTML; b.classList.add('arm'); b.innerHTML = '<b></b>' + (on ? 'กดซ้ำหรือ Enter เพื่อยืนยัน' : 'กดซ้ำหรือ Enter เพื่อยกเลิกติ๊ก'); });
+  S.armT = setTimeout(disarm, 3000);
 }
+function disarm() {
+  clearTimeout(S.armT); S.armed = null; document.querySelectorAll('.dn.arm').forEach(function (b) { b.classList.remove('arm'); b.innerHTML = b.dataset.html; });
+}
+/* ตอนปุ่มรอยืนยัน: Enter = ยืนยัน · Esc = ยกเลิก (ดักก่อนเพื่อไม่ให้ปุ่มที่โฟกัสอยู่ถูกกดซ้ำ) */
+document.addEventListener('keydown', function (e) {
+  if (!S.armed) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); var id = S.armed, on = !(S.p.done && S.p.done[id]); disarm(); setDone(id, on); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); disarm(); }
+}, true);
 function setDone(id, on) {
   S.p.done = S.p.done || {}; var prev = S.p.done[id];
   if (on) S.p.done[id] = { user: user(), ts: new Date().toISOString().slice(0, 16).replace('T', ' ') }; else delete S.p.done[id];
