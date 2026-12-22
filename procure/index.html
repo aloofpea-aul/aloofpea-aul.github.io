@@ -121,6 +121,8 @@ details.more summary{color:var(--pea);cursor:pointer;font-size:12.5px}
 #sheets .page .hv.flash{background:#ffb84d!important;box-shadow:0 0 0 2px #ff8a00!important;border-radius:2px;transition:background .3s}
 @media print{.page .hv,.page .hv.flash{background:none!important;box-shadow:none!important}}
 .cmsig .sc{padding-right:22mm}
+/* ที่เซ็นของกรรมการตรวจรับ: เว้นเหนือ (ลงชื่อ) ให้กว้างพอเซ็น */
+.page .cmgap{height:12mm}.page .sgn>.cmsig:first-child{margin-top:8mm}
 .page.pinned{display:flex;flex-direction:column}.page.pinned>*{flex-shrink:0}.page.pinned>.tobottom{margin-top:auto}
 /* ช่องลงนามอยู่ที่เดิม (ต่อจากข้อความ) · เฉพาะกรอบอนุมัติที่ลงไปชิดล่าง */
 .page.pinned>.sig.tobottom{margin-top:0;flex-grow:1}.page.pinned>.tobottom.nopin{margin-top:0;flex-grow:0}.sig>.sgn{align-self:start}.sig>.bxc{align-self:end}
@@ -540,7 +542,7 @@ function R_d5(j,c){return `<div class="page">${memoHead(j,'d5',{from:j.deptFull,
  ${itemTable(j,c)}<div class="gap"></div>${PK(closing(j,'d5',`จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้สั่ง${w.s}จากผู้เสนอราคาดังกล่าว`))}<div class="gap"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc">${approverBox(j,'d5',[`เรียน   ${hA(j)}`,`-  อนุมัติ${w.act}`,'ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
 
-function R_d6(j,c){const d=j.docs.d6;const cm=cmList(j).map(m=>`<div class="cmsig"><div>(ลงชื่อ)……………………………… ${hv(esc(m.role))}</div><div class="sc">(${hv(esc(withPre(m.name)))})</div><div class="sc">${hv(esc(m.pos))}</div></div>`).join('<div class="gap"></div>');
+function R_d6(j,c){const d=j.docs.d6;const cm=cmList(j).map(m=>`<div class="cmsig"><div>(ลงชื่อ)……………………………… ${hv(esc(m.role))}</div><div class="sc">(${hv(esc(withPre(m.name)))})</div><div class="sc">${hv(esc(m.pos))}</div></div>`).join('<div class="cmgap"></div>');
  return `<div class="page"><div style="position:relative;min-height:38mm"><img class="logo" style="margin-left:0;position:absolute;left:0;top:0" src="${LOGO}">
  <div class="c"><b>การไฟฟ้าส่วนภูมิภาค</b></div><div class="c"><b>รายงานการตรวจรับงาน${w.s}</b></div><div class="gap2"></div>
  <div style="margin-left:72mm">${hv(esc(j.budgetType))} ${hv(esc(j.accName))}</div><div style="margin-left:72mm">รหัสบัญชี ${hv(esc(j.acc))}</div><div style="margin-left:72mm">ตรวจรับที่ ${hv(esc(j.deptFull))}</div></div>
