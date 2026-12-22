@@ -172,6 +172,9 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
 .way.main{border:2px solid var(--pea);background:#FBF7FC}
 .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#F3F1F5;border-radius:6px;padding:6px 8px;word-break:break-all}
+.totop{position:fixed;right:18px;bottom:24px;z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:var(--pea);color:#fff;box-shadow:0 4px 14px rgba(60,10,50,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
+.totop.show{opacity:.92;pointer-events:auto;transform:none}.totop:hover{opacity:1}
+@media (max-width:899px){.totop{right:14px;bottom:calc(78px + env(safe-area-inset-bottom))}}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#231F29;color:#fff;padding:9px 16px;border-radius:10px;z-index:60;font-size:14px;display:none;max-width:90vw}
 .hide{display:none!important}
 @media (max-width:899px){
@@ -355,6 +358,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <div class="db" id="dBody"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<button type="button" class="totop" id="toTop" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
 <script>
 'use strict';
@@ -960,6 +964,9 @@ S.lv = localStorage.getItem('orders_lv') === 'kanban' ? 'kanban' : 'table'; setL
 if (!matchMedia('(max-width:899px)').matches) $('sumBox').open = true;
 route();
 load().then(function () { if (S.pending) { openOrder(decodeURIComponent(S.pending)); S.pending = null; } else if (/^#o\//.test(location.hash)) route(); });
+
+/* ปุ่มเลื่อนขึ้นบนสุด */
+(function () { var b = $('toTop'), on = function () { b.classList.toggle('show', window.scrollY > 500); }; window.addEventListener('scroll', on, { passive: true }); on(); b.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }; })();
 </script>
 </body>
 </html>
