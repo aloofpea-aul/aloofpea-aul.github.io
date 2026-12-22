@@ -87,6 +87,9 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .cp{border:1px solid #C9B8CF;background:#fff;color:var(--pea);border-radius:6px;padding:1px 6px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px;vertical-align:1px;white-space:nowrap}.cp:hover{background:#F6EEF5}
 .dn{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #9AA59A;background:#fff;color:#3D4A3D;border-radius:7px;padding:2px 8px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;margin-top:4px}
 .dn b{display:inline-block;width:14px;height:14px;border:2px solid #7C8A7C;border-radius:4px;line-height:10px;text-align:center;font-size:11px;color:#fff}
+.relt{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed #1D4ED8;background:#fff;color:#1D4ED8;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.relt b{display:inline-block;width:15px;height:15px;border:2px solid #1D4ED8;border-radius:4px;line-height:11px;text-align:center;font-size:11px}
+.relt.on{background:#1D4ED8;color:#fff;border-style:solid}.relt.on b{background:#fff;color:#1D4ED8;border-color:#fff}
 .dn.arm{background:#FFF1D6;border-color:#D9731F;color:#8A4B00;font-weight:700;animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 3px rgba(217,115,31,.25)}}
 .undo{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#231F29;color:#fff;padding:8px 8px 8px 16px;border-radius:10px;z-index:61;font-size:14px;display:none;align-items:center;gap:12px;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .undo.show{display:flex}.undo button{background:#FFD27A;color:#231F29;border:0;border-radius:7px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -376,7 +379,8 @@ var API = 'https://script.google.com/macros/s/AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYR
 var CK = 'orders_payload_v1', OK = 'orders_office';
 var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var ST_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
-var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', cal: '', limit: 50, view: 'dash', set: null };
+var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', cal: '', relOnly: false, limit: 50, view: 'dash', set: null };
+try { S.relOnly = localStorage.getItem('orders_rel') === '1'; } catch (e) {}
 try { var QT = new URLSearchParams(location.search).get('type'); if (QT) S.type = QT; } catch (e) {}
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -552,6 +556,7 @@ function calLabel() {
 function base(skip) {
   var q = S.q.trim().toLowerCase(), notes = (S.p && S.p.notes) || {};
   return rowsOf().filter(function (r) {
+    if (S.relOnly && st(r) !== 'REL') return false;
     if (skip !== 'f' && !chipOk(S.f, r)) return false;
     if (skip !== 'type' && S.type && r[8] !== S.type) return false;
     if (skip !== 'wc' && S.wc && r[6] !== S.wc) return false;
@@ -566,7 +571,7 @@ function renderChips() {
     var c = 0; rows.forEach(function (r) { if (chipOk(f[0], r)) c++; });
     var l = f[0] === 'long' ? 'เกิน ' + longDays() + ' วัน' : f[1];
     return '<button type="button" class="chip' + (S.f === f[0] ? ' on' : '') + (c ? '' : ' zero') + '" data-f="' + f[0] + '">' + l + ' ' + fmt(c) + '</button>';
-  }).join('');
+  }).join('') + '<button type="button" class="relt' + (S.relOnly ? ' on' : '') + '" id="relOnly" aria-pressed="' + !!S.relOnly + '" title="ซ่อนใบสั่งที่ไม่ใช่ REL (TECO และที่เพิ่งสร้าง CRTD) ทั้งรายการ ปฏิทิน และกราฟ"><b>' + (S.relOnly ? '✓' : '') + '</b>เฉพาะ REL · ซ่อน TECO</button>';
 }
 function fillSelects() {
   var t = {}, w = {};
@@ -944,6 +949,7 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-hwc]'); if (t) { S.wc = t.dataset.hwc; S.f = 'prog'; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   var cpb = e.target.closest('[data-copy]'); if (cpb) { e.preventDefault(); copyText(cpb.dataset.copy); return; }
   var dnb = e.target.closest('[data-done]'); if (dnb) { e.preventDefault(); armDone(dnb); return; }
+  if (e.target.closest('#relOnly')) { S.relOnly = !S.relOnly; try { localStorage.setItem('orders_rel', S.relOnly ? '1' : '0'); } catch (x) {} if (S.relOnly && (S.f === 'teco' || S.f === 'stgTECO')) S.f = 'open'; S.limit = 50; renderList(); return; }
   if (e.target.id === 'heatAll') { S.heatAll = !S.heatAll; renderHeat(); return; }
   t = e.target.closest('[data-ttab]'); if (t) { S.type = t.dataset.ttab; S.limit = 50; renderList(); return; }
   t = e.target.closest('[data-tview]'); if (t) { S.type = t.dataset.tview; S.f = 'open'; S.wc = ''; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
