@@ -246,7 +246,7 @@ const today = () => { const d = new Date(); return new Date(d.getTime() - d.getT
 function blankJob() {
   const t = today();
   return { kind: 'buy', inspect: 'committee', title: '', purpose: '', dept: '', deptFull: '', deptCode: '', headShort: '', headAbbr: '',
-    budgetType: 'งบทำการ', cc: '', acc: '', accName: '',
+    budgetType: 'งบทำการ', budBy: 'cc', orderNo: '', cc: '', acc: '', accName: '',
     background: '', objective: '', reason: '',
     bidderQual: 'เป็นบุคคลธรรมดาหรือนิติบุคคลผู้มีอาชีพขายหรือรับจ้างงานที่จัดซื้อจัดจ้างนี้',
     vendor: '', vendorAddr: '', bank: '', bankAcc: '', days: 7, penalty: '0.10', vatIncl: false, invBook: '', invNo: '', invDate: '',
@@ -464,6 +464,11 @@ function W(j){const h=j.kind==='hire',one=j.inspect==='single';return{act:h?'จ
  single:one,cm:one?'ผู้ตรวจรับพัสดุ':'คณะกรรมการตรวจรับ',cmS:one?'ผู้ตรวจรับพัสดุ':'คณะกรรมการตรวจรับ',cmK:one?'ผู้ตรวจรับพัสดุ':'คณะกรรมการ',cmFull:one?'ผู้ตรวจรับพัสดุ':'คณะกรรมการตรวจรับพัสดุ'}}
 const lbl=(j,t)=>j.kind==='hire'?t.replace(/ซื้อ/g,'จ้าง'):t;
 let DEPTS=SET.depts;
+/* อ้างอิงงบ: ศูนย์ต้นทุน หรือ หมายเลขใบสั่ง · ช่องที่ว่างจะไม่พิมพ์ */
+function budRef(j){const o=j.budBy==='order';const a=[];
+ if(o){a.push(`หมายเลขใบสั่ง ${hv(esc(j.orderNo))}`)}else a.push(`รหัสศูนย์ต้นทุน ${hv(esc(j.cc))}`);
+ if(!o||(j.acc||'').trim())a.push(`รหัสบัญชี ${hv(esc(j.acc))}`);
+ if((j.accName||'').trim())a.push(hv(esc(j.accName)));return a.join(' ')}
 function setDept(j,d){const x=DEPTS[d]||{};j.dept=d;j.deptFull=d+SET.office;j.deptCode=x.code||'';j.headAbbr=x.head||'';j.headShort=(x.head||'')+SET.office;if(x.cc)j.cc=x.cc;if(x.acc)j.acc=x.acc;if(x.accName)j.accName=x.accName}
 const E=(f,s)=>`<span data-e="${f}" class="hv">${s}</span>`;
 /* ไฮไลต์ข้อความที่มาจากข้อมูลงาน — เห็นบนจอเท่านั้น ตอนพิมพ์เป็นตัวดำปกติ */
@@ -498,7 +503,7 @@ function R_d1(j,c){const auth=`ตามคำสั่งการไฟฟ้�
  ${P(auth)}<div class="gap"></div>
  ${P(`เพื่อให้สอดคล้องตามระเบียบกระทรวงการคลังว่าด้วยหลักเกณฑ์การจัดซื้อจัดจ้าง และการบริหารพัสดุภาครัฐ พ.ศ.2560 จึงขอแต่งตั้ง ${hv(esc(withPre(j.officer.name)))} ${hv(esc(j.officer.pos))} เป็นเจ้าหน้าที่จัดทำร่างขอบเขตงานและกำหนดราคากลาง ในการ${w.act}${hv(esc(j.title))}จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}
  <table class="t" style="width:120mm;margin-left:20mm"><colgroup><col style="width:11mm"><col><col style="width:19mm"><col style="width:17mm"></colgroup><tr><td class="ctr">ที่</td><td class="ctr">รายการ</td><td class="ctr">จำนวน</td><td class="ctr">หน่วย</td></tr>${rows}</table>
- <div class="gap"></div>${P(`โดยเบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))}`,'')}
+ <div class="gap"></div>${P(`โดยเบิกจ่ายจาก${hv(esc(j.budgetType))} ${budRef(j)}`,'')}
  <div class="gap"></div>${PK(closing(j,'d1','จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบโปรดอนุมัติตามเสนอต่อไป'),'c')}<div class="gap"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc">${approverBox(j,'d1',[`เรียน   ${j.headShort}, เจ้าหน้าที่จัดทำร่างฯ`,'-  อนุมัติตามเสนอ','-  ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
 
@@ -514,7 +519,7 @@ function R_d2(j,c){return `<div class="page">${memoHead(j,'d2',{from:'เจ้�
 function R_d3(j,c){const quals=[hv(esc(j.bidderQual)),'ไม่เป็นบุคคลล้มละลายหรืออยู่ระหว่างเลิกกิจการ','ไม่เป็นผู้ได้รับเอกสิทธิ์หรือความคุ้มกันซึ่งอาจปฏิเสธไม่ยอมขึ้นศาลไทย เว้นแต่รัฐบาลของผู้ยื่นข้อเสนอได้มีคำสั่งให้สละสิทธิและความคุ้มกันเช่นว่านั้น','ไม่เป็นบุคคลซึ่งถูกระบุชื่อไว้ในบัญชีผู้ทิ้งงานหรือได้แจ้งเวียนชื่อเป็นผู้ทิ้งงานของหน่วยงานของรัฐ'];
  const H=(n,t)=>`<div class="gap"></div><p class="kwn">${n}. ${t}</p>`;
  const spec=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td style="">${hv(esc(i.spec).replace(/\n/g,'<br>'))}</td></tr>`).join('');
- const money5=`วงเงินในการ${w.act} เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม)`;
+ const money5=`วงเงินในการ${w.act} เบิกจ่ายจาก${hv(esc(j.budgetType))} ${budRef(j)} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม)`;
  return `<div class="page" data-flow="tor" style="padding-top:14mm"><p class="c"><b>ร่างขอบเขตงาน (Terms of Reference : TOR)</b></p><p class="c"><b>งาน${w.act}${hv(esc(j.title))}</b></p><p class="c"><b>โดยวิธีเฉพาะเจาะจง ตามมาตรา 56 วรรคหนึ่ง(2)(ข)</b></p><div class="gap"></div>
  ${H(1,'ความเป็นมา')}${P(esc(j.background))}${H(2,'วัตถุประสงค์')}${P(esc(j.objective))}${H(3,'คุณสมบัติของผู้ยื่นข้อเสนอ')}
  ${quals.map((q,x)=>P(`3.${x+1} ${q}`)).join('')}${H(4,'รายละเอียดคุณลักษณะเฉพาะของงาน')}
@@ -531,7 +536,7 @@ function R_d4(j,c){const cm=cmList(j).map((m,x)=>`<div class="in3" style="displa
  <p class="in2">1. เหตุผลและความจำเป็นที่ต้อง${w.s}</p>${P(esc(j.reason))}<div class="gap"></div>
  <p class="in2">2. รายละเอียดของ${w.item}ที่${w.s} จำนวน ${hv(c.n)} รายการ</p>${itemTable(j,c)}<div class="gap"></div>
  ${P(`3. ราคากลางของ${w.item}ที่จะ${w.s} เป็นราคาจากการสืบหาจากบริษัทฯ/ห้างร้านในท้องถิ่น โดยได้ไปสอบถามราคาจาก ${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))}`)}
- ${P(`4. วงเงินที่จะ${w.s}เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม)`)}
+ ${P(`4. วงเงินที่จะ${w.s}เบิกจ่ายจาก${hv(esc(j.budgetType))} ${budRef(j)} เป็นจำนวนเงินทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม)`)}
  ${P(`5. ระยะเวลาแล้วเสร็จ กำหนด${w.deliv}ภายใน ${hv(j.days)} วัน นับถัดจากวันที่ได้รับอนุมัติสั่ง${w.s}`)}
  ${P(`6. วิธีจะ${w.s} พิจารณาเห็นสมควรดำเนินการ${w.act}โดยวิธีเฉพาะเจาะจง ตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ตามมาตรา 56 (2)(ข) เนื่องจากการ${w.act}ครั้งนี้ มีราคาไม่เกิน 500,000.00 บาท และดำเนินการตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 79`)}
  ${P('7. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ ใช้เกณฑ์ราคา')}${P('8. ข้อเสนออื่นๆ')}
@@ -550,7 +555,7 @@ function R_d5(j,c){return `<div class="page">${memoHead(j,'d5',{from:j.deptFull,
 function R_d6(j,c){const d=j.docs.d6;const cm=cmList(j).map(m=>`<div class="cmsig"><div>(ลงชื่อ)……………………………… ${hv(esc(m.role))}</div><div class="sc">(${hv(esc(withPre(m.name)))})</div><div class="sc">${hv(esc(m.pos))}</div></div>`).join('<div class="cmgap"></div>');
  return `<div class="page"><div style="position:relative;min-height:38mm"><img class="logo" style="margin-left:0;position:absolute;left:0;top:0" src="${LOGO}">
  <div class="c"><b>การไฟฟ้าส่วนภูมิภาค</b></div><div class="c"><b>รายงานการตรวจรับงาน${w.s}</b></div><div class="gap2"></div>
- <div style="margin-left:72mm">${hv(esc(j.budgetType))} ${hv(esc(j.accName))}</div><div style="margin-left:72mm">รหัสบัญชี ${hv(esc(j.acc))}</div><div style="margin-left:72mm">ตรวจรับที่ ${hv(esc(j.deptFull))}</div></div>
+ <div style="margin-left:72mm">${hv(esc(j.budgetType))} ${hv(esc(j.accName))}</div>${j.budBy==='order'?`<div style="margin-left:72mm">หมายเลขใบสั่ง ${hv(esc(j.orderNo))}</div>${(j.acc||'').trim()?`<div style="margin-left:72mm">รหัสบัญชี ${hv(esc(j.acc))}</div>`:''}`:`<div style="margin-left:72mm">รหัสบัญชี ${hv(esc(j.acc))}</div>`}<div style="margin-left:72mm">ตรวจรับที่ ${hv(esc(j.deptFull))}</div></div>
  <div class="gap"></div><div class="c">${hv(thDate(d.date))}</div><div class="gap"></div>
  ${P(`ตาม${w.inv} เล่มที่ ${hv(esc(j.invBook))} เลขที่ ${hv(esc(j.invNo))} ลงวันที่ ${hv(thDate(j.invDate))} ${hv(esc(j.deptFull))} ${w.act}${hv(esc(j.title))} จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))} จาก${hv(esc(j.vendor))} ${hv(esc(j.vendorAddr))} เป็นเงิน ${hv(money(c.total))} บาท รวมภาษีมูลค่าเพิ่ม`)}
  ${P(`${w.cmS} ได้ทำการตรวจรับ${hv(esc(j.title))}จากการ${w.act}ตามรายละเอียด ดังนี้`)}${itemTable(j,c)}<div class="gap"></div>
@@ -563,7 +568,7 @@ function R_d7(j,c){return `<div class="page">${memoHead(j,'d7',{from:j.deptFull,
  ${itemTable(j,c)}<div class="gap"></div>
  ${P(`เจ้าหน้าที่ได้ดำเนินการ${w.act}และ${w.cmK}ได้ตรวจรับ${w.goods}ครบถ้วน จึงเห็นควรดำเนินการ ดังนี้`)}
  ${P(`1. อนุมัติเบิกจ่ายเงินค่า${w.act}${hv(esc(j.title))}รวมทั้งสิ้น ${hv(money(c.total))} บาท (${hv(bahtText(c.total))}) (รวมภาษีมูลค่าเพิ่ม) ให้แก่ ${hv(esc(j.vendor))}`)}
- ${P(`2. เบิกจ่ายจาก${hv(esc(j.budgetType))} รหัสศูนย์ต้นทุน ${hv(esc(j.cc))} รหัสบัญชี ${hv(esc(j.acc))} ${hv(esc(j.accName))}`)}
+ ${P(`2. เบิกจ่ายจาก${hv(esc(j.budgetType))} ${budRef(j)}`)}
  ${P(`3. ให้ ${hv(esc(j.deptFull))} ดำเนินการโอนเงินให้กับ${hv(esc(j.vendor))} โอนเงินเข้าบัญชี${hv(esc(j.bank))} ชื่อบัญชี ${hv(esc(j.vendor))} เลขที่บัญชี ${hv(esc(j.bankAcc))} ทั้งนี้ ค่าธรรมเนียม ในการโอนเงิน ${w.vendor}ยินยอมให้หักจากจำนวนเงินข้างต้น`)}
  <div class="gap"></div>${PK(closing(j,'d7','จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติตามเสนอ'))}<div class="gap"></div>
  <div class="sig tobottom" style="margin-left:-9mm"><div class="bxc">${approverBox(j,'d7',[`เรียน   ${hA(j)}`,'-  อนุมัติเบิกจ่าย','ดำเนินการต่อไป'])}</div><div class="sgn">${signer(j.head)}</div></div></div>`}
@@ -639,7 +644,7 @@ function jobView(){const j=cur,c=calc(j);setTop(j.title?(W(j).act+j.title):('ง
  <div class="segrow"><span>แผนก</span><div class="seg">${Object.keys(DEPTS).map(v=>`<button data-seg="dept" data-v="${v}" class="${j.dept===v?'on':''}">${v}</button>`).join('')}</div></div></div>
  <div class="card"><h3>ข้อมูลงาน</h3>${fld('title',`ชื่องาน (ต่อท้ายคำว่า "${W(j).act}")`)}${fld('purpose','วัตถุประสงค์สั้น (ใช้ต่อท้ายประโยคในทุกฉบับ)')}
  <div class="row">${fld('deptFull','แผนกเจ้าของเรื่อง (ข้อความในหนังสือ)')}${fld('deptCode','รหัสแผนกในเลขหนังสือ')}</div><div class="row">${fld('headShort','หัวหน้าแผนก (ใช้ในช่อง “ผ่าน”)')}${fld('headAbbr','หัวหน้าแผนก ตัวย่อ (กล่องสั่งการ)')}</div></div>
- <div class="card"><h3>งบประมาณ</h3><div class="row">${fld('budgetType','ประเภทงบ')}${fld('cc','รหัสศูนย์ต้นทุน')}${fld('acc','รหัสบัญชี')}</div>${fld('accName','ชื่อบัญชี')}</div>
+ <div class="card"><h3>งบประมาณ</h3><div class="segrow"><span>เบิกจาก</span><div class="seg">${[['cc','ศูนย์ต้นทุน'],['order','ใบสั่ง']].map(([v,t])=>`<button data-seg="budBy" data-v="${v}" class="${(j.budBy||'cc')===v?'on':''}">${t}</button>`).join('')}</div></div>${j.budBy==='order'?`<div class="row">${fld('budgetType','ประเภทงบ')}${fld('orderNo','หมายเลขใบสั่ง')}${fld('acc','รหัสบัญชี (ถ้ามี)')}</div>${fld('accName','ชื่อบัญชี / ชื่อใบสั่ง (ถ้ามี)')}`:`<div class="row">${fld('budgetType','ประเภทงบ')}${fld('cc','รหัสศูนย์ต้นทุน')}${fld('acc','รหัสบัญชี')}</div>${fld('accName','ชื่อบัญชี')}`}</div>
  <div class="card"><h3>${j.kind==='hire'?'ผู้รับจ้าง':'ผู้ขาย / ร้านค้า'}</h3>${fld('vendor','ชื่อร้าน/บริษัท')}${fld('vendorAddr','ที่อยู่',{ta:1,rows:2})}<div class="row">${fld('bank','ธนาคาร/สาขา')}${fld('bankAcc','เลขที่บัญชี')}</div>
  <div class="row">${fld('invBook',W(j).inv+' เล่มที่')}${fld('invNo','เลขที่')}${fld('invDate','ลงวันที่',{type:'date'})}</div></div>
  <div class="card"><h3>เนื้อหา TOR / ${lbl(j,'รายงานขอซื้อ')}</h3>
@@ -702,7 +707,7 @@ function bindJob(){const j=cur;const V=$('#view');
  V.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{j.items.splice(+b.dataset.del,1);save();jobView()});
  V.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const x=+b.dataset.up;if(x>0){[j.items[x-1],j.items[x]]=[j.items[x],j.items[x-1]];save();jobView()}});
  V.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{const f=b.dataset.seg,v=b.dataset.v;if(f==='dept')setDept(j,v);else j[f]=v;
-  if(f==='inspect'&&!j.committee.length)j.committee.push({name:'',pos:'',role:'ประธานกรรมการ'});save();jobView();toast(f==='kind'?(v==='hire'?'เปลี่ยนข้อความทุกฉบับเป็นงานจัดจ้าง':'เปลี่ยนข้อความทุกฉบับเป็นงานจัดซื้อ'):f==='dept'?'เปลี่ยนแผนก/เลขหนังสือ/หัวหน้าแผนกแล้ว':'เปลี่ยนรูปแบบการตรวจรับแล้ว')});
+  if(f==='inspect'&&!j.committee.length)j.committee.push({name:'',pos:'',role:'ประธานกรรมการ'});save();jobView();toast(f==='kind'?(v==='hire'?'เปลี่ยนข้อความทุกฉบับเป็นงานจัดจ้าง':'เปลี่ยนข้อความทุกฉบับเป็นงานจัดซื้อ'):f==='dept'?'เปลี่ยนแผนก/เลขหนังสือ/หัวหน้าแผนกแล้ว':f==='budBy'?(v==='order'?'เบิกจากหมายเลขใบสั่ง':'เบิกจากศูนย์ต้นทุน'):'เปลี่ยนรูปแบบการตรวจรับแล้ว')});
  const ai=$('#addIt');if(ai)ai.onclick=()=>{j.items.push({name:'',qty:1,unit:'',price:0,spec:''});save();jobView()};
  const va=$('#vat');if(va)va.onchange=()=>{j.vatIncl=va.checked;save();jobView()};
  const ac=$('#addCm');if(ac)ac.onclick=()=>{j.committee.push({name:'',pos:'',role:'กรรมการ'});save();jobView()};
