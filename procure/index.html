@@ -159,6 +159,11 @@ table.t th{font-weight:700;text-align:center}
   #printArea .page:last-child{break-after:auto}
 }
 #printArea{display:none}
+/* ช่องวันที่: แสดงเป็น วัน/เดือน/ปี พ.ศ. เสมอ (ไม่ขึ้นกับภาษาของเบราว์เซอร์) */
+.dwrap{position:relative;display:inline-block}.dwrap>input[type=date]{color:transparent!important}
+.dwrap>input[type=date]::-webkit-datetime-edit{color:transparent}
+.dwrap>.dtxt{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14px;color:inherit;white-space:nowrap}
+.dwrap>.dtxt.ph{color:#aaa}
 </style>
 </head>
 <body>
@@ -837,6 +842,18 @@ document.fonts && document.fonts.ready.then(() => { if (cur) drawSheets(); });
 // รอ pea-hub.js ตรวจล็อกอินให้เสร็จ (มีชื่อ/รหัสในเครื่อง) แล้วค่อยโหลด
 (function wait(n) { if (cred().user || LOCAL() || n > 600) { boot(); loadStaff(); } else setTimeout(() => wait(n + 1), 500); })(0);
 
+
+/* ===== ช่องวันที่ แบบ วัน/เดือน/ปี (พ.ศ.) ===== */
+function dmy(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return '';const[y,m,d]=v.split('-');return `${d}/${m}/${+y+543}`}
+function dateSync(el){const t=el.parentNode&&el.parentNode.querySelector(':scope>.dtxt');if(!t)return;const s=dmy(el.value);t.textContent=s||'วว/ดด/ปปปป';t.classList.toggle('ph',!s)}
+function dateEnh(root){(root||document).querySelectorAll('input[type=date]:not([data-dmy])').forEach(el=>{el.dataset.dmy=1;
+ const w=document.createElement('span');w.className='dwrap';el.parentNode.insertBefore(w,el);w.appendChild(el);
+ const t=document.createElement('span');t.className='dtxt';w.appendChild(t);dateSync(el);
+ el.addEventListener('click',()=>{try{el.showPicker()}catch(e){}});
+ el.addEventListener('keydown',e=>{if(e.key==='Tab')return;if(e.key==='Enter'||e.key===' '){try{el.showPicker()}catch(_){}}e.preventDefault()});
+ ['input','change'].forEach(ev=>el.addEventListener(ev,()=>dateSync(el)))})}
+new MutationObserver(()=>dateEnh()).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',()=>dateEnh());
 </script>
 </body>
 </html>
