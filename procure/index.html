@@ -471,10 +471,10 @@ function memoHead(j,k,o){const d=j.docs[k]||{},ov=d.ov||{};
  <div class="subj"><div>เรียน</div><div>${hv(esc(ov.attn||o.attn))}</div></div><div class="gap"></div>`}
 function itemTable(j,c){const r=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td class="ctr">${hv(i.qty)} ${hv(esc(i.unit))}</td><td class="r">${hv(money(i.price))}</td><td class="r">${hv(money(i.qty*i.price))}</td></tr>`).join('');
  return `<table class="t t15" style="margin-left:-6mm;width:calc(100% + 6mm)"><colgroup><col style="width:13mm"><col><col style="width:22mm"><col style="width:32mm"><col style="width:40mm"></colgroup>
- <tr><th>ลำดับ</th><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย (บาท)</th><th>รวมเป็นเงินทั้งสิ้น</th></tr>${r}
- <tr><td colspan="4" class="r"><b>(${hv(bahtText(c.total))})&nbsp; รวมเป็นเงิน (บาท)</b></td><td class="r"><b>${hv(money(c.total))}</b></td></tr>
+ <tr><th>ลำดับ</th><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย (บาท)</th><th>จำนวนเงิน (บาท)</th></tr>${r}
+ <tr><td colspan="4" class="r"><b>รวมเป็นเงิน</b></td><td class="r"><b>${hv(money(c.net))}</b></td></tr>
  <tr><td colspan="4" class="r"><b>ภาษีมูลค่าเพิ่ม 7 %</b></td><td class="r"><b>${hv(money(c.vat))}</b></td></tr>
- <tr><td colspan="4" class="r"><b>ราคา${w.goods}รวม</b></td><td class="r"><b>${hv(money(c.net))}</b></td></tr></table>`}
+ <tr><td colspan="4" class="r"><b>(${hv(bahtText(c.total))})&nbsp; รวมเป็นเงินทั้งสิ้น</b></td><td class="r"><b>${hv(money(c.total))}</b></td></tr></table>`}
 const hA=j=>j.headAbbr||((DEPTS[j.dept]||{}).head)||String(j.headShort||'').replace(SET.office,'')||'หผ.';
 function approverBox(j,k,lines){const d=j.docs[k]||{},ov=d.ov||{};const L=(ov.box||lines.join('\n')).split('\n');const ap=(d.ap&&(d.ap.name||'').trim())?d.ap:(j.approver||{});
  return `<div class="box"><div>${hv(esc(L[0]))}</div>${L.slice(1).map(l=>`<div class="l">${hv(esc(l))}</div>`).join('')}
@@ -646,7 +646,7 @@ function jobView(){const j=cur,c=calc(j);setTop(j.title?(W(j).act+j.title):('ง
  <div class="row" style="margin-top:6px"><label class="f"><span>จำนวน</span><input type="number" data-i="${x}" data-k="qty" value="${i.qty}"></label><label class="f"><span>หน่วย</span><input data-i="${x}" data-k="unit" value="${esc(i.unit)}"></label><label class="f"><span>ราคา/หน่วย</span><input type="number" step="0.01" data-i="${x}" data-k="price" value="${i.price}"></label><label class="f"><span>รวม</span><input disabled value="${money(i.qty*i.price)}"></label></div>
  <label class="f"><span>คุณสมบัติ (สำหรับ TOR ข้อ 4 — ขึ้นบรรทัดใหม่ได้)</span><textarea data-i="${x}" data-k="spec" rows="2">${esc(i.spec)}</textarea></label></div>`).join('')}
  <button class="btn" id="addIt" style="width:100%;margin-bottom:12px">＋ เพิ่มรายการ</button>
- <div class="card sum"><span>รวมเป็นเงิน</span><b>${money(c.total)}</b><span>ภาษีมูลค่าเพิ่ม 7%</span><b>${money(c.vat)}</b><span>ราคาสินค้ารวม (ก่อน VAT)</span><b>${money(c.net)}</b><span class="muted" style="grid-column:1/3">(${bahtText(c.total)})</span></div>`;
+ <div class="card sum"><span>รวมเป็นเงิน (ก่อน VAT)</span><b>${money(c.net)}</b><span>ภาษีมูลค่าเพิ่ม 7%</span><b>${money(c.vat)}</b><span><b>รวมเป็นเงินทั้งสิ้น</b></span><b>${money(c.total)}</b><span class="muted" style="grid-column:1/3">(${bahtText(c.total)})</span></div>`;
  if(tab==='people'){const pc=(p,role,path,x)=>`<div class="pc"><div class="av">${esc((p.name||'?').replace(/^(นาย|นางสาว|นาง)/,'').trim().charAt(0))}</div><div class="body"><span class="role">${role}</span>${fld(path+'.name','ชื่อ-สกุล',{list:'staff'})}${fld(path+'.pos','ตำแหน่ง / บรรทัดใต้ชื่อ')}${x!=null?`<div class="row">${fld(path+'.role','หน้าที่')}<div style="flex:0 0 auto;align-self:end;margin-bottom:8px"><button class="btn sm" data-cdel="${x}" style="color:#c62828">ลบ</button></div></div>`:''}</div></div>`;
   L=`<div class="card"><h3>ผู้ลงนาม</h3><div class="muted">พิมพ์ชื่อแล้วเลือกจากรายชื่อพนักงาน ตำแหน่งจะเติมให้อัตโนมัติ · ฐานข้อมูลพนักงานไม่มีคำนำหน้า ให้พิมพ์ นาย/นาง/นางสาว นำหน้าชื่อครั้งแรกครั้งเดียว ระบบจะจำไว้ · แก้คำได้ทุกช่อง เช่น “รักษาการแทน”</div></div>
   ${pc(j.head,'ผู้เสนอ (หัวหน้าแผนก/ผู้รักษาการ)','head')}${pc(j.officer,'เจ้าหน้าที่พัสดุ / ผู้จัดทำ TOR & ราคากลาง','officer')}<div class="card muted" style="font-size:13px">✅ <b>ผู้อนุมัติ</b> แยกเป็นของแต่ละฉบับ — ตั้งที่แท็บ <b>ออกเลข</b> ใต้ชื่อฉบับนั้นๆ</div>
