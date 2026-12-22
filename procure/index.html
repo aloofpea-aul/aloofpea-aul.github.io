@@ -504,7 +504,7 @@ function R_d1(j,c){const auth=`ตามคำสั่งการไฟฟ้�
  const rows=j.items.map((i,x)=>`<tr><td class="ctr">${x+1}</td><td>${hv(esc(i.name))}</td><td class="ctr">${hv(i.qty)}</td><td class="ctr">${hv(esc(i.unit))}</td></tr>`).join('');
  return `<div class="page">${memoHead(j,'d1',{from:j.deptFull,to:SET.office,subj:`ขออนุมัติแต่งตั้งเจ้าหน้าที่จัดทำร่างขอบเขตของงาน (TOR) พร้อมกำหนดหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอและกำหนดราคากลางในการ${w.act}${j.title}`,attn:`ผจก.${SET.office}`})}
  ${P(auth)}<div class="gap"></div>
- ${P(`เพื่อให้สอดคล้องตามระเบียบกระทรวงการคลังว่าด้วยหลักเกณฑ์การจัดซื้อจัดจ้าง และการบริหารพัสดุภาครัฐ พ.ศ.2560 จึงขอแต่งตั้ง ${hv(esc(withPre(j.officer.name)))} ${hv(esc(j.officer.pos))} เป็นเจ้าหน้าที่จัดทำร่างขอบเขตงานและกำหนดราคากลาง ในการ${w.act}${hv(esc(j.title))}จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}
+ ${P(`เพื่อให้สอดคล้องตามระเบียบกระทรวงการคลังว่าด้วยหลักเกณฑ์การจัดซื้อจัดจ้าง และการบริหารพัสดุภาครัฐ พ.ศ.2560 จึงขอแต่งตั้ง ${hn(esc(withPre(j.officer.name)))} ตำแหน่ง ${hn(esc(j.officer.pos))} เป็นเจ้าหน้าที่จัดทำร่างขอบเขตงานและกำหนดราคากลาง ในการ${w.act}${hv(esc(j.title))}จำนวน ${hv(c.n)} รายการ ${hv(esc(j.purpose))}`)}
  <table class="t" style="width:120mm;margin-left:20mm"><colgroup><col style="width:11mm"><col><col style="width:19mm"><col style="width:17mm"></colgroup><tr><td class="ctr">ที่</td><td class="ctr">รายการ</td><td class="ctr">จำนวน</td><td class="ctr">หน่วย</td></tr>${rows}</table>
  <div class="gap"></div>${P(`โดยเบิกจ่ายจาก${hn(esc(j.budgetType))} ${budRef(j)}`,'')}
  <div class="gap"></div>${PK(closing(j,'d1','จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบโปรดอนุมัติตามเสนอต่อไป'),'c')}<div class="gap"></div>
