@@ -87,6 +87,10 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .cp{border:1px solid #C9B8CF;background:#fff;color:var(--pea);border-radius:6px;padding:1px 6px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px;vertical-align:1px;white-space:nowrap}.cp:hover{background:#F6EEF5}
 .dn{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #9AA59A;background:#fff;color:#3D4A3D;border-radius:7px;padding:2px 8px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;margin-top:4px}
 .dn b{display:inline-block;width:14px;height:14px;border:2px solid #7C8A7C;border-radius:4px;line-height:10px;text-align:center;font-size:11px;color:#fff}
+.dn.arm{background:#FFF1D6;border-color:#D9731F;color:#8A4B00;font-weight:700;animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 3px rgba(217,115,31,.25)}}
+.undo{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#231F29;color:#fff;padding:8px 8px 8px 16px;border-radius:10px;z-index:61;font-size:14px;display:none;align-items:center;gap:12px;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.undo.show{display:flex}.undo button{background:#FFD27A;color:#231F29;border:0;border-radius:7px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+@media (min-width:900px){.undo{bottom:24px}}
 .dn.on{background:#E7F4E8;border-color:#2E7D32;color:#1E5A22;font-weight:600}.dn.on b{background:#2E7D32;border-color:#2E7D32}
 tr.done td,.oc.done{opacity:.55}tr.done td:first-child,tr.done td:first-child *{opacity:1}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:10px}
@@ -363,6 +367,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <div class="db" id="dBody"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo" role="status"><span id="undoMsg"></span><button type="button" id="undoBtn">เลิกทำ</button></div>
 <button type="button" class="totop" id="toTop" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
 <script>
@@ -531,7 +536,7 @@ function partOf(d) { return d <= 10 ? 0 : d <= 20 ? 1 : 2; }
 var PARTS = [['ต้นเดือน', '1–10', '#4A0040'], ['กลางเดือน', '11–20', '#A85BB5'], ['ปลายเดือน', '21–สิ้นเดือน', '#D9731F']];
 function isDone(r) { return !!(S.p && S.p.done && S.p.done[r[0]]); }
 function calOk(r) {
-  if (isDone(r) && S.f !== 'done') return false;
+  if (isDone(r) && S.f !== 'done' && !(S.recent && S.recent[r[0]])) return false;
   var c = String(r[2]).slice(0, 10);
   if (S.cal[0] === 'd') return c === S.cal.slice(1);
   var v = S.cal.slice(1).split('|'), p = +v[1];
@@ -620,11 +625,28 @@ function copyText(t, msg) {
   var fb = function () { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('คัดลอกไม่ได้'); } a.remove(); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb); else fb();
 }
+/* แถบ "เลิกทำ" 8 วินาทีหลังติ๊ก/ยกเลิกติ๊ก */
+function showUndo(msg, fn) {
+  var u = $('undo'); $('undoMsg').textContent = msg; u.classList.add('show'); $('toast').style.display = 'none';
+  clearTimeout(showUndo.t); showUndo.t = setTimeout(function () { u.classList.remove('show'); }, 8000);
+  $('undoBtn').onclick = function () { clearTimeout(showUndo.t); u.classList.remove('show'); fn(); };
+}
+/* กันกดพลาด: กดครั้งแรก = เตรียม (ปุ่มกะพริบสีส้ม 3 วินาที) · กดซ้ำ = ยืนยัน */
+function armDone(btn) {
+  var id = btn.dataset.done, on = !(S.p.done && S.p.done[id]);
+  if (S.armed === id) { clearTimeout(S.armT); S.armed = null; setDone(id, on); return; }
+  document.querySelectorAll('.dn.arm').forEach(function (b) { b.classList.remove('arm'); b.innerHTML = b.dataset.html; });
+  clearTimeout(S.armT); S.armed = id;
+  document.querySelectorAll('[data-done="' + id + '"]').forEach(function (b) { b.dataset.html = b.innerHTML; b.classList.add('arm'); b.innerHTML = '<b></b>' + (on ? 'กดอีกครั้งเพื่อยืนยัน' : 'กดอีกครั้งเพื่อยกเลิกติ๊ก'); });
+  S.armT = setTimeout(function () { S.armed = null; document.querySelectorAll('.dn.arm').forEach(function (b) { b.classList.remove('arm'); b.innerHTML = b.dataset.html; }); }, 3000);
+}
 function setDone(id, on) {
   S.p.done = S.p.done || {}; var prev = S.p.done[id];
   if (on) S.p.done[id] = { user: user(), ts: new Date().toISOString().slice(0, 16).replace('T', ' ') }; else delete S.p.done[id];
+  S.recent = S.recent || {}; S.recent[id] = 1;   // ใบที่เพิ่งติ๊กยังแสดงในรายการ (จางลง) จนกว่าจะเปลี่ยนตัวกรอง
   renderList(); if ($('ov').classList.contains('show')) openOrder(id);
-  api({ action: 'setDone', id: id, done: on }).then(function (r) { if (r.done) S.p.done = r.done; try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (e) {} toast(on ? 'ติ๊กดำเนินการแล้ว · ' + id : 'ยกเลิกติ๊ก · ' + id); })
+  showUndo((on ? 'ติ๊กดำเนินการแล้ว · ' : 'ยกเลิกติ๊กแล้ว · ') + id, function () { setDone(id, !on, true); });
+  api({ action: 'setDone', id: id, done: on }).then(function (r) { if (r.done) { var keep = S.p.done; S.p.done = r.done; if (keep !== r.done) renderList(); } try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (e) {} })
     .catch(function (e) { if (prev) S.p.done[id] = prev; else delete S.p.done[id]; renderList(); toast('บันทึกไม่สำเร็จ: ' + e.message); });
 }
 function badges(r) { var h = ''; if (isUrg(r)) h += '<span class="tag t-urg">ด่วน</span>'; if (isNew(r)) h += '<span class="tag t-new">ใหม่</span>'; if (S.p.notes && S.p.notes[r[0]]) h += '<span class="tag t-note">มีบันทึก</span>'; return h; }
@@ -912,13 +934,13 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-heat]'); if (t) { var hp = t.dataset.heat.split('|'); var same = S.wc === hp[0] && S.f === 'age' + hp[1]; S.wc = same ? '' : hp[0]; S.f = same ? 'open' : 'age' + hp[1]; S.limit = 50; renderList(); if (!same) { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-hwc]'); if (t) { S.wc = t.dataset.hwc; S.f = 'prog'; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   var cpb = e.target.closest('[data-copy]'); if (cpb) { e.preventDefault(); copyText(cpb.dataset.copy); return; }
-  var dnb = e.target.closest('[data-done]'); if (dnb) { e.preventDefault(); var did = dnb.dataset.done; setDone(did, !(S.p.done && S.p.done[did])); return; }
+  var dnb = e.target.closest('[data-done]'); if (dnb) { e.preventDefault(); armDone(dnb); return; }
   if (e.target.id === 'heatAll') { S.heatAll = !S.heatAll; renderHeat(); return; }
   t = e.target.closest('[data-ttab]'); if (t) { S.type = t.dataset.ttab; S.limit = 50; renderList(); return; }
   t = e.target.closest('[data-tview]'); if (t) { S.type = t.dataset.tview; S.f = 'open'; S.wc = ''; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-tshare]'); if (t) { shareLine(typeShareText(t.dataset.tshare)); return; }
   t = e.target.closest('[data-tm]'); if (t) { var tm = t.dataset.tm.split('|'); S.type = tm[0]; S.f = tm[1]; S.wc = ''; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
-  t = e.target.closest('[data-cal]'); if (t) { var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); if (S.cal) { var tg = S.lv === 'kanban' ? $('viewKanban') : $('viewTable'); setTimeout(function () { var y = tg.getBoundingClientRect().top + window.scrollY - (matchMedia('(max-width:899px)').matches ? 110 : 70); window.scrollTo({ top: y, behavior: 'smooth' }); }, 30); } return; }
+  t = e.target.closest('[data-cal]'); if (t) { S.recent = {}; var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); if (S.cal) { var tg = S.lv === 'kanban' ? $('viewKanban') : $('viewTable'); setTimeout(function () { var y = tg.getBoundingClientRect().top + window.scrollY - (matchMedia('(max-width:899px)').matches ? 110 : 70); window.scrollTo({ top: y, behavior: 'smooth' }); }, 30); } return; }
   t = e.target.closest('[data-stg]'); if (t) { var sk = 'stg' + t.dataset.stg; S.f = S.f === sk ? 'open' : sk; S.limit = 50; renderList(); if (S.f !== 'open') { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-lv]'); if (t) { setLv(t.dataset.lv); renderList(); return; }
   t = e.target.closest('[data-kbmore]'); if (t) { S.kbLim = S.kbLim || {}; S.kbLim[t.dataset.kbmore] = (S.kbLim[t.dataset.kbmore] || 20) + 40; renderKanban(filtered()); return; }
