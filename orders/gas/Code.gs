@@ -115,7 +115,7 @@ function notes_() {
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.action) || 'data';
   try {
-    if (a === 'data') { var p = payload_(); p.notes = notes_(); p.settings = publicSettings_(); return json_(p); }
+    if (a === 'data') { var p = payload_(); p.notes = notes_(); p.done = done_(); p.settings = publicSettings_(); return json_(p); }
     if (a === 'notes') return json_({ ok: true, notes: notes_() });
     if (a === 'ping') return json_({ ok: true, at: now_() });
     return json_({ error: 'unknown action' });
@@ -132,6 +132,7 @@ function doPost(e) {
   var a = body.action, user = body.user || '';
   try {
     if (a === 'saveNote') return json_(saveNote_(body, user));
+    if (a === 'setDone') return json_(setDone_(body, user));
     if (!canEdit_(user) && /^(import|saveSettings|setLineToken|testPush)/.test(a)) return json_({ error: 'ไม่มีสิทธิ์ (' + user + ')' });
     if (a === 'importBegin') { var st = sheet_('Staging', COLS.slice(0, NDATA)); if (st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, NDATA).clearContent(); return json_({ ok: true }); }
     if (a === 'importChunk') return json_(importChunk_(body.rows || []));
@@ -150,6 +151,24 @@ function saveNote_(b, user) {
   if (!b.id) return { error: 'ไม่มีเลขใบสั่ง' };
   sheet_('Notes').appendRow([String(b.id), now_().replace('T', ' '), user, b.owner || '', b.due || '', b.text || '']);
   var n = notes_(); return { ok: true, note: n[String(b.id)] || null };
+}
+
+/* ---------- ติ๊กดำเนินการแล้ว (แถวล่าสุดของแต่ละใบสั่งคือสถานะปัจจุบัน) ---------- */
+function done_() {
+  var s = sheet_('Done', ['id', 'ts', 'user', 'done']), n = s.getLastRow() - 1, out = {};
+  if (n <= 0) return out;
+  s.getRange(2, 1, n, 4).getValues().forEach(function (r) {
+    var id = String(r[0]); if (!id) return;
+    if (r[3] === true || String(r[3]) === '1' || String(r[3]).toUpperCase() === 'TRUE') out[id] = { user: String(r[2]), ts: r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, 'yyyy-MM-dd HH:mm') : String(r[1]) };
+    else delete out[id];
+  });
+  return out;
+}
+function setDone_(b, user) {
+  if (!b.id) return { error: 'ไม่มีเลขใบสั่ง' };
+  var s = sheet_('Done', ['id', 'ts', 'user', 'done']); s.getRange('A:A').setNumberFormat('@');
+  s.appendRow([String(b.id), now_().replace('T', ' ').slice(0, 16), user, b.done ? 1 : 0]);
+  return { ok: true, done: done_() };
 }
 
 /* ---------- นำเข้าไฟล์ ---------- */

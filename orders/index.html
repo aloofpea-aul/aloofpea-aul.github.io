@@ -84,6 +84,11 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 .vbars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
 .vbars .c .n{font-size:11.5px;color:#4B4453}.vbars .c .x{font-size:11px;color:var(--sub);white-space:nowrap}
 .vbars .c .st{width:66%;display:flex;flex-direction:column}
+.cp{border:1px solid #C9B8CF;background:#fff;color:var(--pea);border-radius:6px;padding:1px 6px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px;vertical-align:1px;white-space:nowrap}.cp:hover{background:#F6EEF5}
+.dn{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #9AA59A;background:#fff;color:#3D4A3D;border-radius:7px;padding:2px 8px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;margin-top:4px}
+.dn b{display:inline-block;width:14px;height:14px;border:2px solid #7C8A7C;border-radius:4px;line-height:10px;text-align:center;font-size:11px;color:#fff}
+.dn.on{background:#E7F4E8;border-color:#2E7D32;color:#1E5A22;font-weight:600}.dn.on b{background:#2E7D32;border-color:#2E7D32}
+tr.done td,.oc.done{opacity:.55}tr.done td:first-child,tr.done td:first-child *{opacity:1}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:10px}
 .tc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--tc);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
 .tc.on{outline:3px solid #D9731F}
@@ -277,7 +282,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
     <div class="cards" id="cards" style="margin-top:4px"></div>
     </div>
     <div class="sub" style="margin-top:8px">จุด 5 ขั้น: สร้าง · ปล่อย · ยืนยัน · TECO · ปิด · แถบค้างเต็ม = 1 ปี · เขียว ≤30 วัน · เหลือง 31–90 · แดง เกิน 90 · น้ำเงิน = รอปิด TECO</div>
-    <div class="more"><span id="cnt"></span><span style="display:flex;gap:8px"><button class="btn sm" id="moreBtn" type="button">แสดงเพิ่ม</button><button class="btn sm" id="csvBtn" type="button">ส่งออก Excel (CSV)</button></span></div>
+    <div class="more"><span id="cnt"></span><span style="display:flex;gap:8px"><button class="btn sm" id="moreBtn" type="button">แสดงเพิ่ม</button><button class="btn sm" id="copyAll" type="button" title="คัดลอกเลขใบสั่งทุกใบที่กรองอยู่ (บรรทัดละใบ) ไปวางใน SAP">คัดลอกเลขใบสั่งทั้งหมด</button><button class="btn sm" id="csvBtn" type="button">ส่งออก Excel (CSV)</button></span></div>
   </section>
 
   <!-- อัปเดต + LINE -->
@@ -430,7 +435,7 @@ function render() {
   $('offbars').innerHTML = keys.map(function (o) { var v = per[o] || [0, 0]; return '<div class="bar" data-off="' + o + '"><span class="lb" style="font-weight:' + (o === S.office ? 700 : 400) + '">' + o + ' ' + OFF[o] + '</span><span class="tr" style="background:none"><i style="width:' + (v[0] / m2 * 100) + '%;background:var(--pea)"></i><i style="width:' + (v[1] / m2 * 100) + '%;background:var(--blue)"></i></span><span class="v"><b>' + fmt(v[0] + v[1]) + '</b> <span class="sub">(' + v[0] + '/' + v[1] + ')</span></span></div>'; }).join('');
   renderTypes(); renderList();
 }
-var FILTERS = [['open', 'ค้างรวม'], ['prog', 'ระหว่างทำ'], ['urg', 'ด่วนมาก'], ['long', 'เกิน 90 วัน'], ['teco', 'รอปิด TECO'], ['new', 'ใหม่ 3 วัน'], ['note', 'มีบันทึก']];
+var FILTERS = [['open', 'ค้างรวม'], ['prog', 'ระหว่างทำ'], ['urg', 'ด่วนมาก'], ['long', 'เกิน 90 วัน'], ['teco', 'รอปิด TECO'], ['new', 'ใหม่ 3 วัน'], ['note', 'มีบันทึก'], ['done', 'ดำเนินการแล้ว']];
 /* ประเภทใบสั่ง: ค่าตั้งต้น [ชื่อเรียก, ผู้รับผิดชอบ, สี] — แก้ได้ที่หน้าอัปเดต (เก็บใน settings.types) */
 var TDEF = {
   ZOM1: ['แก้ไฟฟ้าขัดข้อง (จาก OMS)', 'ทีมแก้ไฟ / ผปบ.', '#C4451C'],
@@ -515,6 +520,7 @@ function chipOk(f, r) {
   if (f === 'long') return s !== 'TECO' && age(r[2]) > longDays();
   if (f === 'new') return isNew(r);
   if (f === 'note') return !!notes[r[0]];
+  if (f === 'done') return isDone(r);
   if (f && f.indexOf('stg') === 0) return stageKey(r) === f.slice(3);
   if (f && f.indexOf('age') === 0) { var B = [[0, 7], [8, 30], [31, 90], [91, 180], [181, 365], [366, 1e9]][+f.slice(3)], a = age(r[2]); return s !== 'TECO' && a >= B[0] && a <= B[1]; }
   return true;
@@ -523,7 +529,9 @@ function chipOk(f, r) {
 /* ตัวกรองจากกราฟวันที่สร้าง: 'd2026-03-08' = วันนั้น · 'p2026-03|0' = ช่วงต้น(0)/กลาง(1)/ปลาย(2) ของเดือน */
 function partOf(d) { return d <= 10 ? 0 : d <= 20 ? 1 : 2; }
 var PARTS = [['ต้นเดือน', '1–10', '#4A0040'], ['กลางเดือน', '11–20', '#A85BB5'], ['ปลายเดือน', '21–สิ้นเดือน', '#D9731F']];
+function isDone(r) { return !!(S.p && S.p.done && S.p.done[r[0]]); }
 function calOk(r) {
+  if (isDone(r) && S.f !== 'done') return false;
   var c = String(r[2]).slice(0, 10);
   if (S.cal[0] === 'd') return c === S.cal.slice(1);
   var v = S.cal.slice(1).split('|'), p = +v[1];
@@ -605,6 +613,20 @@ function stepsHtml(r) {
 }
 function aKey(r) { var a = age(r[2]); return st(r) === 'TECO' ? 'teco' : a > longDays() ? 'bad' : a > 30 ? 'mid' : 'ok'; }
 function ageBar(r) { var a = age(r[2]), k = aKey(r); return '<div class="abar"><span class="tk"><i class="bg-' + k + '" style="width:' + Math.max(2, Math.min(100, a / 365 * 100)) + '%"></i></span><span class="n c-' + k + '">' + fmt(a) + ' วัน</span></div>'; }
+function cpBtn(id) { return '<button type="button" class="cp" data-copy="' + esc(id) + '" title="คัดลอกเลขใบสั่งไปวางใน SAP">คัดลอก</button>'; }
+function dnBtn(id) { var on = S.p && S.p.done && S.p.done[id]; return '<button type="button" class="dn' + (on ? ' on' : '') + '" data-done="' + esc(id) + '" title="' + (on ? 'ติ๊กโดย ' + esc(on.user || '') + ' ' + esc(on.ts || '') + ' · กดอีกครั้งเพื่อยกเลิก' : 'ติ๊กเมื่อดำเนินการใน SAP แล้ว') + '"><b>' + (on ? '✓' : '') + '</b>' + (on ? 'ดำเนินการแล้ว' : 'ดำเนินการ') + '</button>'; }
+function copyText(t, msg) {
+  var ok = function () { toast(msg || ('คัดลอก ' + t + ' แล้ว')); };
+  var fb = function () { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('คัดลอกไม่ได้'); } a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb); else fb();
+}
+function setDone(id, on) {
+  S.p.done = S.p.done || {}; var prev = S.p.done[id];
+  if (on) S.p.done[id] = { user: user(), ts: new Date().toISOString().slice(0, 16).replace('T', ' ') }; else delete S.p.done[id];
+  renderList(); if ($('ov').classList.contains('show')) openOrder(id);
+  api({ action: 'setDone', id: id, done: on }).then(function (r) { if (r.done) S.p.done = r.done; try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (e) {} toast(on ? 'ติ๊กดำเนินการแล้ว · ' + id : 'ยกเลิกติ๊ก · ' + id); })
+    .catch(function (e) { if (prev) S.p.done[id] = prev; else delete S.p.done[id]; renderList(); toast('บันทึกไม่สำเร็จ: ' + e.message); });
+}
 function badges(r) { var h = ''; if (isUrg(r)) h += '<span class="tag t-urg">ด่วน</span>'; if (isNew(r)) h += '<span class="tag t-new">ใหม่</span>'; if (S.p.notes && S.p.notes[r[0]]) h += '<span class="tag t-note">มีบันทึก</span>'; return h; }
 
 /* ---------- แผนที่ความร้อน ศูนย์งาน × อายุงาน ---------- */
@@ -661,7 +683,8 @@ function renderCalCharts() {
   var rows = base('cal'), ms = [], idx = {}, d0 = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), older = 0;
   for (var i = 11; i >= 0; i--) { var x = new Date(d0.getFullYear(), d0.getMonth() - i, 1), k = x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); idx[k] = ms.length; ms.push({ k: k, l: x.toLocaleDateString('th-TH', { month: 'short' }), ly: x.toLocaleDateString('th-TH', { month: 'short', year: '2-digit' }), dim: new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(), p: [0, 0, 0], d: {}, n: 0 }); }
   var tp = [0, 0, 0];
-  rows.forEach(function (r) { var c = String(r[2]), m = idx[c.slice(0, 7)]; if (m === undefined) { older++; return; } var dd = +c.slice(8, 10), o = ms[m], pp = partOf(dd); o.p[pp]++; o.d[dd] = (o.d[dd] || 0) + 1; o.n++; tp[pp]++; });
+  var ndone = 0;
+  rows.forEach(function (r) { if (isDone(r) && S.f !== 'done') { ndone++; return; } var c = String(r[2]), m = idx[c.slice(0, 7)]; if (m === undefined) { older++; return; } var dd = +c.slice(8, 10), o = ms[m], pp = partOf(dd); o.p[pp]++; o.d[dd] = (o.d[dd] || 0) + 1; o.n++; tp[pp]++; });
   var mx = Math.max.apply(null, ms.map(function (m) { return m.n; }).concat([1]));
   var selP = S.cal[0] === 'p' ? S.cal.slice(1) : '';
   $('sumMonth').innerHTML = ms.map(function (m) {
@@ -694,6 +717,7 @@ function renderCalCharts() {
   }
   var late = ms.filter(function (m) { return m.n >= 10 && m.p[2] / m.n >= 0.5; }).map(function (m) { return m.l; });
   if (late.length) ins.push('เดือนที่งานค้างกองช่วง<b>ปลายเดือน</b>: ' + late.join(', '));
+  if (ndone) ins.push('ไม่นับที่ติ๊กดำเนินการแล้ว ' + fmt(ndone) + ' ใบ');
   if (older) ins.push('สร้างก่อน 12 เดือนล่าสุดอีก ' + fmt(older) + ' ใบ (ไม่อยู่ในกราฟ)');
   if (S.cal) ins.push('<button type="button" class="chip on" data-cal="">' + esc(calLabel()) + ' ✕ ล้าง</button>');
   $('sumCalIns').innerHTML = ins.join(' · ');
@@ -718,7 +742,7 @@ function renderKanban(all) {
   $('kb').innerHTML = KB.map(function (c) {
     var list = g[c[0]].slice().sort(function (a, b) { return String(a[2]).localeCompare(String(b[2])); }), lim = S.kbLim[c[0]] || 20;
     return '<div class="col ' + c[4] + '"><div class="hd">' + c[1] + '<span style="background:' + c[3] + '">' + fmt(list.length) + '</span></div><div class="sub" style="font-size:12.5px' + (c[4] === 'hot' ? ';color:#8A4B00;font-weight:600' : '') + '">' + c[2] + '</div>' +
-      (list.length ? list.slice(0, lim).map(function (r) { return '<div class="kc" data-id="' + esc(r[0]) + '" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:6px"><b>' + esc(r[0]) + '</b><span>' + badges(r) + '</span></div><div style="font-size:14px">' + esc(place(r) || r[3]) + '</div><div class="sub" style="font-size:12px">' + esc(r[8]) + ' · ' + esc(r[6]) + '</div><div style="margin-top:4px">' + ageBar(r) + '</div></div>'; }).join('') : '<div style="border:2px dashed #C9C2D0;border-radius:10px;padding:16px;text-align:center" class="sub">ไม่มีในกลุ่มนี้</div>') +
+      (list.length ? list.slice(0, lim).map(function (r) { return '<div class="kc" data-id="' + esc(r[0]) + '" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:6px"><span><b>' + esc(r[0]) + '</b>' + cpBtn(r[0]) + '</span><span>' + badges(r) + '</span></div><div style="font-size:14px">' + esc(place(r) || r[3]) + '</div><div class="sub" style="font-size:12px">' + esc(r[8]) + ' · ' + esc(r[6]) + '</div><div style="margin-top:4px">' + ageBar(r) + '</div></div>'; }).join('') : '<div style="border:2px dashed #C9C2D0;border-radius:10px;padding:16px;text-align:center" class="sub">ไม่มีในกลุ่มนี้</div>') +
       (list.length > lim ? '<button class="btn sm" type="button" data-kbmore="' + c[0] + '" style="background:transparent;border:0;color:var(--pea)">ดูอีก ' + fmt(list.length - lim) + ' ใบ</button>' : '') + '</div>';
   }).join('');
 }
@@ -729,16 +753,16 @@ function renderList() {
   var all = filtered(), rows = all.slice(0, S.limit);
   $('tbody').innerHTML = rows.length ? rows.map(function (r) {
     var ti = tinfo(r[8]);
-    return '<tr data-id="' + esc(r[0]) + '" style="--tc:' + ti.color + '"><td><a href="#o/' + esc(r[0]) + '" style="font-weight:600">' + esc(r[0]) + '</a><div class="sub">' + tpill(r[8]) + ' ' + esc(r[6]) + '</div><div>' + badges(r) + '</div></td>' +
+    return '<tr data-id="' + esc(r[0]) + '" class="' + (isDone(r) ? 'done' : '') + '" style="--tc:' + ti.color + '"><td><a href="#o/' + esc(r[0]) + '" style="font-weight:600">' + esc(r[0]) + '</a>' + cpBtn(r[0]) + '<div class="sub">' + tpill(r[8]) + ' ' + esc(r[6]) + '</div><div>' + badges(r) + '</div><div>' + dnBtn(r[0]) + '</div></td>' +
       '<td><div>' + esc(r[3]) + '</div><div class="sub">' + esc(place(r)) + (place(r) ? ' · ' : '') + 'ผู้รับผิดชอบ ' + esc(ti.owner) + '</div></td>' +
       '<td>' + stepsHtml(r) + '</td>' +
       '<td>' + ageBar(r) + '<div class="sub" style="font-size:12.5px">สร้าง ' + thDate(r[2]) + '</div></td>' +
       '<td style="text-align:right;white-space:nowrap">' + money(r[10]) + '<div class="sub">' + money(r[12]) + '</div></td></tr>';
   }).join('') : '<tr><td colspan="5" class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</td></tr>';
   $('cards').innerHTML = rows.length ? rows.map(function (r) {
-    return '<div class="oc" data-id="' + esc(r[0]) + '" role="button" tabindex="0" style="--tc:' + tinfo(r[8]).color + '"><div class="h"><b>' + esc(r[0]) + '</b><span>' + badges(r) + '</span></div><div>' + esc(r[3]) + (place(r) ? ' · <span class="sub">' + esc(place(r)) + '</span>' : '') + '</div>' +
+    return '<div class="oc' + (isDone(r) ? ' done' : '') + '" data-id="' + esc(r[0]) + '" role="button" tabindex="0" style="--tc:' + tinfo(r[8]).color + '"><div class="h"><span><b>' + esc(r[0]) + '</b>' + cpBtn(r[0]) + '</span><span>' + badges(r) + '</span></div><div>' + esc(r[3]) + (place(r) ? ' · <span class="sub">' + esc(place(r)) + '</span>' : '') + '</div>' +
       '<div style="display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap"><div style="flex:0 0 auto">' + stepsHtml(r) + '</div><div style="flex:1 1 140px">' + ageBar(r) + '</div></div>' +
-      '<div class="sub" style="margin-top:2px">' + tpill(r[8]) + ' ' + esc(r[6]) + ' · ' + esc(tinfo(r[8]).owner) + '</div></div>';
+      '<div class="sub" style="margin-top:2px">' + tpill(r[8]) + ' ' + esc(r[6]) + ' · ' + esc(tinfo(r[8]).owner) + '</div>' + dnBtn(r[0]) + '</div>';
   }).join('') : '<div class="empty">ไม่มีใบสั่งตามเงื่อนไขนี้</div>';
   var stgx = S.f && S.f.indexOf('stg') === 0 ? STG.filter(function (x) { return 'stg' + x[0] === S.f; })[0] : null;
   var extra = stgx ? ' · ขั้นตอน ' + stgx[1] + ' (กด “ค้างรวม” เพื่อล้าง)' : S.f && S.f.indexOf('age') === 0 ? ' · ช่วงอายุ ' + AGEB[+S.f.slice(3)][2] + (S.wc ? ' · ' + S.wc : '') + ' (กด “ค้างรวม” เพื่อล้าง)' : '';
@@ -755,7 +779,7 @@ function openOrder(id) {
   var lvl = { CRTD: 0, REL: 1, TECO: 3, CLSD: 4 }[s]; if (lvl === 1 && codes.indexOf('CNF') >= 0) lvl = 2;
   var stepN = [['สร้าง', 'CRTD'], ['ปล่อย', 'REL'], ['ยืนยัน', codes.indexOf('PCNF') >= 0 ? 'PCNF' : 'CNF'], ['ปิดเทคนิค', 'TECO'], ['ปิดงาน', 'CLSD']];
   $('dSub').textContent = 'ใบสั่ง ' + r[8] + ' · ' + r[7] + ' ' + (OFF[r[7]] || '');
-  $('dTitle').textContent = r[0];
+  $('dTitle').innerHTML = esc(r[0]) + cpBtn(r[0]) + ' ' + dnBtn(r[0]);
   $('dBody').innerHTML =
     '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + tags(r) + '</span><span class="sub">สร้าง ' + thDate(r[2]) + ' · ค้าง <b class="' + ageCls(r) + '">' + fmt(age(r[2])) + ' วัน</b></span></div><div style="margin-top:8px;font-size:16px;font-weight:600">' + esc(r[3]) + '</div><div class="sub">' + esc(place(r)) + '</div></div>' +
     '<div class="card"><h2 style="font-size:15px">ขั้นตอนใน SAP</h2><div class="steps">' + stepN.map(function (x, i) { return '<div class="' + (i <= lvl ? 'd' : '') + '"><i></i><div class="' + (i === lvl ? 'c' : i > lvl ? 'sub' : '') + '" style="margin-top:4px">' + x[0] + '<br>' + x[1] + '</div></div>'; }).join('') + '</div>' +
@@ -887,12 +911,14 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-age]'); if (t) { S.f = 'age' + t.dataset.age; S.limit = 50; render(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-heat]'); if (t) { var hp = t.dataset.heat.split('|'); var same = S.wc === hp[0] && S.f === 'age' + hp[1]; S.wc = same ? '' : hp[0]; S.f = same ? 'open' : 'age' + hp[1]; S.limit = 50; renderList(); if (!same) { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-hwc]'); if (t) { S.wc = t.dataset.hwc; S.f = 'prog'; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
+  var cpb = e.target.closest('[data-copy]'); if (cpb) { e.preventDefault(); copyText(cpb.dataset.copy); return; }
+  var dnb = e.target.closest('[data-done]'); if (dnb) { e.preventDefault(); var did = dnb.dataset.done; setDone(did, !(S.p.done && S.p.done[did])); return; }
   if (e.target.id === 'heatAll') { S.heatAll = !S.heatAll; renderHeat(); return; }
   t = e.target.closest('[data-ttab]'); if (t) { S.type = t.dataset.ttab; S.limit = 50; renderList(); return; }
   t = e.target.closest('[data-tview]'); if (t) { S.type = t.dataset.tview; S.f = 'open'; S.wc = ''; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-tshare]'); if (t) { shareLine(typeShareText(t.dataset.tshare)); return; }
   t = e.target.closest('[data-tm]'); if (t) { var tm = t.dataset.tm.split('|'); S.type = tm[0]; S.f = tm[1]; S.wc = ''; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
-  t = e.target.closest('[data-cal]'); if (t) { var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); return; }
+  t = e.target.closest('[data-cal]'); if (t) { var cv = t.dataset.cal; S.cal = S.cal === cv ? '' : cv; S.limit = 50; renderList(); if (S.cal) { var tg = S.lv === 'kanban' ? $('viewKanban') : $('viewTable'); setTimeout(function () { var y = tg.getBoundingClientRect().top + window.scrollY - (matchMedia('(max-width:899px)').matches ? 110 : 70); window.scrollTo({ top: y, behavior: 'smooth' }); }, 30); } return; }
   t = e.target.closest('[data-stg]'); if (t) { var sk = 'stg' + t.dataset.stg; S.f = S.f === sk ? 'open' : sk; S.limit = 50; renderList(); if (S.f !== 'open') { if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); } return; }
   t = e.target.closest('[data-lv]'); if (t) { setLv(t.dataset.lv); renderList(); return; }
   t = e.target.closest('[data-kbmore]'); if (t) { S.kbLim = S.kbLim || {}; S.kbLim[t.dataset.kbmore] = (S.kbLim[t.dataset.kbmore] || 20) + 40; renderKanban(filtered()); return; }
@@ -945,6 +971,7 @@ $('setForm').onsubmit = function (e) {
   s.autoWeekly = f.autoWeekly.value === 'true'; s.autoUrgent = Number(f.urgentCap.value) > 0;
   api({ action: 'saveSettings', settings: s }).then(function (r) { S.p.settings = r.settings; S.set = r.settings; try { localStorage.setItem(CK, JSON.stringify(S.p)); } catch (x) {} toast('บันทึกการตั้งค่าแล้ว'); render(); }).catch(function (x) { toast('บันทึกไม่สำเร็จ: ' + x.message); });
 };
+$('copyAll').onclick = function () { var ids = filtered().map(function (r) { return r[0]; }); if (!ids.length) { toast('ไม่มีใบสั่ง'); return; } copyText(ids.join('\n'), 'คัดลอกเลขใบสั่ง ' + fmt(ids.length) + ' ใบแล้ว (บรรทัดละใบ)'); };
 $('typeSave').onclick = function () {
   var ty = {}; document.querySelectorAll('[data-tn]').forEach(function (i) { var k = i.dataset.tn, o = document.querySelector('[data-to="' + k + '"]'); ty[k] = { name: i.value.trim(), owner: o ? o.value.trim() : '' }; });
   api({ action: 'saveSettings', settings: { types: ty } }).then(function (r) {
