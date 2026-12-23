@@ -96,6 +96,7 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 110px;display:flex;flex-di
 @media (min-width:900px){.undo{bottom:24px}}
 .dn.on{background:#E7F4E8;border-color:#2E7D32;color:#1E5A22;font-weight:600}.dn.on b{background:#2E7D32;border-color:#2E7D32}
 tr.done td,.oc.done{opacity:.55}tr.done td:first-child,tr.done td:first-child *{opacity:1}
+.wct{border-collapse:collapse;width:100%;font-size:12.5px}.wct th{font-size:11.5px;font-weight:600;color:var(--sub);text-align:right;padding:3px 4px}.wct td{text-align:right;padding:3px 4px;border-top:1px solid #F0ECF3;font-variant-numeric:tabular-nums}.wct tr.tot td{border-top:2px solid var(--line);font-weight:700}.wct .wn{cursor:pointer;font-weight:600;border-radius:4px}.wct .wn:hover{background:#F3EAF2}.wct .wz{color:#C9C2D0}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:10px}
 .tc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--tc);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
 .tc.on{outline:3px solid #D9731F}
@@ -515,6 +516,19 @@ function typeStats(rows) {
   rows.forEach(function (r) { var k = stageKey(r), a = age(r[2]); o.stg[k]++; o.ag += a; o.wc[r[6]] = (o.wc[r[6]] || 0) + 1; if (isUrg(r)) o.urg++; if (k !== 'TECO' && a > longDays()) o.long++; });
   o.avg = rows.length ? Math.round(o.ag / rows.length) : 0; return o;
 }
+/* ตารางเล็กในการ์ด: ศูนย์งาน × ขั้นตอน (กดตัวเลข = เปิดรายการ) */
+var STG_SHORT = { CRTD: 'สร้าง', REL: 'REL', PCNF: 'บางส่วน', CNF: 'ยืนยัน', TECO: 'TECO' };
+function wcTable(code, rows) {
+  var by = {}, tot = {}; rows.forEach(function (r) { var w = r[6] || '-', k = stageKey(r); by[w] = by[w] || { n: 0 }; by[w].n++; by[w][k] = (by[w][k] || 0) + 1; tot[k] = (tot[k] || 0) + 1; });
+  var ks = STG.filter(function (x) { return tot[x[0]]; }), wl = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }), more = wl.length - 5;
+  var col = function (x) { return x[0] === 'CRTD' ? '#6B6474' : x[3]; };
+  var cell = function (w, x, v, b) { return v ? '<td class="wn" data-tw="' + esc(code) + '|' + esc(w) + '|stg' + x[0] + '" style="color:' + col(x) + (b ? ';font-weight:700' : '') + '">' + fmt(v) + '</td>' : '<td class="wz">·</td>'; };
+  var h = '<table class="wct"><thead><tr><th style="text-align:left">ศูนย์งาน</th>' + ks.map(function (x) { return '<th style="color:' + col(x) + '">' + STG_SHORT[x[0]] + '</th>'; }).join('') + '<th>รวม</th></tr></thead><tbody>';
+  wl.slice(0, 5).forEach(function (w) { h += '<tr><td style="text-align:left">' + esc(w) + '</td>' + ks.map(function (x) { return cell(w, x, by[w][x[0]]); }).join('') + '<td class="wn" data-tw="' + esc(code) + '|' + esc(w) + '|open" style="font-weight:700">' + fmt(by[w].n) + '</td></tr>'; });
+  if (more > 0) h += '<tr><td colspan="' + (ks.length + 2) + '" style="text-align:left;color:var(--sub);font-size:12px">+ อีก ' + more + ' ศูนย์งาน (' + fmt(wl.slice(5).reduce(function (a, w) { return a + by[w].n; }, 0)) + ' ใบ)</td></tr>';
+  h += '<tr class="tot"><td style="text-align:left">รวม</td>' + ks.map(function (x) { return cell('', x, tot[x[0]], true); }).join('') + '<td class="wn" data-tw="' + esc(code) + '||open" style="font-weight:700">' + fmt(rows.length) + '</td></tr></tbody></table>';
+  return h;
+}
 function renderTypes() {
   var rows = rowsOf(), by = {}; rows.forEach(function (r) { (by[r[8]] = by[r[8]] || []).push(r); });
   var codes = typeOrder(rows);
@@ -527,8 +541,8 @@ function renderTypes() {
       '<div style="font-weight:700;font-size:16px">' + esc(t.name) + '</div>' +
       '<div style="font-size:13.5px;color:#4B4453">ผู้รับผิดชอบ: <b style="color:var(--ink)">' + esc(t.owner) + '</b></div>' +
       '<div class="tbar">' + bar + '</div>' +
-      '<div>' + tag(o.urg, 't-urg', 'ด่วน') + tag(o.long, 't-urg', 'เกิน ' + longDays() + ' วัน') + tag(o.stg.CNF, 't-note', 'ยืนยันแล้ว รอ TECO') + tag(o.stg.TECO, 't-teco', 'TECO') + '<span class="tag t-crtd">เฉลี่ย ' + fmt(o.avg) + ' วัน</span></div>' +
-      '<div class="sub" style="font-size:12.5px">ศูนย์งาน: ' + wc + '</div>' +
+      '<div>' + tag(o.urg, 't-urg', 'ด่วน') + tag(o.long, 't-urg', 'เกิน ' + longDays() + ' วัน') + '<span class="tag t-crtd">เฉลี่ย ' + fmt(o.avg) + ' วัน</span></div>' +
+      wcTable(c, by[c]) +
       '<div style="display:flex;gap:6px;margin-top:auto"><button type="button" class="tbtn" data-tview="' + esc(c) + '">ดูรายการ</button><button type="button" class="tbtn ln" data-tshare="' + esc(c) + '">แชร์ให้ผู้รับผิดชอบ</button></div></div>';
   }).join('') || '<div class="sub">ไม่มีใบสั่งค้าง</div>';
   // ตารางประเภท × ขั้นตอน
@@ -1096,6 +1110,7 @@ document.addEventListener('click', function (e) {
   t = e.target.closest('[data-trshare]'); if (t) { shareLine(ownerShareText(t.dataset.trshare)); return; }
   t = e.target.closest('[data-trcopy]'); if (t) { var cids = ownerRows(t.dataset.trcopy).filter(isCnfR).map(function (r) { return r[0]; }); copyText(cids.join('\n'), 'คัดลอกเลขใบสั่งที่ปิดได้ ' + cids.length + ' ใบแล้ว'); return; }
   t = e.target.closest('[data-ttab]'); if (t) { S.type = t.dataset.ttab; S.limit = 50; renderList(); return; }
+  t = e.target.closest('[data-tw]'); if (t) { var tw = t.dataset.tw.split('|'); S.type = tw[0]; S.wc = tw[1]; S.f = tw[2]; S.cal = ''; S.job = ''; S.relOnly = false; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-tview]'); if (t) { S.type = t.dataset.tview; S.f = 'open'; S.wc = ''; S.limit = 50; renderList(); renderTypes(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
   t = e.target.closest('[data-tshare]'); if (t) { shareLine(typeShareText(t.dataset.tshare)); return; }
   t = e.target.closest('[data-tm]'); if (t) { var tm = t.dataset.tm.split('|'); S.type = tm[0]; S.f = tm[1]; S.wc = ''; S.limit = 50; renderList(); if (matchMedia('(max-width:899px)').matches) location.hash = 'list'; else $('v-list').scrollIntoView({ behavior: 'smooth' }); return; }
