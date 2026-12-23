@@ -199,6 +199,8 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
 .totop{position:fixed;right:18px;bottom:24px;z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:var(--pea);color:#fff;box-shadow:0 4px 14px rgba(60,10,50,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
 .totop.show{opacity:.92;pointer-events:auto;transform:none}.totop:hover{opacity:1}
 @media (max-width:899px){.totop{right:14px;bottom:calc(78px + env(safe-area-inset-bottom))}}
+.shm{position:fixed;inset:0;background:rgba(20,10,25,.45);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}.shm.show{display:flex}
+.shd{background:#fff;border-radius:14px;padding:18px 20px;width:min(560px,100%);box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#231F29;color:#fff;padding:9px 16px;border-radius:10px;z-index:60;font-size:14px;display:none;max-width:90vw}
 .hide{display:none!important}
 @media (max-width:899px){
@@ -401,6 +403,13 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
   <div class="db" id="dBody"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="shm" id="shm" role="dialog" aria-modal="true" aria-labelledby="shH"><div class="shd">
+  <h3 id="shH" style="margin:0 0 6px">ส่งเข้า LINE จากคอมพิวเตอร์</h3>
+  <ol style="margin:0 0 10px;padding-left:20px;font-size:14.5px;line-height:1.7"><li><b style="color:#2E7D32">คัดลอกข้อความให้แล้ว ✓</b></li><li>กด <b>เปิดโปรแกรม LINE</b> แล้วเลือกห้อง/คนที่จะส่ง</li><li>คลิกช่องพิมพ์ กด <b>Ctrl + V</b> แล้ว <b>Enter</b></li></ol>
+  <textarea id="shTxt" readonly rows="9" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#FAF8FB"></textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" id="shOpen" href="line://" style="background:#06C755;border-color:#06C755;color:#fff;text-decoration:none">เปิดโปรแกรม LINE</a><button type="button" class="btn" id="shCopy">คัดลอกอีกครั้ง</button><button type="button" class="btn hide" id="shOs">แชร์ผ่าน Windows</button><span style="flex:1"></span><button type="button" class="btn" id="shClose">ปิด</button></div>
+  <div class="sub" style="margin-top:8px;font-size:12.5px">ถ้ากดแล้วไม่มีอะไรขึ้น แปลว่าเครื่องนี้ยังไม่ได้ติดตั้ง LINE สำหรับ PC — เปิด LINE เองแล้ววางข้อความได้เหมือนกัน</div>
+</div></div>
 <div class="undo" id="undo" role="status"><span id="undoMsg"></span><button type="button" id="undoBtn">เลิกทำ</button></div>
 <button type="button" class="totop" id="toTop" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
@@ -968,7 +977,14 @@ function summaryText() {
     (top.length ? 'ศูนย์งานค้างมาก: ' + top.map(function (k) { return k + ' ' + s.wc[k]; }).join(' · ') + '\n' : '') +
     'ข้อมูล SAP ' + thDate(S.p.lastImport || S.p.at) + '\nดูรายการ: https://aloofpea-aul.github.io/orders/';
 }
-function shareLine(text) { window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank'); }
+/* แชร์เข้า LINE: มือถือ/ไอแพด เปิดแอป LINE ให้เลือกห้องได้เลย · PC ลิงก์นี้จะพาไปหน้าดาวน์โหลด จึงคัดลอกข้อความให้แล้วเปิดโปรแกรม LINE ให้วางเอง */
+function isTouchDevice() { return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)); }
+function shareLine(text) {
+  if (isTouchDevice()) { window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank'); return; }
+  $('shTxt').value = text; $('shm').classList.add('show'); copyText(text, 'คัดลอกข้อความแล้ว — เปิด LINE แล้วกด Ctrl+V');
+  $('shOs').classList.toggle('hide', !navigator.share);
+  $('shm').dataset.t = text;
+}
 function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('คัดลอกแล้ว'); }).catch(function () { prompt('คัดลอกข้อความนี้', t); }); }
 
 /* ---------- นำเข้าไฟล์ ---------- */
@@ -1194,6 +1210,14 @@ load().then(function () { if (S.pending) { openOrder(decodeURIComponent(S.pendin
   x.addEventListener('click', clear);
   document.addEventListener('click', function (e) { if (!box.contains(e.target)) { close(); if (!S.job && txt()) q.textContent = ''; sync(); } });
 })();
+
+/* หน้าต่างแชร์ LINE บน PC */
+$('shClose').onclick = function () { $('shm').classList.remove('show'); };
+$('shm').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('shm').classList.contains('show')) $('shm').classList.remove('show'); });
+$('shCopy').onclick = function () { copyText($('shm').dataset.t, 'คัดลอกข้อความแล้ว'); };
+$('shOs').onclick = function () { navigator.share({ text: $('shm').dataset.t }).catch(function () {}); };
+$('shOpen').addEventListener('click', function () { setTimeout(function () { toast('ถ้า LINE ไม่เปิด ให้เปิดโปรแกรม LINE เองแล้วกด Ctrl+V'); }, 1500); });
 
 /* ปุ่มเลื่อนขึ้นบนสุด */
 (function () { var b = $('toTop'), on = function () { b.classList.toggle('show', window.scrollY > 500); }; window.addEventListener('scroll', on, { passive: true }); on(); b.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }; })();
