@@ -15,7 +15,7 @@
 var TZ = 'Asia/Bangkok';
 var COLS = ['id', 'sys', 'created', 'desc', 'floc', 'by', 'wc', 'office', 'type', 'act', 'plan', 'ustat', 'actual', 'desc2', 'firstSeen', 'changedAt'];
 var NDATA = 14; // 14 คอลัมน์แรกมาจาก SAP
-var OFFICES = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
+var OFFICES = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'เกาะลันตา', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var DEFAULT_SETTINGS = {
   office: 'K042',          // กฟฟ. หลักของกลุ่ม LINE
   members: 20,             // ประมาณจำนวนสมาชิกกลุ่ม (ใช้เมื่อถาม LINE ไม่ได้)

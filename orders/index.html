@@ -408,7 +408,7 @@ label.fl input,label.fl select,textarea{border:1px solid var(--line);border-radi
 'use strict';
 var API = 'https://script.google.com/macros/s/AKfycbz6MkSy1NSKfwDyZBIz3tI-L74DYRmHYiymAX4GAbYbaPeWbqgXzDQHZjVBrARFfz07/exec';
 var CK = 'orders_payload_v1', OK = 'orders_office';
-var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'ลำทับ', K045: 'เหนือคลอง', K046: 'เขาพนม' };
+var OFF = { K041: 'กระบี่', K042: 'อ่าวลึก', K043: 'คลองท่อม', K044: 'เกาะลันตา', K045: 'เหนือคลอง', K046: 'เขาพนม' };
 var ST_TH = { CRTD: 'สร้างแล้ว', REL: 'ปล่อยแล้ว', PCNF: 'ยืนยันบางส่วน', CNF: 'ยืนยันแล้ว', TECO: 'ปิดทางเทคนิค', CLSD: 'ปิดงาน', GMCO: 'เบิกจ่ายพัสดุแล้ว', MACM: 'ตรวจพัสดุแล้ว', MANC: 'ยังไม่ตรวจพัสดุ', NMAT: 'ไม่มีพัสดุ', PRC: 'คิดต้นทุนแล้ว', SETC: 'ตั้งกฎชำระแล้ว', CSER: 'คิดต้นทุนผิดพลาด', DLFL: 'ทำเครื่องหมายลบ' };
 var S = { p: null, office: localStorage.getItem(OK) || 'K042', f: 'open', q: '', type: '', wc: '', sort: 'pri', cal: '', job: '', relOnly: false, limit: 50, view: 'dash', set: null };
 try { S.relOnly = localStorage.getItem('orders_rel') === '1'; } catch (e) {}
