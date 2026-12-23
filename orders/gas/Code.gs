@@ -450,7 +450,7 @@ function mailHtml_(rows, s, owners) {
   var h = '<div style="font-family:Sarabun,Tahoma,sans-serif;color:#231F29;max-width:680px">' +
     '<h2 style="color:#74045F;margin:0 0 4px">ใบสั่งที่ต้องดำเนินการ · ' + OFFICES[s.office] + '</h2>' +
     '<div style="color:#5E5767;font-size:13px">' + Utilities.formatDate(new Date(), TZ, 'd/M/yyyy') + ' · ข้อมูล SAP ล่าสุด ' + String(props_().getProperty('LAST_IMPORT') || '').slice(0, 10) + (owners ? ' · ' + esc(owners.join(', ')) : ' · ทุกกลุ่ม') + ' · เป้า: เกินกำหนดเป็น 0 ภายใน ' + esc(s.target) + '</div>' +
-    '<p style="font-size:15px">🟢 ปกติ <b>' + tot.g + '</b> · 🟡 ใกล้ครบ <b>' + tot.y + '</b> · 🟠 เกินกำหนด <b>' + tot.o + '</b> · 🔴 เกิน 2 เท่า <b>' + tot.r + '</b> · 🔵 ปิดได้ทันที <b>' + tot.cnf + '</b></p>';
+    mailCharts_(rows, s, groups, tot);
   Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; }).forEach(function (o) {
     var g = groups[o], f = followStats_(null, g), old = function (a, b) { return String(a[2]).localeCompare(String(b[2])); };
     var line = function (r) { var a = age_(r[2]), d = slaOf_(r[8], s); return '<tr><td style="padding:3px 6px;font-family:monospace">' + r[0] + '</td><td style="padding:3px 6px">' + r[8] + '</td><td style="padding:3px 6px">' + esc(String(r[13] && r[13] !== '-' ? r[13] : r[3]).slice(0, 45)) + '</td><td style="padding:3px 6px;text-align:right;white-space:nowrap">' + a + ' วัน' + (a > d ? ' <span style="color:#B91C1C">(เกิน ' + (a - d) + ')</span>' : ' (เหลือ ' + (d - a) + ')') + '</td></tr>'; };
@@ -458,11 +458,68 @@ function mailHtml_(rows, s, owners) {
     var cnf = g.filter(isCnf_).sort(old), red = g.filter(function (r) { return level_(r, s) === 'r' && !isCnf_(r); }).sort(old), ora = g.filter(function (r) { return level_(r, s) === 'o' && !isCnf_(r); }).sort(old), yel = g.filter(function (r) { return level_(r, s) === 'y' && !isCnf_(r); }).sort(old);
     h += '<div style="border:1px solid #E5E0EA;border-radius:10px;padding:12px 14px;margin:14px 0">' +
       '<div style="font-size:16px;font-weight:700">' + esc(o) + ' <span style="font-weight:400;color:#5E5767;font-size:13px">· ' + g.length + ' ใบ · ' + Object.keys(g.reduce(function (m, r) { m[r[8]] = 1; return m; }, {})).join(', ') + '</span></div>' +
-      '<div style="font-size:13.5px">🟡 ' + f.y + ' · 🟠 ' + f.o + ' · 🔴 ' + f.r + ' · 🔵 ปิดได้ทันที ' + f.cnf + '</div>' +
+      stackBar_(f, 18) + '<div style="font-size:13px;margin-top:4px">🟢 ' + f.g + ' · 🟡 ' + f.y + ' · 🟠 ' + f.o + ' · 🔴 ' + f.r + ' · 🔵 ปิดได้ทันที ' + f.cnf + '</div>' +
       (cnf.length ? '<div style="margin:10px 0 2px;font-weight:700;color:#1D4ED8">🔵 ยืนยันแล้ว กด TECO ใน SAP ได้เลย ' + cnf.length + ' ใบ (คัดลอกไปวางได้)</div><div style="font-family:monospace;font-size:12.5px;background:#F1F5FF;border-radius:6px;padding:6px 8px;white-space:pre-wrap">' + cnf.slice(0, 300).map(function (r) { return r[0]; }).join('\n') + '</div>' : '') +
       tbl('🔴 เกิน 2 เท่าของกำหนด', red, '#B91C1C', 15) + tbl('🟠 เกินกำหนด', ora, '#C2410C', 10) + tbl('🟡 ใกล้ครบกำหนด', yel, '#92400E', 15) + '</div>';
   });
   return h + '<p><a href="' + url + '#track" style="background:#74045F;color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none">เปิดหน้าติดตาม</a></p><p style="color:#8A8293;font-size:12px">ส่งอัตโนมัติ จ.–ศ. ' + s.sendHour + ':00 น. · แก้รายชื่อ/กำหนดวันได้ที่หน้า “อัปเดต / LINE” ของระบบ</p></div>';
+}
+/* ---------- กราฟในอีเมล (HTML ล้วน แสดงได้ทุกโปรแกรมอีเมล) ---------- */
+var LV_COL = { g: '#2E7D32', y: '#D4A017', o: '#E07020', r: '#C62828', cnf: '#1D4ED8' };
+function stackBar_(f, h) {
+  var tot = f.g + f.y + f.o + f.r; if (!tot) return '';
+  var cells = ['g', 'y', 'o', 'r'].filter(function (k) { return f[k]; }).map(function (k) {
+    var w = f[k] / tot * 100;
+    return '<td width="' + w.toFixed(1) + '%" style="background:' + LV_COL[k] + ';color:#fff;font-size:12px;font-weight:700;text-align:center;height:' + h + 'px;padding:0">' + (w >= 7 ? f[k] : '') + '</td>';
+  }).join('');
+  return '<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-radius:6px;overflow:hidden;table-layout:fixed"><tr>' + cells + '</tr></table>';
+}
+function hbar_(label, v, max, color, note) {
+  return '<tr><td style="font-size:13px;padding:3px 8px 3px 0;white-space:nowrap;width:1%">' + label + '</td><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0"><tr><td width="' + Math.max(1, v / max * 100).toFixed(1) + '%" style="background:' + color + ';height:14px;border-radius:3px;font-size:0">&nbsp;</td><td style="font-size:12.5px;padding-left:6px;white-space:nowrap"><b>' + fmt_(v) + '</b>' + (note || '') + '</td></tr></table></td></tr>';
+}
+function mailCharts_(rows, s, groups, tot) {
+  var over = tot.o + tot.r, tg = String(s.target || '2027-01-31'), left = Math.max(0, Math.ceil((new Date(tg + 'T23:59:59+07:00') - new Date()) / 864e5));
+  var sn = snaps_().filter(function (x) { return x.off === s.office; }).sort(function (a, b) { return a.d.localeCompare(b.d); });
+  var first = sn.length ? sn[0] : null, start = first ? first.o + first.r : over;
+  var t0 = first ? new Date(first.d + 'T00:00:00+07:00').getTime() : Date.now(), t1 = new Date(tg + 'T00:00:00+07:00').getTime();
+  var elapsed = Math.floor((new Date(today_() + 'T00:00:00+07:00').getTime() - t0) / 864e5) * 864e5;
+  var expect = Math.max(0, Math.round(start * (1 - elapsed / Math.max(1, t1 - t0))));
+  var done = Math.max(0, start - over), pct = start ? Math.min(100, done / start * 100) : 100;
+  var onTrack = over <= expect, perDay = left ? Math.ceil(over / left) : over;
+  var box = function (k, label, v, sub) { return '<td width="20%" style="padding:4px"><div style="border-top:5px solid ' + LV_COL[k] + ';background:#F7F5F9;border-radius:8px;padding:8px 6px;text-align:center"><div style="font-size:12px;color:#5E5767">' + label + '</div><div style="font-size:26px;font-weight:700;color:' + LV_COL[k] + ';line-height:1.2">' + fmt_(v) + '</div><div style="font-size:11px;color:#8A8293">' + sub + '</div></div></td>'; };
+  var h = '<table width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 4px"><tr>' +
+    box('g', '🟢 ปกติ', tot.g, '&lt;70% ของกำหนด') + box('y', '🟡 ใกล้ครบ', tot.y, '70–100%') + box('o', '🟠 เกินกำหนด', tot.o, '≤ 2 เท่า') + box('r', '🔴 เกิน 2 เท่า', tot.r, 'เร่งด่วน') + box('cnf', '🔵 ปิดได้ทันที', tot.cnf, 'กด TECO ได้เลย') + '</tr></table>';
+  h += '<div style="font-size:13px;color:#5E5767;margin:8px 0 3px">สัดส่วนใบสั่งระหว่างทำ ' + fmt_(tot.g + tot.y + tot.o + tot.r) + ' ใบ</div>' + stackBar_(tot, 26);
+  // เป้า
+  h += '<div style="margin:16px 0 4px;padding:12px 14px;border-radius:10px;background:' + (onTrack ? '#E8F5E9' : '#FDECEA') + '">' +
+    '<div style="font-size:15px;font-weight:700;color:' + (onTrack ? '#1B5E20' : '#B71C1C') + '">' + (onTrack ? '✅ ตามเป้า' : '⚠️ ช้ากว่าเป้า ' + fmt_(over - expect) + ' ใบ') + '</div>' +
+    '<div style="font-size:13.5px;margin:2px 0 8px">งานเกินกำหนด (🟠+🔴) ตอนนี้ <b>' + fmt_(over) + '</b> ใบ · เป้าวันนี้ไม่เกิน <b>' + fmt_(expect) + '</b> · เป้า 0 ภายใน ' + tg + ' (อีก ' + left + ' วัน → ต้องลดวันละ <b>' + perDay + '</b> ใบ)</div>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:6px"><tr><td width="' + Math.max(pct, 0.5).toFixed(1) + '%" style="background:#2E7D32;height:16px;border-radius:6px 0 0 6px;font-size:0">&nbsp;</td><td style="font-size:0">&nbsp;</td></tr></table>' +
+    '<div style="font-size:12px;color:#5E5767;margin-top:3px">ลดไปแล้ว ' + fmt_(done) + ' จาก ' + fmt_(start) + ' ใบ (' + Math.round(pct) + '%)' + (first ? ' นับตั้งแต่ ' + first.d : '') + '</div></div>';
+  // แนวโน้ม 14 ครั้งล่าสุด
+  var last = sn.slice(-14); if (!last.length || last[last.length - 1].d !== today_()) last.push({ d: today_(), o: tot.o, r: tot.r });
+  if (last.length >= 2) {
+    var mx = Math.max.apply(null, last.map(function (x) { return x.o + x.r; }).concat([1]));
+    h += '<div style="font-size:13px;color:#5E5767;margin:14px 0 4px">แนวโน้มงานเกินกำหนด (ล่าสุด ' + last.length + ' วันที่บันทึก)</div><table cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed"><tr>' +
+      last.map(function (x) { var v = x.o + x.r, hh = Math.max(2, Math.round(v / mx * 70)); return '<td valign="bottom" style="padding:0 2px;text-align:center;height:90px"><div style="font-size:10px;color:#5E5767">' + v + '</div><div style="background:#C62828;height:' + hh + 'px;border-radius:3px 3px 0 0;font-size:0">&nbsp;</div></td>'; }).join('') +
+      '</tr><tr>' + last.map(function (x) { return '<td style="font-size:10px;color:#8A8293;text-align:center">' + x.d.slice(8) + '/' + Number(x.d.slice(5, 7)) + '</td>'; }).join('') + '</tr></table>';
+  } else h += '<div style="font-size:12px;color:#8A8293;margin-top:10px">กราฟแนวโน้มจะขึ้นตั้งแต่พรุ่งนี้ (ระบบเริ่มบันทึกตัวเลขรายวันแล้ว)</div>';
+  // รายกลุ่ม
+  var gk = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
+  if (gk.length > 1) {
+    h += '<div style="font-size:13px;color:#5E5767;margin:16px 0 4px">แยกตามผู้รับผิดชอบ</div><table width="100%" cellpadding="0" cellspacing="0">';
+    gk.forEach(function (o) { var f = followStats_(null, groups[o]); h += '<tr><td style="font-size:13px;padding:4px 8px 4px 0;white-space:nowrap;width:1%">' + o + '</td><td style="padding:4px 0">' + stackBar_(f, 16) + '</td><td style="font-size:12px;padding-left:6px;white-space:nowrap;width:1%">' + groups[o].length + ' ใบ</td></tr>'; });
+    h += '</table>';
+  }
+  // ศูนย์งาน
+  var wc = {}; rows.forEach(function (r) { if (level_(r, s) === 'r') wc[r[6]] = (wc[r[6]] || 0) + 1; });
+  var wl = Object.keys(wc).sort(function (a, b) { return wc[b] - wc[a]; }).slice(0, 5);
+  if (wl.length) {
+    var base = sn.filter(function (x) { return x.d <= Utilities.formatDate(new Date(Date.now() - 7 * 864e5), TZ, 'yyyy-MM-dd'); }).pop();
+    h += '<div style="font-size:13px;color:#5E5767;margin:16px 0 4px">ศูนย์งานที่ค้างเกิน 2 เท่ามากสุด</div><table width="100%" cellpadding="0" cellspacing="0">' +
+      wl.map(function (w) { var dv = base && base.wc ? wc[w] - (base.wc[w] || 0) : null; return hbar_(w, wc[w], wc[wl[0]], '#C62828', dv === null ? '' : ' <span style="color:' + (dv > 0 ? '#C62828' : '#2E7D32') + '">' + (dv > 0 ? '▲' + dv : dv < 0 ? '▼' + (-dv) : '–') + '</span>'); }).join('') + '</table>';
+  }
+  return h + '<div style="border-top:1px solid #E5E0EA;margin:16px 0 0"></div>';
 }
 /* กด Run ฟังก์ชันนี้ใน Apps Script 1 ครั้งเพื่ออนุญาตการส่งอีเมล แล้วจะได้อีเมลทดสอบ */
 function testMail() { Logger.log(JSON.stringify(dailyMail_(true))); snapshot_(); }
