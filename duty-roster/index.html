@@ -2066,9 +2066,11 @@ function chgList(g){
   const by={}; (S.mrAll||[]).forEach(r=>by[r.id]=r);
   return (g.changes||[]).filter(c=>c.g==='emp').map(c=>Object.assign({},c,{type:(by[c.req]||{}).type,reason:(by[c.req]||{}).reason||''})).sort((a,b)=>a.day-b.day||String(a.at).localeCompare(b.at));
 }
+/* '2026-12-18 16:43' → '18 ธ.ค. 2569 16:43 น.' */
+const atTh=at=>{const m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);return m?(+m[3])+' '+TH_MS[+m[2]-1]+' '+(+m[1]+543)+(m[4]?' '+m[4]+' น.':''):String(at||'');};
 function chgPage(r,cfg,CL){
   const {y,m}=parseKey(r.key);
-  const row=(c,k)=>`<tr><td>${k+1}</td><td>${c.day} ${TH_MS[m-1]}</td><td>${esc(CODE_TH[c.code]||c.code)}</td><td style="text-align:left">${esc(fullName(c.from))}</td><td style="text-align:left">${esc(fullName(c.to))}</td><td>${c.type==='swap'?'แลกเวร':'ลาเวร/จัดเวรแทน'}</td><td style="text-align:left">${esc(c.reason)}</td><td style="text-align:left">${esc(c.by||'')}<br><span style="font-size:10px">${esc(c.at||'')}</span></td></tr>`;
+  const row=(c,k)=>`<tr><td>${k+1}</td><td>${c.day} ${TH_MS[m-1]}</td><td>${esc(CODE_TH[c.code]||c.code)}</td><td style="text-align:left">${esc(fullName(c.from))}</td><td style="text-align:left">${esc(fullName(c.to))}</td><td>${c.type==='swap'?'แลกเวร':'ลาเวร/จัดเวรแทน'}</td><td style="text-align:left">${esc(c.reason)}</td><td style="text-align:left">${esc(c.by||'')}<br><span style="font-size:10px">${esc(atTh(c.at))}</span></td></tr>`;
   /* แบ่งหน้า: หน้าเต็มได้ PER แถว · หน้าสุดท้ายต้องเหลือที่ลงชื่อ จึงได้ไม่เกิน LAST แถว (หัวตารางซ้ำทุกหน้า) */
   const PER=22, LAST=17, N0=CL.length, chunks=[];
   if(N0<=LAST) chunks.push([0,N0]);
