@@ -837,6 +837,7 @@ const CODE_TH={'1':'ช่วง 1','3':'ช่วง 3','2,3':'ช่วง 2+3
 /* รหัสเวรพนักงานรวมหลายช่วงได้เมื่อผู้อนุมัติยอมให้อยู่ต่อเนื่อง ('1,3' · '1,2,3') */
 const cHas=(c,p)=>String(c||'').split(',').includes(p);
 const noSb=c=>String(c||'').split(',').filter(x=>x&&x!=='S').join(',');
+const SEG_T={'1':'00:30–08:30','2':'08:30–16:30','3':'16:30–00:30'};
 Object.keys(CODE_TH).forEach(k=>{ if(k!=='S') CODE_TH[k+',S']=CODE_TH[k]+' + เตรียมพร้อม'; });   // เตรียมพร้อม + เวรของตัวเอง (คู่กับช่วง 3 ของเมื่อวาน)
 const cParts=c=>String(c||'').split(',').filter(x=>x==='1'||x==='2'||x==='3').length;
 function dayChanges(data,group,i){
@@ -2525,7 +2526,7 @@ async function renderReq(){
     ['qMonth','qGroup'].forEach(id=>$(id).onchange=()=>qForm('month'));
     $('qA').onchange=()=>qForm('a'); $('qDa').onchange=()=>qForm('da'); $('qB').onchange=()=>qForm('b');
     $('qDb').onchange=()=>qForm('db'); $('qR').onchange=()=>qForm('r'); $('qCont').onchange=()=>qForm('cont');
-    document.querySelectorAll('#qPart button').forEach(b=>b.onclick=()=>{ S.qPart=b.dataset.p; qForm('part'); });
+    document.querySelectorAll('#qPart button').forEach(b=>b.onclick=()=>{ S.qPart=b.dataset.p; qForm('part'); });   // ปุ่มจริงสร้างใหม่ตามช่วงที่มี (qForm)
     $('qNow').onchange=()=>$('qPinWrap').classList.toggle('hide',!$('qNow').checked);
     $('qDocDate').value=todayIso();
     sgOptions($('qSg')); $('qSg').onchange=()=>$$('.qSgC').forEach(e=>e.classList.toggle('hide',$('qSg').value!=='custom'));
@@ -2549,7 +2550,8 @@ async function qForm(stage){
   let nmo=null; if(g==='emp'&&(S.boot.months||[]).some(x=>x.month===nk)&&[da,+$('qDb').value].includes(nd)){ try{ nmo=await loadMonth(nk); }catch(e){} }
   const nxt=(n,d)=>d<nd?map[n][d]:(nmo&&nmo.data[g][n]?nmo.data[g][n][0]:'');
   const dTxt=d=>d<nd?data.days[d].d+' '+TH_MS[parseKey(key).m-1]:'1 '+TH_MS[parseKey(nk).m-1];
-  const pairTxt=(who,d,code,to)=>g==='emp'&&cHas(code,'3')&&cHas(nxt(who,d),'S')&&!cHas(nxt(to,d),'S')?` · เตรียมพร้อม ${dTxt(d)} ของ ${who} ย้ายไปให้ ${to} ด้วย (คู่กับช่วง 3)`:'';
+  const pairTxt=(who,d,code,to)=>(g==='emp'&&cHas(code,'3')&&cHas(nxt(who,d),'1')&&!cHas(nxt(to,d),'1')?` · ช่วง 1 ${dTxt(d)} ของ ${who} ย้ายไปให้ ${to} ด้วย (ต่อจากช่วง 3${noSb(nxt(to,d))?' · '+to+' อยู่ต่อเนื่อง':''})`:'')
+    +(g==='emp'&&cHas(code,'3')&&cHas(nxt(who,d),'S')&&!cHas(nxt(to,d),'S')?` · เตรียมพร้อม ${dTxt(d)} ของ ${who} ย้ายไปให้ ${to} ด้วย (คู่กับช่วง 3)`:'');
   $('qBWrap').classList.toggle('hide',!swap); $('qDbWrap').classList.toggle('hide',!swap); $('qRWrap').classList.toggle('hide',swap);
   if(swap){
     if(stage!=='b'&&stage!=='db') fill('qB',names.filter(n=>n!==a).map(n=>[n,n+' ('+CODE_LBL[g](map[n][da-1])+' วันนั้น)']),true);
@@ -2562,13 +2564,17 @@ async function qForm(stage){
       fill('qDb',opts,true);
     }
   }else{
-    const full=map[a]?map[a][da-1]:'', canPart=g==='emp'&&cHas(full,'2')&&cHas(full,'3');
-    if(!canPart||!['part','cont','r'].includes(stage)) S.qPart='';
+    const full=map[a]?map[a][da-1]:'', segs=g==='emp'?noSb(full).split(',').filter(Boolean):[], canPart=segs.length>1;
+    if(!canPart||!['part','cont','r'].includes(stage)||(S.qPart&&!segs.includes(S.qPart))) S.qPart='';
     $('qPartWrap').classList.toggle('hide',!canPart);
+    if(canPart){ const box=$('qPart'), sig=segs.join(',');
+      if(box.dataset.sig!==sig){ box.dataset.sig=sig; box.style.gridTemplateColumns=`repeat(${segs.length+1},1fr)`;
+        box.innerHTML=[['','ทั้ง '+segs.join('+'),SEG_T[segs[0]].split('–')[0]+'–'+SEG_T[segs[segs.length-1]].split('–')[1]]].concat(segs.map(x=>[x,'เฉพาะช่วง '+x,SEG_T[x]])).map(([p,t,h])=>`<button type="button" data-p="${p}" style="height:auto;padding:5px 2px;line-height:1.25">${t}<br><small style="font-weight:400">${h}</small></button>`).join('');
+        box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.qPart=b.dataset.p; qForm('part'); }); } }
     document.querySelectorAll('#qPart button').forEach(b=>b.classList.toggle('on',b.dataset.p===(S.qPart||'')));
     const cont=g==='emp'&&$('qCont').checked, ac=S.qPart||noSb(full);
-    const pairOn=g==='emp'&&cHas(ac,'3')&&cHas(nxt(a,da),'S');
-    const fit=n=>{ if(pairOn&&cHas(nxt(n,da),'1')) return false; const t=map[n][da-1]; if(isFree(g,t)) return true; if(!cont) return false; const A=String(ac).split(','), T=String(t).split(','); return !A.some(x=>T.includes(x)); };
+    const pairOn=g==='emp'&&cHas(ac,'3')&&cHas(nxt(a,da),'S'), p1On=g==='emp'&&cHas(ac,'3')&&cHas(nxt(a,da),'1');
+    const fit=n=>{ if(pairOn&&cHas(nxt(n,da),'1')) return false; if(p1On&&cHas(nxt(n,da),'S')&&!cHas(nxt(n,da),'1')) return false; const t=map[n][da-1]; if(isFree(g,t)) return true; if(!cont) return false; const A=String(ac).split(','), T=String(t).split(','); return !A.some(x=>T.includes(x)); };
     const free=names.filter(n=>n!==a&&fit(n)).map(n=>({n,c:dutyCount(g,map[n]),sb:cHas(map[n][da-1],'S'),busy:!isFree(g,map[n][da-1])?map[n][da-1]:''})).sort((x,y)=>(x.busy?1:0)-(y.busy?1:0)||x.c-y.c);
     $('qContWrap').classList.toggle('hide',g!=='emp');
     fill('qR',free.map(x=>[x.n,x.n+' — เดือนนี้ '+x.c+' ครั้ง'+(x.sb?' · (เตรียมพร้อมวันนั้น)':'')+(x.busy?' · ⚠️ มี'+CODE_LBL[g](x.busy)+' อยู่แล้ว → ต่อเนื่อง':'')]),true);
@@ -2580,8 +2586,9 @@ async function qForm(stage){
     txt=db?`${a} (${data.days[da-1].d} ${TH_MS[parseKey(key).m-1]} ${CODE_LBL[g](map[a][da-1])}) ⇄ ${b} (${data.days[db-1].d} ${TH_MS[parseKey(key).m-1]} ${CODE_LBL[g](map[b][db-1])})`+(da!==db?pairTxt(a,da,noSb(map[a][da-1]),b)+pairTxt(b,db,noSb(map[b][db-1]),a):''):'ไม่มีวันที่แลกกันได้ — เลือกคู่คนอื่น';
   } else { const r=$('qR').value;
     const rb=r&&!isFree(g,map[r][da-1])?map[r][da-1]:'', mv=S.qPart||noSb(map[a][da-1]);
-    const ptxt=S.qPart==='2'?' เฉพาะช่วง 2 (08.30–16.30)':S.qPart==='3'?' เฉพาะช่วง 3 (16.30–00.30)':'';
-    const keep=S.qPart?` · ${a} ยังอยู่${S.qPart==='2'?'ช่วง 3 (16.30–00.30)':'ช่วง 2 (08.30–16.30)'} ตามเดิม`:'';
+    const ptxt=S.qPart?` เฉพาะช่วง ${S.qPart} (${SEG_T[S.qPart].replace(/:/g,'.')})`:'';
+    const kept=S.qPart?noSb(map[a][da-1]).split(',').filter(x=>x&&x!==S.qPart):[];
+    const keep=kept.length?` · ${a} ยังอยู่${kept.map(x=>`ช่วง ${x} (${SEG_T[x].replace(/:/g,'.')})`).join(' + ')} ตามเดิม`:'';
     txt=r?`${a} ลาเวร ${data.days[da-1].d} ${TH_MS[parseKey(key).m-1]} (${CODE_LBL[g](map[a][da-1])})${ptxt} → ${r} เข้าแทน${keep}${pairTxt(a,da,mv,r)}`+(rb?` · ⚠️ ${r} มี${CODE_LBL[g](rb)} อยู่แล้ว จะอยู่ต่อเนื่องเป็น ${CODE_LBL[g](String(rb).split(',').concat(String(mv).split(',')).sort().join(','))}`:''):'วันนั้นไม่มีคนว่างเข้าแทน — ใช้ "แลกเวร" หรือติ๊ก "ยอมให้อยู่ต่อเนื่อง"'; }
   $('qPreview').textContent=txt;
   $('qSubmit').disabled=swap?!$('qDb').value:!$('qR').value;

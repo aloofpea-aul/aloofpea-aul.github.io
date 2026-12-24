@@ -44,7 +44,7 @@ function buildOps_(type, p) {
     return [{ op: 'move', g: p.g, from: p.a, to: p.b, day: Number(p.da) },
             { op: 'move', g: p.g, from: p.b, to: p.a, day: Number(p.db) }];
   }
-  if (type === 'leave') return [{ op: 'move', g: p.g, from: p.a, to: p.r, day: Number(p.d), merge: p.g === 'emp' && !!p.cont, part: p.g === 'emp' && (p.part === '2' || p.part === '3') ? p.part : '' }];
+  if (type === 'leave') return [{ op: 'move', g: p.g, from: p.a, to: p.r, day: Number(p.d), merge: p.g === 'emp' && !!p.cont, part: p.g === 'emp' && (p.part === '1' || p.part === '2' || p.part === '3') ? p.part : '' }];
   throw new Error('ประเภทคำขอไม่ถูกต้อง');
 }
 
@@ -60,6 +60,22 @@ function sbPair_(data, nextData, g, from, to, day, out) {
   const na = noSb_(a2) || FREE_[g], nb = mergeCode_(b2, 'S');
   m2[from][i2] = na; m2[to][i2] = nb;
   out.push({ day: d2, g: g, from: from, to: to, code: 'S', pair: true, nm: cross || undefined, prevFrom: a2, fromAfter: na, prevTo: b2, toAfter: nb, merged: true });
+}
+
+/** ช่วง 1 วันรุ่งขึ้นต่อจากช่วง 3 (คิวช่วง 1 = คนช่วง 3 กลุ่ม ข ของเมื่อคืน) — ช่วง 3 ย้ายไปใคร ช่วง 1 วันรุ่งขึ้นของคนเดิมย้ายตามไปด้วย
+ *  คนรับมีเวรอื่นวันนั้นอยู่แล้ว → รวมเป็นอยู่ต่อเนื่อง · got = ช่องที่ได้มาจากการย้ายตามในคำขอเดียวกัน (แลกเวรจะไม่ย้ายคืน) */
+function p1Pair_(data, nextData, g, from, to, day, out, got) {
+  if (g !== 'emp') return;
+  const map = data[g], nd = map[from].length, cross = day >= nd;
+  const m2 = cross ? (nextData && nextData[g]) : map; if (!m2 || !m2[from] || !m2[to]) return;
+  const i2 = cross ? 0 : day, a2 = m2[from][i2], b2 = m2[to][i2];
+  if (!cHas_(a2, '1') || cHas_(b2, '1')) return;
+  const d2 = cross ? 1 : day + 1;
+  if (cHas_(b2, 'S')) throw new Error(to + ' มีเตรียมพร้อมวันที่ ' + d2 + (cross ? ' (เดือนถัดไป)' : '') + ' ซึ่งชนกับช่วง 1 ที่ต้องย้ายตามช่วง 3 — เลือกคนอื่น');
+  const na = String(a2).split(',').filter(function (x) { return x && x !== '1'; }).join(',') || FREE_[g], nb = mergeCode_(b2, '1');
+  m2[from][i2] = na; m2[to][i2] = nb;
+  if (got && !cross) got[to + '|' + d2] = (got[to + '|' + d2] || []).concat(['1']);
+  out.push({ day: d2, g: g, from: from, to: to, code: '1', pair1: true, nm: cross || undefined, prevFrom: a2, fromAfter: na, prevTo: b2, toAfter: nb, merged: true, cont: !isFree_(g, b2) || undefined });
 }
 
 /** ปรับย้อนหลังตามกฎ "เตรียมพร้อมคู่กับช่วง 3" (ใช้ครั้งเดียวกับเดือนที่อนุมัติไปแล้ว)
@@ -96,7 +112,7 @@ function sbPairRetro_(key, data, nextData) {
 
 /** ใช้คำสั่งกับข้อมูลเดือน (แก้ data โดยตรง) — ผิดเงื่อนไขจะ throw */
 function applyOps_(data, ops, nextData) {
-  const out = [];
+  const out = [], got = {};
   ops.forEach(function (o) {
     const map = data[o.g]; const i = o.day - 1;
     if (!map) throw new Error('กลุ่มไม่ถูกต้อง');
@@ -104,7 +120,9 @@ function applyOps_(data, ops, nextData) {
       if (!map[o.from] || !map[o.to]) throw new Error('ไม่พบรายชื่อ');
       const full = map[o.from][i], t = map[o.to][i];
       if (isFree_(o.g, full)) throw new Error(o.from + ' ไม่มีเวรวันที่ ' + o.day);
-      const duty = o.g === 'emp' ? noSb_(full) : full;       // เตรียมพร้อมของวันนั้นยังเป็นของคนเดิม (คู่กับช่วง 3 ของเมื่อวาน)
+      const gx = got[o.from + '|' + o.day] || [];             // ช่วง 1 ที่เพิ่งได้มาจากการย้ายตามช่วง 3 ในคำขอเดียวกัน → ไม่ย้ายคืน
+      const duty = o.g === 'emp' ? noSb_(full).split(',').filter(function (x) { return x && gx.indexOf(x) < 0; }).join(',') : full;       // เตรียมพร้อมของวันนั้นยังเป็นของคนเดิม (คู่กับช่วง 3 ของเมื่อวาน)
+      if (o.g === 'emp' && !duty) throw new Error(o.from + ' ไม่มีเวรวันที่ ' + o.day);
       let c = duty;
       if (o.part && duty !== o.part) {                        // ลาบางช่วง (เช่น เฉพาะช่วง 2 ของ 2+3) → ที่เหลือยังเป็นของคนเดิม
         if (!cHas_(duty, o.part)) throw new Error(o.from + ' ไม่มีช่วง ' + o.part + ' ในวันที่ ' + o.day);
@@ -125,7 +143,7 @@ function applyOps_(data, ops, nextData) {
         map[o.to][i] = c; map[o.from][i] = rest;
         out.push(Object.assign({ day: o.day, g: o.g, from: o.from, to: o.to, code: c, replacedStandby: t === 'S' }, restore));
       }
-      if (o.g === 'emp' && cHas_(c, '3')) sbPair_(data, nextData, o.g, o.from, o.to, o.day, out);
+      if (o.g === 'emp' && cHas_(c, '3')) { sbPair_(data, nextData, o.g, o.from, o.to, o.day, out); p1Pair_(data, nextData, o.g, o.from, o.to, o.day, out, got); }
     } else if (o.op === 'xchg') {
       const ca = map[o.a][i], cb = map[o.b][i];
       if (isFree_(o.g, ca) || isFree_(o.g, cb)) throw new Error('วันเดียวกันต้องมีเวรทั้งสองคนจึงจะสลับได้');
@@ -139,21 +157,22 @@ function applyOps_(data, ops, nextData) {
       map[o.a][i] = na; map[o.b][i] = nb;
       out.push({ day: o.day, g: o.g, from: o.a, to: o.b, code: da, xchg: true, prevA: ca, prevB: cb, afterA: na, afterB: nb },
                { day: o.day, g: o.g, from: o.b, to: o.a, code: db, xpart: true });
-      if (cHas_(da, '3') && !cHas_(db, '3')) sbPair_(data, nextData, o.g, o.a, o.b, o.day, out);
-      if (cHas_(db, '3') && !cHas_(da, '3')) sbPair_(data, nextData, o.g, o.b, o.a, o.day, out);
+      if (cHas_(da, '3') && !cHas_(db, '3')) { sbPair_(data, nextData, o.g, o.a, o.b, o.day, out); p1Pair_(data, nextData, o.g, o.a, o.b, o.day, out, got); }
+      if (cHas_(db, '3') && !cHas_(da, '3')) { sbPair_(data, nextData, o.g, o.b, o.a, o.day, out); p1Pair_(data, nextData, o.g, o.b, o.a, o.day, out, got); }
     }
   });
   return out;
 }
 
 function sbNote_(month, ch) {
-  const ps = (ch || []).filter(function (c) { return c.pair; });
-  return ps.length ? ' · เตรียมพร้อมย้ายตามช่วง 3: ' + ps.map(function (c) { return thShort_(c.nm ? nextKey_(month) : month, c.day) + ' ' + c.from + ' → ' + c.to; }).join(', ') : '';
+  const f = function (c) { return thShort_(c.nm ? nextKey_(month) : month, c.day) + ' ' + c.from + ' → ' + c.to + (c.cont ? ' (อยู่ต่อเนื่อง)' : ''); };
+  const p1 = (ch || []).filter(function (c) { return c.pair1; }), ps = (ch || []).filter(function (c) { return c.pair; });
+  return (p1.length ? ' · ช่วง 1 ย้ายตามช่วง 3: ' + p1.map(f).join(', ') : '') + (ps.length ? ' · เตรียมพร้อมย้ายตามช่วง 3: ' + ps.map(f).join(', ') : '');
 }
 function describe_(month, type, p, data) {
   const lab = function (n, d) { return n + ' (' + thShort_(month, d) + ' ' + codeLabel_(p.g, data[p.g][n][d - 1]) + ')'; };
   if (type === 'swap') return 'แลกเวร: ' + lab(p.a, Number(p.da)) + ' ⇄ ' + lab(p.b, Number(p.db));
-  const pt = p.part === '2' ? ' เฉพาะช่วง 2 (08.30–16.30)' : p.part === '3' ? ' เฉพาะช่วง 3 (16.30–00.30)' : '';
+  const pt = p.part === '1' ? ' เฉพาะช่วง 1 (00.30–08.30)' : p.part === '2' ? ' เฉพาะช่วง 2 (08.30–16.30)' : p.part === '3' ? ' เฉพาะช่วง 3 (16.30–00.30)' : '';
   return 'ลาเวร: ' + lab(p.a, Number(p.d)) + pt + ' → ' + p.r + ' เข้าแทน' + (p.cont ? ' (อยู่ต่อเนื่อง · ผู้อนุมัติยอม)' : '');
 }
 
@@ -202,7 +221,7 @@ function createRequest_(b, who) {
   const test = JSON.parse(JSON.stringify(mo.data));
   const dup = dupOf_(b.month, b.type, b.payload);
   if (dup) throw new Error('มีรายการนี้อยู่แล้ว: ' + dup.text + ' — ' + (dup.status === 'อนุมัติ' ? 'อนุมัติเมื่อ ' + fmtTime_(dup.decidedAt) : 'รออนุมัติอยู่') + ' · ไม่ต้องยื่นซ้ำ (ถ้าต้องการยกเลิก ให้ลบรายการนั้น)');
-  const lk = lockOf_(b.month, b.type, b.payload); if (lk) throw new Error(lk);
+  const lk = lockOf_(b.month, b.type, b.payload); if (lk && !(who && b.approveNow)) throw new Error(lk);   // ผู้อนุมัติแก้ตรง (ใส่ PIN) แก้ซ้ำวันเดิมได้
   const nx = b.payload.g === 'emp' ? getMonth_(nextKey_(b.month)) : null;
   const tch = applyOps_(test, ops, nx && JSON.parse(JSON.stringify(nx.data)));   // ตรวจก่อนบันทึก
   const text = describe_(b.month, b.type, b.payload, mo.data) + sbNote_(b.month, tch);
@@ -210,7 +229,7 @@ function createRequest_(b, who) {
   reqDirty_(); sheet_(SH.REQ).appendRow([id, new Date(), "'" + b.month, b.type, JSON.stringify(b.payload), b.requester || (who && who.name) || '',
     b.reason || '', 'รออนุมัติ', '', '', '', text]);
   log_(b.requester || (who && who.name) || '-', 'ยื่นคำขอ', b.month, text);
-  if (who && b.approveNow) return decideRequest_(id, true, who, 'แก้ไขโดยผู้อนุมัติ');
+  if (who && b.approveNow) return decideRequest_(id, true, who, 'แก้ไขโดยผู้อนุมัติ', true);
   try { notifyApprovers_('มีคำขอใหม่รออนุมัติ', text + (b.reason ? '\nเหตุผล: ' + b.reason : '')); } catch (e) { log_('system', 'LINE error', b.month, String(e)); }
   return pubReq_(reqRows_().filter(function (r) { return r.id === id; })[0]);
 }
@@ -287,13 +306,13 @@ function retExpire_() {
   reqDirty_();
 }
 
-function decideRequest_(id, approve, who, note) {
+function decideRequest_(id, approve, who, note, force) {
   const r = reqRows_().filter(function (x) { return x.id === id; })[0];
   if (!r) throw new Error('ไม่พบคำขอ ' + id);
   if (r.status !== 'รออนุมัติ') throw new Error('คำขอนี้' + r.status + 'ไปแล้ว');
   let changes = [];
   if (approve) {
-    const lk = lockOf_(r.month, r.type, r.payload, r.id); if (lk) throw new Error(lk);
+    const lk = lockOf_(r.month, r.type, r.payload, r.id); if (lk && !force) throw new Error(lk);
     const mo = getMonth_(r.month), nk = nextKey_(r.month), nx = r.payload.g === 'emp' ? getMonth_(nk) : null;
     changes = applyOps_(mo.data, buildOps_(r.type, r.payload), nx && nx.data);   // ตรวจซ้ำกับตารางล่าสุด
     const stamp = function (c) { return Object.assign({ req: id, by: who.name, at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') }, c); };
@@ -317,7 +336,7 @@ function decideRequest_(id, approve, who, note) {
       const mk = function (c) { return c.nm ? nextKey_(r.month) : r.month; };
       title = vis.map(function (c) { return thShort_(mk(c), c.day) + ' ' + codeLabel_(c.g, c.code); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' · ');
       lines = [];
-      vis.forEach(function (c) { lines.push(thShort_(mk(c), c.day) + ' ' + codeLabel_(c.g, c.code) + (c.pair ? ' (คู่กับช่วง 3)' : '')); lines.push('ผู้มอบเวร: ' + (fullOf[c.from] || c.from)); lines.push('ผู้อยู่เวรแทน: ' + (fullOf[c.to] || c.to)); });
+      vis.forEach(function (c) { lines.push(thShort_(mk(c), c.day) + ' ' + codeLabel_(c.g, c.code) + (c.pair ? ' (คู่กับช่วง 3)' : c.pair1 ? ' (ต่อจากช่วง 3)' : '')); lines.push('ผู้มอบเวร: ' + (fullOf[c.from] || c.from)); lines.push('ผู้อยู่เวรแทน: ' + (fullOf[c.to] || c.to)); });
       if (r.reason) lines.push('เหตุผล: ' + r.reason);
       lines.push('อนุมัติโดย ' + who.name + (note ? ' · ' + note : ''));
       const u1 = webUrl_(''); if (u1) btn.push({ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ตารางเวร', uri: u1 } });
