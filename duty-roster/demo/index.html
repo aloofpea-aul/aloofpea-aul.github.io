@@ -2073,9 +2073,10 @@ function chgPage(r,cfg,CL){
   const {y,m}=parseKey(r.key);
   const row=(c,k)=>`<tr><td>${k+1}</td><td>${c.day} ${TH_MS[m-1]}</td><td>${esc(CODE_TH[c.code]||c.code)}</td><td style="text-align:left">${esc(fullName(c.from))}</td><td style="text-align:left">${esc(fullName(c.to))}</td><td>${c.type==='swap'?'แลกเวร':'ลาเวร/จัดเวรแทน'}</td><td style="text-align:left">${esc(c.reason)}</td><td style="text-align:left">${esc(c.by||'')}<br><span style="font-size:10px">${esc(c.at||'')}</span></td></tr>`;
   /* แบ่งหน้า: หน้าเต็มได้ PER แถว · หน้าสุดท้ายต้องเหลือที่ลงชื่อ จึงได้ไม่เกิน LAST แถว (หัวตารางซ้ำทุกหน้า) */
-  const PER=22, LAST=15, chunks=[]; let i=0;
-  while(CL.length-i>LAST){ const n=Math.min(PER,CL.length-i-1); chunks.push([i,n]); i+=n; }
-  chunks.push([i,CL.length-i]);
+  const PER=22, LAST=17, N0=CL.length, chunks=[];
+  if(N0<=LAST) chunks.push([0,N0]);
+  else { const P0=Math.ceil((N0-LAST)/PER)+1, L=Math.max(N0-(P0-1)*PER,Math.min(LAST,Math.ceil(N0/P0))), F=N0-L, per=Math.ceil(F/(P0-1));   // เกลี่ยแถวให้แต่ละหน้าใกล้เคียงกัน
+    for(let i=0;i<F;i+=per) chunks.push([i,Math.min(per,F-i)]); chunks.push([F,L]); }
   const P=chunks.length, th=`<tr><th style="width:.35in">ที่</th><th style="width:.8in">วันที่</th><th style="width:.9in">ช่วงเวร</th><th>ผู้มอบเวร (เดิม)</th><th>ผู้อยู่เวร (ใหม่)</th><th style="width:1in">ประเภท</th><th>เหตุผล</th><th>อนุมัติโดย</th></tr>`;
   return chunks.map(([s0,n],pi)=>`<div class="page"><div class="rp" style="font-size:13px">
     ${P>1?`<div style="position:absolute;top:.15in;right:.25in;font-size:11px">หน้า ${pi+1}/${P}</div>`:''}
