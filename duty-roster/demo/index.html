@@ -2071,15 +2071,22 @@ function chgList(g){
 }
 function chgPage(r,cfg,CL){
   const {y,m}=parseKey(r.key);
-  const rows=CL.map((c,k)=>`<tr><td>${k+1}</td><td>${c.day} ${TH_MS[m-1]}</td><td>${esc(CODE_TH[c.code]||c.code)}</td><td style="text-align:left">${esc(fullName(c.from))}</td><td style="text-align:left">${esc(fullName(c.to))}</td><td>${c.type==='swap'?'แลกเวร':'ลาเวร/จัดเวรแทน'}</td><td style="text-align:left">${esc(c.reason)}</td><td style="text-align:left">${esc(c.by||'')}<br><span style="font-size:10px">${esc(c.at||'')}</span></td></tr>`).join('');
-  return `<div class="page"><div class="rp" style="font-size:13px">
-    <div style="text-align:center;font-weight:700;font-size:16px;margin-top:.1in">รายการเปลี่ยนแปลงเวร (แนบท้ายตารางเวร) ประจำเดือน ${TH_MONTH[m-1]} ${y+543}</div>
+  const row=(c,k)=>`<tr><td>${k+1}</td><td>${c.day} ${TH_MS[m-1]}</td><td>${esc(CODE_TH[c.code]||c.code)}</td><td style="text-align:left">${esc(fullName(c.from))}</td><td style="text-align:left">${esc(fullName(c.to))}</td><td>${c.type==='swap'?'แลกเวร':'ลาเวร/จัดเวรแทน'}</td><td style="text-align:left">${esc(c.reason)}</td><td style="text-align:left">${esc(c.by||'')}<br><span style="font-size:10px">${esc(c.at||'')}</span></td></tr>`;
+  /* แบ่งหน้า: หน้าเต็มได้ PER แถว · หน้าสุดท้ายต้องเหลือที่ลงชื่อ จึงได้ไม่เกิน LAST แถว (หัวตารางซ้ำทุกหน้า) */
+  const PER=22, LAST=15, chunks=[]; let i=0;
+  while(CL.length-i>LAST){ const n=Math.min(PER,CL.length-i-1); chunks.push([i,n]); i+=n; }
+  chunks.push([i,CL.length-i]);
+  const P=chunks.length, th=`<tr><th style="width:.35in">ที่</th><th style="width:.8in">วันที่</th><th style="width:.9in">ช่วงเวร</th><th>ผู้มอบเวร (เดิม)</th><th>ผู้อยู่เวร (ใหม่)</th><th style="width:1in">ประเภท</th><th>เหตุผล</th><th>อนุมัติโดย</th></tr>`;
+  return chunks.map(([s0,n],pi)=>`<div class="page"><div class="rp" style="font-size:13px">
+    ${P>1?`<div style="position:absolute;top:.15in;right:.25in;font-size:11px">หน้า ${pi+1}/${P}</div>`:''}
+    <div style="text-align:center;font-weight:700;font-size:16px;margin-top:.1in">รายการเปลี่ยนแปลงเวร (แนบท้ายตารางเวร) ประจำเดือน ${TH_MONTH[m-1]} ${y+543}${pi?' (ต่อ)':''}</div>
     <div style="text-align:center;margin-bottom:6px">${esc(cfg.office)} · ช่องที่มีกรอบแดงในตารางเวร ตรงกับลำดับที่ในตารางนี้</div>
-    <table class="t" style="width:100%"><tr><th style="width:.35in">ที่</th><th style="width:.8in">วันที่</th><th style="width:.9in">ช่วงเวร</th><th>ผู้มอบเวร (เดิม)</th><th>ผู้อยู่เวร (ใหม่)</th><th style="width:1in">ประเภท</th><th>เหตุผล</th><th>อนุมัติโดย</th></tr>${rows}</table>
+    <table class="t" style="width:100%">${th}${CL.slice(s0,s0+n).map((c,k)=>row(c,s0+k)).join('')}</table>
+    ${pi<P-1?`<div style="margin-top:.1in;text-align:right">มีต่อหน้า ${pi+2}</div>`:`
     <div style="margin-top:.15in">รวม ${CL.length} รายการ · ข้อมูลจากระบบงานเวรแก้ไฟ ณ ${esc(thDate(todayIso()))}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;margin-top:.45in;text-align:center;line-height:1.8">
       <div>ขอรับรองว่าถูกต้อง<br><br>(ลงชื่อ) .............................................<br>( ${esc(cfg.headName)} )<br>${esc(cfg.headTitle)}</div>
-      <div>อนุมัติ<br><br>(ลงชื่อ) .............................................<br>( ${esc(cfg.mgrName)} )<br>${esc(cfg.mgrTitle)}</div></div></div></div>`;
+      <div>อนุมัติ<br><br>(ลงชื่อ) .............................................<br>( ${esc(cfg.mgrName)} )<br>${esc(cfg.mgrTitle)}</div></div>`}</div></div>`).join('');
 }
 function wkPage(r,cfg,docDate){
   const g=r.data,{y,m}=parseKey(r.key),N=g.days.length,yTh=y+543;
