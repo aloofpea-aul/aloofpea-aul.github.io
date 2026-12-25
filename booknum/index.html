@@ -92,7 +92,7 @@
     main, #topBar > div { max-width: 1600px !important; }
     td.nowrap { white-space: nowrap !important; }
     .num-pre { display: block; font-size: 12.5px; font-weight: 500; color: #8b7aa8; }
-    .dept-tag { display: inline-block; font-size: 13px; font-weight: 600; color: #5b4a78; background: #f1edf7; border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
+    .dept-tag { display: inline-block; font-size: 13px; font-weight: 600; color: #5b4a78; background: #f1edf7; border-radius: 8px; padding: 2px 8px; line-height: 1.4; max-width: 100%; }
     .note-sub { display: block; font-size: 13px; color: #8a8698; margin-top: 2px; }
     .col-dept { width: 82px; } .col-doc { width: 118px; }
     .fhint { font-size: 13.5px; color: var(--acc, #6b21a8); font-weight: 600; margin-top: 3px; min-height: 0; }
@@ -182,7 +182,8 @@
     .st-blue { background: #eaf0fe; color: #1d4ed8; border-color: #c9d8fb; } .st-gray { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }
     .st:hover { filter: brightness(.97); }
     .btn-edit { background: var(--acc2); color: var(--acc); border-color: var(--acc3); }
-    th.w-date { width: 118px; } th.w-num { width: 175px; } th.w-num-pay { width: 150px; } th.w-rec { width: 165px; } th.w-act { width: 96px; }
+    th.w-date { width: 118px; } th.w-date-pay { width: 150px; }
+    .stamp { display: inline-flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: 13px; font-weight: 700; color: #1d4ed8; background: #eaf0fe; border: 1px solid #c9d8fb; border-radius: 8px; padding: 2px 8px; line-height: 1.4; max-width: 100%; } th.w-num { width: 175px; } th.w-num-pay { width: 150px; } th.w-rec { width: 165px; } th.w-act { width: 96px; }
     th.w-dept { width: 76px; } th.w-money { width: 150px; text-align: right; } th.w-range { width: 140px; } th.w-files { width: 150px; } th.w-files1 { width: 100px; } th.w-status { width: 160px; }
     td.text-right { padding-right: 14px !important; } th.w-money { padding-right: 14px !important; }
 
@@ -267,7 +268,7 @@
       <!-- มือถือ / แท็บเล็ตแนวตั้ง: การ์ด -->
       <div id="cardList" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
     </div>
-    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.5 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
+    <footer class="mt-3 text-center text-gray-400 text-[10px] pb-1"><p>Version 4.6 | © Aloofpea · <a href="https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec" class="underline" target="_blank" rel="noopener">เวอร์ชันสำรอง (Apps Script)</a></p></footer>
   </main>
 
   <!-- ปุ่มออกเลขใหม่ (มือถือ) -->
@@ -970,6 +971,22 @@
       'ใบสำคัญจ่าย': { icon: 'fa-receipt', desc: 'ใบสำคัญจ่าย แจ้งผู้รับเงิน และจัดเก็บเอกสาร' }
     };
     // ---------- V4.5: ตารางจัดรูปแบบเฉพาะแต่ละเมนู (รวมข้อมูลที่เกี่ยวกันไว้ช่องเดียว อ่านง่าย) ----------
+    // V4.6: เวลาออกเลข (จากคอลัมน์ เวลาบันทึก) — ใบสำคัญจ่ายใช้ประกอบการจ่ายเงิน
+    function stampParts(row) {
+      const t = String(row['เวลาบันทึก'] || '').trim();
+      const m = t.match(/^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4})[ T,]+(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return { date: thDate(m[1]), time: m[2].padStart(2, '0') + ':' + m[3] + ' น.' };
+    }
+    function stampText(row) {
+      const st = stampParts(row); if (!st) return '';
+      const d = thDate(row['วันที่'] || row['วันเดือนปี']);
+      return 'ออกเลข ' + (st.date && st.date !== d ? st.date + ' ' : '') + st.time;
+    }
+    function cDatePay(row) {
+      const st = stampText(row);
+      return cDate(row) + (st ? `<span class="stamp"><i class="far fa-clock" style="margin-top:3px"></i><span>${esc(st)}</span></span>` : '');
+    }
     function cDate(row) { return `<span class="nowrap">${esc(thDate(row['วันที่'] || row['วันเดือนปี']) || '-')}</span>`; }
     function cNum(row) {
       const v = row['เลขที่'];
@@ -1002,7 +1019,7 @@
         { label: 'รายละเอียดหนังสือ', cell: r => `<div class="t-title">${esc(r['หัวเรื่อง'] || '-')}</div>${r['สั่ง ณ วันที่'] ? `<div class="t-sub">สั่ง ณ วันที่ ${esc(thDate(r['สั่ง ณ วันที่']))}</div>` : ''}` },
         { label: 'มีผล', w: 'w-range', cell: r => cRange(r['วันที่เริ่มต้น'], r['ถึงวันที่']) },
         P, { label: 'ไฟล์แนบ', w: 'w-files1', cell: (r, i) => cFiles(r, i, ['เอกสารแนบ']) }, R, E];
-      if (cat === 'ใบสำคัญจ่าย') return [D,
+      if (cat === 'ใบสำคัญจ่าย') return [{ label: 'วันที่ / เวลาออกเลข', w: 'w-date-pay', cell: cDatePay },
         { label: 'เลขที่', w: 'w-num-pay', cell: r => cNum(r) + (r['เลขที่เอกสาร'] ? `<span class="t-sub nowrap">เอกสาร ${esc(r['เลขที่เอกสาร'])}</span>` : '') },
         { label: 'รายการ / ผู้รับเงิน', cell: r => `<div class="t-title">${esc(r['รายการ'] || '-')}</div>${r['ผู้รับเงิน'] ? `<div class="t-sub"><i class="fas fa-user-tie mr-1"></i>${esc(r['ผู้รับเงิน'])}</div>` : ''}${r['หมายเหตุ'] ? `<div class="note-sub"><i class="far fa-comment-dots mr-1"></i>${esc(r['หมายเหตุ'])}</div>` : ''}` },
         { label: 'จำนวนเงิน (บาท)', w: 'w-money', td: 'text-right', cell: r => cMoney(r['จำนวนเงิน']) },
@@ -1103,7 +1120,7 @@
         const range = [thDate(row['วันที่เริ่มต้น']), thDate(row['ถึงวันที่'])].filter(Boolean).join(' – ');
         meta = [date, range ? 'มีผล ' + range : ''];
       } else if (cat === 'ใบสำคัญจ่าย') {
-        title = row['รายการ']; meta = [date, row['ผู้รับเงิน'], money(row['จำนวนเงิน'])];
+        title = row['รายการ']; meta = [date, stampText(row), row['ผู้รับเงิน'], money(row['จำนวนเงิน'])];
         chips += row['สถานะการแจ้งเตือน'] ? '<span class="chip bg-emerald-50 text-emerald-700"><i class="fas fa-bell"></i>แจ้งแล้ว</span>' : '<span class="chip bg-amber-50 text-amber-700"><i class="fas fa-bell"></i>ยังไม่แจ้ง</span>';
         chips += row['เลขที่คุม'] ? `<span class="chip bg-blue-50 text-blue-700"><i class="fas fa-archive"></i>${esc(row['เลขที่คุม'])}</span>` : '';
       } else {
@@ -1135,6 +1152,7 @@
           ? `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="flex items-center gap-2 border rounded-xl p-2.5 mb-1.5 text-sm text-purple-800"><i class="fas ${fileIcon(f.name)}"></i><span class="flex-1 break-all">${esc(f.name)}</span><i class="fas fa-external-link-alt text-gray-400 text-xs"></i></a>`
           : `<div class="flex items-center gap-2 border rounded-xl p-2.5 mb-1.5 text-sm text-gray-500"><i class="fas fa-file"></i><span class="flex-1 break-all">${esc(f.name)}</span></div>`).join('') : '<div class="text-sm text-gray-300">ยังไม่มีไฟล์</div>') + '</div>';
       });
+      if (isPay && stampParts(row)) { const st = stampParts(row); body = `<div class="kv"><span>เวลาออกเลข</span><span>${esc(st.date + ' เวลา ' + st.time)}</span></div>` + body; }
       document.getElementById('detailBody').innerHTML = body || '<p class="text-gray-400 text-sm py-4">ไม่มีข้อมูล</p>';
       let acts = `<button onclick="closeDetail(); editRow(${i})" class="${isPay ? '' : 'col-span-2 '}bg-purple-600 text-white font-bold py-3 rounded-xl"><i class="fas fa-pen mr-1.5"></i>แก้ไข</button>`;
       if (isPay) acts += `<button onclick="closeDetail(); openStore(${i})" class="bg-blue-600 text-white font-bold py-3 rounded-xl"><i class="fas fa-archive mr-1.5"></i>${row['เลขที่คุม'] ? 'จัดเก็บแล้ว' : 'จัดเก็บ'}</button>
