@@ -169,7 +169,7 @@ table.t th{font-weight:700;text-align:center}
 /* ---- จัดจ้างก่อสร้าง ---- */
 .frm h2{font-size:20px;font-weight:600;margin:2px 0 10px}.card.job{width:100%;border:0;text-align:left}.lst{max-width:980px;margin:0 auto}
 .muted{font-size:14px;color:#5f5769}label.f>span{color:#5f5769;font-size:13.5px}.f input,.f textarea{min-height:42px;font-size:15px}.btn{min-height:40px}.btn.sm{min-height:34px}
-.warnbox ul{margin:4px 0 0;padding-left:20px}.okbox{background:#e3f4ea;color:#14603a}.ck{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:36px}.hlk{background:#fff1a6;padding:0 4px;border-radius:3px}
+.warnbox ul{margin:6px 0 0;padding:0;list-style:none}.warnbox li+li{border-top:1px solid rgba(122,75,0,.16)}.warnbox [data-to]{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:6px 4px;cursor:pointer;border-radius:8px}.warnbox [data-to] span{flex:1}.warnbox [data-to] small{display:block;font-size:12.5px;opacity:.85}.warnbox [data-to] i{font-style:normal;font-size:20px;line-height:1}.warnbox [data-to]:hover{background:rgba(122,75,0,.09)}.warnbox [data-to]:focus-visible{outline:2px solid #7a4b00}.jump{border-radius:10px;animation:jump 2.5s ease-out}@keyframes jump{0%,55%{box-shadow:0 0 0 4px #ffb547;background:#fff4d6}100%{box-shadow:0 0 0 4px transparent;background:transparent}}.okbox{background:#e3f4ea;color:#14603a}.ck{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:36px}.hlk{background:#fff1a6;padding:0 4px;border-radius:3px}
 #pvSel{width:220px;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:14px;max-width:100%;min-width:0}.it .hd input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-weight:600}.it .row{margin-top:6px;grid-template-columns:1fr 1fr 1.4fr 1.2fr}
 .nav{display:none}.pv{display:none}
 @media(min-width:1100px){.split{grid-template-columns:236px minmax(380px,1fr) minmax(0,1.35fr)!important;align-items:start}.nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;max-height:calc(100vh - 90px);overflow:auto}.pv{display:block}.bnav{display:none!important}}
@@ -480,26 +480,27 @@ const qty2 = q => (+q || 0).toLocaleString('en-US', { minimumFractionDigits: 2, 
 
 /* ---------------- ตรวจความถูกต้องข้ามฉบับ ---------------- */
 function checks(j) {
-  const c = calc(j), o = [], D = j.docs, add = (k, t) => o.push({ k, t }), nm0 = p => !String((p || {}).name || '').trim(), B = s => !String(s || '').trim();
-  [['title', 'ชื่องาน'], ['wbs', 'หมายเลขงาน (WBS)'], ['plan', 'ผังเลขที่'], ['place', 'สถานที่'], ['dept', 'แผนก'], ['refExt', 'เลขหนังสืออนุมัติขยายเขต'], ['refExtDate', 'วันที่หนังสืออนุมัติขยายเขต'], ['refOpen', 'เลขหนังสือขอเปิดงาน'], ['refOpenDate', 'วันที่หนังสือขอเปิดงาน']].forEach(([k, t]) => { if (B(j[k])) add('info', 'ยังไม่ได้ใส่' + t); });
-  if (nm0(j.head)) add('info', 'ยังไม่ได้ใส่หัวหน้าแผนกผู้เสนอ');
-  if (nm0(j.officer)) add('d1', 'ยังไม่ได้ใส่เจ้าหน้าที่จัดทำแบบรูปรายการ'); if (j.priceCm.some(nm0)) add('d1', 'กรรมการกำหนดราคากลางยังไม่ครบ');
-  if (!c.base) add('d2', 'ยังไม่มีราคาค่าแรงในรายการ');
-  j.groups.forEach((g, i) => { if (B(g.net)) add('d2', `กลุ่มงานที่ ${i + 1} ยังไม่ได้ใส่รหัสโครงข่าย`); g.items.forEach((x, n) => { if (!B(x.name) && !(+x.qty > 0)) add('d2', `กลุ่มงานที่ ${i + 1} รายการที่ ${n + 1} จำนวนเป็นศูนย์`); }); });
-  if (c.base && c.total > c.budget) add('d3', `ราคากลางรวมภาษีสูงกว่าวงเงินงบประมาณ ${money(c.total - c.budget)} บาท`);
-  if (c.budget > SET.authMax) add('d4', `วงเงินเกิน ${money(SET.authMax)} บาท ใช้วิธีเฉพาะเจาะจงตามมาตรา 56 (2)(ข) ชุดนี้ไม่ได้`);
-  if (j.inspCm.some(nm0)) add('d4', 'กรรมการตรวจรับยังไม่ครบ'); if (nm0(j.supervisor)) add('d4', 'ยังไม่ได้ใส่ผู้ควบคุมงาน'); if (!(+j.days > 0)) add('d4', 'ยังไม่ได้ใส่จำนวนวันส่งมอบ');
-  if (B(j.vd.name)) add('d5', 'ยังไม่ได้ใส่ชื่อผู้รับจ้าง'); if (B(j.vd.addr1) || B(j.vd.tax)) add('d5', 'ที่อยู่หรือเลขผู้เสียภาษีของผู้รับจ้างยังไม่ครบ'); if (!j.quoteDue) add('d5', 'ยังไม่ได้ใส่วันครบกำหนดเสนอราคา');
-  if (c.qn && c.qn < c.n) add('d5', `ใบเสนอราคายังไม่มีราคา ${c.n - c.qn} รายการ`); if (!c.qn) add('d5', 'ยังไม่ได้กรอกราคาจากใบเสนอราคาที่ผู้รับจ้างส่งมา');
-  if ((j.bids || []).some(b => !B(b.name)) && j.cmpCm.some(nm0)) add('d5', 'กรรมการตารางเปรียบเทียบราคายังไม่ครบ');
-  if (B(j.qNo)) add('d6', 'ยังไม่ได้ใส่เลขที่รับใบเสนอราคา'); if (!j.qDate) add('d6', 'ยังไม่ได้ใส่วันที่ใบเสนอราคา'); if (j.nego === 'cut' && c.q >= c.q1) add('d7', 'เลือก “ลดราคา” แต่ราคาใหม่ยังไม่ต่ำกว่าเดิม');
-  if (c.qn && c.pay > c.budget) add('d8', `ราคาจ้างสูงกว่าวงเงินงบประมาณ ${money(c.pay - c.budget)} บาท`); if (c.qn && c.pay > c.total) add('d8', 'ราคาจ้างสูงกว่าราคากลาง');
-  if (B(j.poNo)) add('d8', 'ยังไม่ได้ใส่เลขที่ใบสั่งจ้าง (PO)'); if (!j.poDate) add('d8', 'ยังไม่ได้ใส่วันที่ใบสั่งจ้าง');
-  if (c.late) add('d9', `ส่งงานเกินกำหนด ${c.late} วัน (ครบกำหนด ${thDate(c.due)})`); if (B(j.grNo) || !j.grDate) add('d12', 'ยังไม่ได้ใส่เลขที่หรือวันที่ใบรับของ (SAP)');
+  const c = calc(j), o = [], D = j.docs, add = (k, t, go) => o.push({ k, t, go }), P = p => `[data-p="${p}"]`, DT = k => `[data-ddate="${k}"]`, cmP = k => P(`${k}.${Math.max(0, j[k].findIndex(nm0))}.name`),
+    IT = (k, f) => { let a = null; j.groups.forEach((g, gi) => g.items.forEach((x, n) => { if (!a && f(x)) a = [gi, n]; })); a = a || [0, 0]; return `[data-g="${a[0]}"][data-i="${a[1]}"][data-k="${k}"]`; }, BUD = 'd2|' + (j.budgetAuto ? '#budA' : P('budget')), PRC = j.nego === 'cut' ? 'd7|' + IT('q2', () => 1) : 'd5|' + IT('q1', () => 1), nm0 = p => !String((p || {}).name || '').trim(), B = s => !String(s || '').trim();
+  [['title', 'ชื่องาน'], ['wbs', 'หมายเลขงาน (WBS)'], ['plan', 'ผังเลขที่'], ['place', 'สถานที่'], ['dept', 'แผนก'], ['refExt', 'เลขหนังสืออนุมัติขยายเขต'], ['refExtDate', 'วันที่หนังสืออนุมัติขยายเขต'], ['refOpen', 'เลขหนังสือขอเปิดงาน'], ['refOpenDate', 'วันที่หนังสือขอเปิดงาน']].forEach(([k, t]) => { if (B(j[k])) add('info', 'ยังไม่ได้ใส่' + t, k === 'dept' ? '[data-dept]' : P(k)); });
+  if (nm0(j.head)) add('info', 'ยังไม่ได้ใส่หัวหน้าแผนกผู้เสนอ', P('head.name'));
+  if (nm0(j.officer)) add('d1', 'ยังไม่ได้ใส่เจ้าหน้าที่จัดทำแบบรูปรายการ', P('officer.name')); if (j.priceCm.some(nm0)) add('d1', 'กรรมการกำหนดราคากลางยังไม่ครบ', cmP('priceCm'));
+  if (!c.base) add('d2', 'ยังไม่มีราคาค่าแรงในรายการ', IT('labor', x => !(+x.labor > 0)));
+  j.groups.forEach((g, i) => { if (B(g.net)) add('d2', `กลุ่มงานที่ ${i + 1} ยังไม่ได้ใส่รหัสโครงข่าย`, P(`groups.${i}.net`)); g.items.forEach((x, n) => { if (!B(x.name) && !(+x.qty > 0)) add('d2', `กลุ่มงานที่ ${i + 1} รายการที่ ${n + 1} จำนวนเป็นศูนย์`, `[data-g="${i}"][data-i="${n}"][data-k="qty"]`); }); });
+  if (c.base && c.total > c.budget) add('d3', `ราคากลางรวมภาษีสูงกว่าวงเงินงบประมาณ ${money(c.total - c.budget)} บาท`, BUD);
+  if (c.budget > SET.authMax) add('d4', `วงเงินเกิน ${money(SET.authMax)} บาท ใช้วิธีเฉพาะเจาะจงตามมาตรา 56 (2)(ข) ชุดนี้ไม่ได้`, BUD);
+  if (j.inspCm.some(nm0)) add('d4', 'กรรมการตรวจรับยังไม่ครบ', cmP('inspCm')); if (nm0(j.supervisor)) add('d4', 'ยังไม่ได้ใส่ผู้ควบคุมงาน', P('supervisor.name')); if (!(+j.days > 0)) add('d4', 'ยังไม่ได้ใส่จำนวนวันส่งมอบ', P('days'));
+  if (B(j.vd.name)) add('d5', 'ยังไม่ได้ใส่ชื่อผู้รับจ้าง', 'info|' + P('vd.name')); if (B(j.vd.addr1) || B(j.vd.tax)) add('d5', 'ที่อยู่หรือเลขผู้เสียภาษีของผู้รับจ้างยังไม่ครบ', 'info|' + P(B(j.vd.addr1) ? 'vd.addr1' : 'vd.tax')); if (!j.quoteDue) add('d5', 'ยังไม่ได้ใส่วันครบกำหนดเสนอราคา', P('quoteDue'));
+  if (c.qn && c.qn < c.n) add('d5', `ใบเสนอราคายังไม่มีราคา ${c.n - c.qn} รายการ`, IT('q1', x => !B(x.name) && !(+x.q1 > 0))); if (!c.qn) add('d5', 'ยังไม่ได้กรอกราคาจากใบเสนอราคาที่ผู้รับจ้างส่งมา', IT('q1', () => 1));
+  if ((j.bids || []).some(b => !B(b.name)) && j.cmpCm.some(nm0)) add('d5', 'กรรมการตารางเปรียบเทียบราคายังไม่ครบ', cmP('cmpCm'));
+  if (B(j.qNo)) add('d6', 'ยังไม่ได้ใส่เลขที่รับใบเสนอราคา', 'd5|' + P('qNo')); if (!j.qDate) add('d6', 'ยังไม่ได้ใส่วันที่ใบเสนอราคา', 'd5|' + P('qDate')); if (j.nego === 'cut' && c.q >= c.q1) add('d7', 'เลือก “ลดราคา” แต่ราคาใหม่ยังไม่ต่ำกว่าเดิม', PRC);
+  if (c.qn && c.pay > c.budget) add('d8', `ราคาจ้างสูงกว่าวงเงินงบประมาณ ${money(c.pay - c.budget)} บาท`, PRC); if (c.qn && c.pay > c.total) add('d8', 'ราคาจ้างสูงกว่าราคากลาง', PRC);
+  if (B(j.poNo)) add('d8', 'ยังไม่ได้ใส่เลขที่ใบสั่งจ้าง (PO)', P('poNo')); if (!j.poDate) add('d8', 'ยังไม่ได้ใส่วันที่ใบสั่งจ้าง', P('poDate'));
+  if (c.late) add('d9', `ส่งงานเกินกำหนด ${c.late} วัน (ครบกำหนด ${thDate(c.due)})`, DT('d9')); if (B(j.grNo) || !j.grDate) add('d12', 'ยังไม่ได้ใส่เลขที่หรือวันที่ใบรับของ (SAP)', P(B(j.grNo) ? 'grNo' : 'grDate'));
   const seq = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10', 'd11', 'd12'], sn = k => 'ขั้นที่ ' + k.slice(1); let last = null;
-  seq.forEach(k => { if (!D[k].date) return add(k, 'ยังไม่ได้ใส่วันที่'); if (last && D[k].date < D[last].date) add(k, `วันที่อยู่ก่อน${sn(last)}`); last = k; });
-  if (j.poDate && D.d8.date && j.poDate < D.d8.date) add('d8', 'วันที่ใบสั่งจ้างอยู่ก่อนวันที่อนุมัติจัดจ้าง'); if (j.poDate && D.d9.date && D.d9.date < j.poDate) add('d9', 'วันส่งมอบงานอยู่ก่อนวันที่ใบสั่งจ้าง');
-  DOCS.forEach(d => { if (d.num && !D[d.k].no) add(d.k, 'ยังไม่มีเลขหนังสือ'); }); AP_DOCS.forEach(k => { if (nm0(D[k].ap)) add(k, 'ยังไม่ได้ใส่ผู้อนุมัติ/ผู้ลงนาม'); });
+  seq.forEach(k => { if (!D[k].date) return add(k, 'ยังไม่ได้ใส่วันที่', DT(k)); if (last && D[k].date < D[last].date) add(k, `วันที่อยู่ก่อน${sn(last)}`, DT(k)); last = k; });
+  if (j.poDate && D.d8.date && j.poDate < D.d8.date) add('d8', 'วันที่ใบสั่งจ้างอยู่ก่อนวันที่อนุมัติจัดจ้าง', P('poDate')); if (j.poDate && D.d9.date && D.d9.date < j.poDate) add('d9', 'วันส่งมอบงานอยู่ก่อนวันที่ใบสั่งจ้าง', DT('d9'));
+  DOCS.forEach(d => { if (d.num && !D[d.k].no) add(d.k, 'ยังไม่มีเลขหนังสือ', `[data-gen="${d.k}"]`); }); AP_DOCS.forEach(k => { if (nm0(D[k].ap)) add(k, 'ยังไม่ได้ใส่ผู้อนุมัติ/ผู้ลงนาม', `[data-ap2="${k}.name"]`); });
   return o;
 }
 
@@ -777,7 +778,7 @@ function docCard(k) { const s = cur.docs[k], ov = s.ov || {};
  <label class="f"><span>เลขที่ ${esc(SET.bookPrefix + cur.deptCode)}</span><input data-dno="${k}" value="${esc(s.no || '')}" placeholder="ยังไม่ออกเลข" ${s.bookRef ? 'readonly' : ''}></label></div>${s.no ? '' : `<button class="btn p" data-gen="${k}" style="width:100%">ออกเลขหนังสือ</button>`}</div>`; }
 const apCard = k => { const s = cur.docs[k], ov = s.ov || {}; return `<div class="card"><h3>ผู้อนุมัติฉบับนี้</h3><div class="row"><label class="f"><span>ชื่อ-สกุล</span><input data-ap2="${k}.name" list="staff" value="${esc((s.ap || {}).name || '')}"></label><label class="f"><span>ตำแหน่ง (Enter ขึ้นบรรทัดใหม่ได้)</span><textarea data-ap2="${k}.pos" rows="1" style="min-height:38px">${esc((s.ap || {}).pos || '')}</textarea></label></div><button class="btn sm" data-apall="${k}">ใช้ชื่อนี้กับทุกฉบับ</button>
  <details class="more"><summary>แก้ข้อความเฉพาะฉบับนี้</summary>${[['from', 'จาก'], ['to', 'ถึง'], ['subj', 'เรื่อง'], ['attn', 'เรียน'], ['close', 'คำลงท้าย']].map(([a, b]) => `<label class="f"><span>${b} (เว้นว่าง = ค่าอัตโนมัติ)</span><input data-ov="${k}.${a}" value="${esc(ov[a] || '')}"></label>`).join('')}<label class="f"><span>ข้อความในกรอบอนุมัติ (บรรทัดละข้อ)</span><textarea data-ov="${k}.box" rows="3">${esc(ov.box || '')}</textarea></label></details></div>`; };
-function chkBox(k) { const a = checks(cur).filter(x => x.k === k); return a.length ? `<div class="card warnbox"><b>ตรวจพบ ${a.length} จุด</b><ul>${a.map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div>` : '<div class="card okbox"><b>ข้อมูลส่วนนี้ครบแล้ว</b></div>'; }
+function chkBox(k) { const a = checks(cur).filter(x => x.k === k); return a.length ? `<div class="card warnbox"><b>ตรวจพบ ${a.length} จุด</b><ul>${a.map(x => { const o = /^(info|d\d+)\|/.exec(x.go || ''), h = o && o[1] !== k ? (o[1] === 'info' ? 'อยู่ในหน้าข้อมูลงาน' : 'อยู่ในขั้นที่ ' + o[1].slice(1)) : ''; return `<li><button type="button" data-to="${esc(x.go || '')}"><span>${esc(x.t)}${h ? `<small>${h}</small>` : ''}</span><i aria-hidden="true">›</i></button></li>`; }).join('')}</ul></div>` : '<div class="card okbox"><b>ข้อมูลส่วนนี้ครบแล้ว</b></div>'; }
 const nextBtn = t => { const o = ['info', ...DOCS.map(d => d.k)], n = o[o.indexOf(t) + 1]; return `<div class="row" style="margin-bottom:12px">${t === 'info' ? '' : '<button class="btn" data-prt style="padding:12px">พิมพ์ฉบับนี้</button>'}${n ? `<button class="btn p" data-go="${n}" style="padding:12px">ไปขั้นที่ ${n.slice(1)}</button>` : ''}</div>`; };
 function sumCard(c) { const j = cur; return `<div class="card"><h3>ระบบคิดให้</h3><div class="sum"><span>รวมค่าแรง ปร.4</span><b>${money(c.base)}</b><span>ปร.5 คูณ Factor F แล้ว</span><b>${money(c.net)}</b><span>ภาษีมูลค่าเพิ่ม 7%</span><b>${money(c.vat)}</b><span><b>ปร.6 ราคากลาง</b></span><b style="font-size:20px;color:var(--pea)">${money(c.total)}</b><span>วงเงินงบประมาณ</span><b>${money(c.budget)}</b></div></div>`; }
 function formHtml(t) { const j = cur, c = calc(j);
@@ -819,6 +820,12 @@ function jobView() { const j = cur; setTop(j.title || 'งานใหม่', `
  $('#view').innerHTML = tab === 'pv' ? pv : `<div class="split"><nav class="nav" aria-label="ขั้นตอน">${navHtml()}</nav><div class="frm"><h2>${tab === 'info' ? 'ข้อมูลงาน' : DOCS.findIndex(d => d.k === tab) + 1 + '. ' + DOCS.find(d => d.k === tab).short}</h2><div id="chk">${chkBox(tab)}</div>${formHtml(tab)}${nextBtn(tab)}</div><div class="pv" id="pvcol">${pv}</div></div>`;
  bindJob(); drawSheets(); }
 let lastTab = 'info';
+/* กดบรรทัดที่แจ้งเตือน → ไปที่ช่องนั้นทันที (ข้ามขั้นให้ด้วยถ้าช่องอยู่คนละหน้า) */
+function jumpTo(to) { const m = /^(?:(info|d\d+)\|)?(.+)$/.exec(to || ''); if (!m) return; if (m[1] && m[1] !== tab) { go(m[1]); return setTimeout(() => jumpTo(m[2]), 80); }
+ const e = document.querySelector('.frm ' + m[2]); if (!e) return toast('ไม่พบช่องนี้ในหน้านี้'); const dt = e.closest('details'); if (dt) dt.open = true; const box = e.closest('label.f, .segrow, .ck, .qr') || e;
+ e.focus({ preventScroll: true }); box.scrollIntoView({ block: 'center' }); if (e.select && e.type !== 'date' && e.type !== 'checkbox') try { e.select(); } catch (x) {}
+ document.querySelectorAll('.jump').forEach(q => q.classList.remove('jump')); void box.offsetWidth; box.classList.add('jump'); setTimeout(() => box.classList.remove('jump'), 2600); }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#chk [data-to]'); if (b) jumpTo(b.dataset.to); });
 function stepMenu() { const m = modal(`<h3>เลือกขั้นตอน</h3><div class="nav pop">${navHtml()}</div><div class="mbtn"><button class="btn" data-x>ปิด</button></div>`); m.querySelector('[data-x]').onclick = () => m.remove(); m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { m.remove(); go(b.dataset.go); }); }
 function go(t) { if (t !== 'pv') { tab = t; lastTab = t; if (t !== 'info') pvSel = t; } else tab = 'pv'; jobView(); $('#main').scrollTop = 0; }
 function toggleReal() { pvReal = !pvReal; const zb = $('#zoomBtn'); if (zb) zb.textContent = pvReal ? 'พอดีจอ' : 'ขนาดจริง'; drawSheets(); }
@@ -827,7 +834,7 @@ let lastField=null;
 function fieldCands(el){let v=String(el.value||'').trim();if(!v)return[];
  if(el.tagName==='TEXTAREA')v=v.split('\n')[0].trim().slice(0,30);
  const c=[];if(el.type==='date'||/^\d{4}-\d{2}-\d{2}$/.test(v))c.push(thDate(v));
- if(/^-?\d+(\.\d+)?$/.test(v.replace(/,/g,''))){const n=+v.replace(/,/g,'');c.push(money(n));if(el.dataset.k==="qty")c.push(qtyT(n))}
+ if(/^-?\d+(\.\d+)?$/.test(v.replace(/,/g,''))){const n=+v.replace(/,/g,'');c.push(money(n));if(el.dataset.k==="qty")c.push(qty3(n),qty2(n))}
  c.push(v);return c.map(x=>SET.thaiNum?toThaiDigits(x):x).filter(x=>x.length>=1)}
 function locateField(el,smooth){const pv=$('#pvcol'),box=$('#sheets');if(!pv||!box||!el||!pv.offsetParent)return;
  const cands=fieldCands(el);if(!cands.length)return;const spans=[...box.querySelectorAll('.hv')];let hit=[];
