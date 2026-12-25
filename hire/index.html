@@ -539,6 +539,7 @@ function suspects(j) { const o = [], D = j.docs, c = calc(j), E = s => String(s 
  /* 2) ชื่อคน */
  const people = F.filter(x => /(^|\.)name$/.test(x[1]) && !/^(groups|vd|bids)/.test(x[1])), stf = STAFF.map(s => ({ s, n: nm(baseName(s.name)) }));
  people.forEach(([k, p]) => { const v = E(pget(j, p)), b = baseName(v); if (!v) return; if (/[A-Za-z0-9@#$%&*+=_<>/\\]/.test(v)) return add(k, p, 'nl', `ชื่อ “${v}” มีตัวอังกฤษ ตัวเลข หรือสัญลักษณ์ปน`); if (!/\S\s+\S/.test(b)) return add(k, p, 'ns', `ชื่อ “${v}” ไม่มีนามสกุล หรือไม่ได้เว้นวรรค`);
+  if (!PRE_RE.test(v)) { const w = one(withPre(v)), b1 = one(b); add(k, p, 'px', `ชื่อ “${v}” ไม่มีคำนำหน้า เอกสารจะพิมพ์โดยไม่มี นาย นาง หรือนางสาว`, null, w !== b1 ? w : ['นาย', 'นาง', 'นางสาว'].map(z => z + b1)); }
   if (!stf.length) return; if (stf.some(x => x.n === nm(b))) return; const q = nearest(nm(b), stf, x => x.n), pre = (v.match(PRE_RE) || [''])[0].trim(); if (q.d <= 3) add(k, p, 'st', `“${v}” สะกดไม่ตรงกับรายชื่อพนักงาน “${q.r.s.name}”`, null, pre + baseName(q.r.s.name)); else add(k, p, 'st', `ไม่พบ “${v}” ในรายชื่อพนักงาน`); });
  [['priceCm', 'd1', 'กรรมการราคากลาง'], ['inspCm', 'd4', 'กรรมการตรวจรับ'], ['cmpCm', 'd5', 'กรรมการเปรียบเทียบราคา']].forEach(([q, k, t]) => { const s = {}; (j[q] || []).forEach((x, i) => { const n = nm(baseName(x.name)); if (!n) return; if (s[n]) add(k, `${q}.${i}.name`, 'du', `${t}มีชื่อ “${E(x.name)}” ซ้ำกัน`, n + i); s[n] = 1; }); });
  /* 3) ผู้รับจ้าง */
@@ -572,14 +573,14 @@ function suspects(j) { const o = [], D = j.docs, c = calc(j), E = s => String(s 
  (j.bids || []).forEach((b, i) => { if (E(b.name) && +b.amt && c.qn && +b.amt < c.q1) add('d5', `bids.${i}.amt`, 'lo', `“${E(b.name)}” เสนอ ${money(b.amt)} ต่ำกว่าผู้รับจ้างที่เลือก`, b.amt + '/' + c.q1); });
  return o; }
 const susOf = k => suspects(cur).filter(x => x.k === k);
-const susAct = x => `${x.fix !== undefined ? `<button type="button" class="sfx" data-sfix="${esc(x.id)}">แก้เป็น “${esc(x.fix)}”</button>` : ''}<button type="button" class="sok" data-sok="${esc(x.id)}">ถูกแล้ว</button>`;
+const susAct = x => `${(x.fix === undefined ? [] : [].concat(x.fix)).map((z, n) => `<button type="button" class="sfx" data-n="${n}" data-sfix="${esc(x.id)}">แก้เป็น “${esc(z)}”</button>`).join('')}<button type="button" class="sok" data-sok="${esc(x.id)}">ถูกแล้ว</button>`;
 function susBox(k) { const a = susOf(k), p = a.filter(x => !x.ok), d = a.filter(x => x.ok); return (p.length ? `<div class="card susbox"><b>น่าสงสัย ขอให้ยืนยัน ${p.length} จุด</b><ul>${p.map(x => `<li><button type="button" class="sgo" data-to="${esc(x.go)}"><span>${esc(x.t)}</span><i aria-hidden="true">›</i></button><div class="sac">${susAct(x)}</div></li>`).join('')}</ul></div>` : '') + (d.length ? `<details class="card susok"><summary>ยืนยันว่าถูกแล้ว ${d.length} จุด</summary><ul>${d.map(x => `<li><span>${esc(x.t)}</span><button type="button" class="btn sm" data-sundo="${esc(x.id)}">ยกเลิก</button></li>`).join('')}</ul></details>` : ''); }
 /* ข้อความเตือนใต้ช่องที่กรอก */
 function susMark() { document.querySelectorAll('.frm .sus').forEach(e => e.remove()); if (!cur || tab === 'pv') return; const seen = new Map(); susOf(tab).filter(x => !x.ok).forEach(x => { const e = document.querySelector('.frm ' + x.go); if (!e) return; const b = e.closest('label.f, .hd, .qr') || e; const d = document.createElement('div'); d.className = 'sus'; d.innerHTML = `<span>${esc(x.t)}</span><div class="sac">${susAct(x)}</div>`; (seen.get(b) || b).after(d); seen.set(b, d); }); }
 let susT; const susSoon = () => { clearTimeout(susT); susT = setTimeout(() => { const k = $('#chk'); if (cur && k) { k.innerHTML = chkBox(tab); susMark(); } }, 320); };
 document.addEventListener('change', ev => { if (cur && ev.target.closest && ev.target.closest('.frm')) susSoon(); });
 document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-sok],[data-sfix],[data-sundo]'); if (!t || !cur) return; ev.preventDefault(); const id = t.dataset.sok || t.dataset.sfix || t.dataset.sundo, x = suspects(cur).find(q => q.id === id); if (!x) return susSoon(); cur.okd = cur.okd || {};
- if (t.dataset.sfix) { pset(cur, x.p, x.fix); toast('แก้แล้ว'); } else if (t.dataset.sundo) delete cur.okd[id]; else { cur.okd[id] = x.h; toast('ยืนยันแล้ว จะถามอีกเมื่อข้อมูลช่องนี้เปลี่ยน'); }
+ if (t.dataset.sfix) { const nv = [].concat(x.fix)[+t.dataset.n || 0]; pset(cur, x.p, nv); if (/name$/.test(x.p)) learnPre(nv); toast('แก้แล้ว'); } else if (t.dataset.sundo) delete cur.okd[id]; else { cur.okd[id] = x.h; toast('ยืนยันแล้ว จะถามอีกเมื่อข้อมูลช่องนี้เปลี่ยน'); }
  const all = suspects(cur).map(q => q.id); Object.keys(cur.okd).forEach(q => { if (!all.includes(q)) delete cur.okd[q]; }); save(); const m = $('#main'), y = m.scrollTop; jobView(); m.scrollTop = y; if (x.p.startsWith('vd.') && !t.dataset.sundo) vdAuto(); });
 /* ก่อนพิมพ์และก่อนออกเลข: เตือนถ้ายังมีจุดที่ไม่ได้ยืนยัน */
 async function sureFirst(ks, verb) { const a = suspects(cur).filter(x => !x.ok && (!ks || ks.includes(x.k))); if (!a.length) return true; const i = await ask(`มีข้อมูลน่าสงสัย ${a.length} จุด`, `<ul class="gul">${a.slice(0, 6).map(x => `<li>${esc(x.t)}</li>`).join('')}${a.length > 6 ? `<li>และอีก ${a.length - 6} จุด</li>` : ''}</ul>`, ['กลับไปตรวจ', verb + 'ต่อ']); if (i === 1) return true; if (i === 0) { const x = a[0]; jumpTo(x.k + '|' + x.go); } return false; }
@@ -609,7 +610,9 @@ const vShop = (j, n = 3) => j.vd.shop.trim() ? `${hv(esc(j.vd.shop))} (${vName(j
 const fTax = t => { const s = String(t || '').replace(/\D/g, ''); return s.length === 13 ? s.replace(/^(\d)(\d{4})(\d{5})(\d\d)(\d)$/, '$1-$2-$3-$4-$5') : String(t || ''); };
 const fTel = t => { const s = String(t || '').replace(/\D/g, ''); return s.length === 10 ? s.replace(/^(\d\d)(\d{4})(\d{4})$/, '$1-$2-$3') : String(t || ''); };
 const VT = j => j.vd.vat ? 'รวมภาษีมูลค่าเพิ่ม' : 'ไม่รวมภาษีมูลค่าเพิ่ม';
-const posS = p => String(p || '').replace(/\s*รักษาการ.*$/, '').replace(/กฟส\.อ่าวลึก$/, SET.officeAbbr);
+const posS = p => String(p || '').trim().replace(/กฟส\.อ่าวลึก$/, SET.officeAbbr);
+/* ตำแหน่งยาวกว่าช่อง → ขึ้นบรรทัดที่ 2 (แบ่งที่ "รักษาการ" ก่อน) */
+const pos2 = (s, max) => { s = one(s); const w = t => [...t].filter(q => !/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/.test(q)).length; if (w(s) <= max) return [s, '']; let i = s.search(/\s*(\(?รักษาการ|\(?ทำการแทน|\(?ปฏิบัติ)/); if (i <= 0) { i = -1; for (let k = s.indexOf(' '); k > 0; k = s.indexOf(' ', k + 1)) if (w(s.slice(0, k)) <= max) i = k; } return i > 0 ? [s.slice(0, i).trim(), s.slice(i).trim()] : [s, '']; };
 const RULE = 'ระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ';
 const reasonAuto = j => `เนื่องจาก ${j.deptFull || 'แผนก'} มีปริมาณงานที่ต้องดำเนินการเป็นจำนวนมาก ซึ่งหากจะดำเนินการเองทั้งหมดจะทำให้งานดังกล่าวล่าช้า และอาจเกิดการร้องเรียนจากผู้ใช้ไฟฟ้าได้`;
 
@@ -623,6 +626,8 @@ function Pg(L, R, o = {}) {
     asc(v) { asc = v; return me; },
     /* บรรทัดเดียว หลายช่อง [[x, ข้อความ, ตัวหนา]] */
     l(y, cs, k) { h += `<div class="k${k ? ' ' + k : ''}" style="${st(y, y)};height:${lh}pt">${cs.map(c => `<span style="left:${c[0]}pt${c[3] ? ';' + c[3] : ''}"${c[2] ? ' class="b"' : ''}>${c[1]}</span>`).join('')}</div>`; return me; },
+    /* บรรทัดแทรก: ดันเนื้อหาข้างล่างลงไป */
+    xl(x, t) { h += `<div class="k" style="margin-top:0;height:${lh}pt"><span style="left:${x}pt">${t}</span></div>`; return me; },
     c(y, x, t, k) { h += `<div class="k${k ? ' ' + k : ''}" style="${st(y, y)};height:${lh}pt"><span class="cc" style="left:${x}pt">${t}</span></div>`; return me; },
     /* ย่อหน้า: เส้นบรรทัดแรก–สุดท้ายในต้นฉบับ, x บรรทัดแรก */
     p(y0, y1, x, t, k, rr) { h += `<p class="${k || ''}" data-h="${key}:${y0}" style="${st(y0, y1)};margin-left:${k === 'sj' && x > L + 30 ? x : L}pt;margin-right:${(595.3 - (rr || R)).toFixed(1)}pt;text-indent:${k === 'sj' && x > L + 30 ? 0 : x - L}pt">${t}</p>`; return me; },
@@ -643,7 +648,7 @@ const ov = (j, k, f, def) => { const v = ((j.docs[k] || {}).ov || {})[f]; return
 const NB = n => '\u00a0'.repeat(n);
 
 /* ================= 1. แต่งตั้งเจ้าหน้าที่และคณะกรรมการกำหนดราคากลาง ================= */
-function R_d1(j) { const W = hv(esc(j.work)), dp = hv(esc(j.deptFull)), cm = (y, p, i) => m => m.l(y, [[193, `3.2.${i + 1} ${N(p)}`], [364, hv(esc(posS(p.pos))) || DOT], [i ? 478 : 463, hv(esc(p.role))]]);
+function R_d1(j) { const W = hv(esc(j.work)), dp = hv(esc(j.deptFull)), cm = (y, p, i) => m => { const [a, b] = pos2(posS(p.pos), i ? 18 : 16); m.l(y, [[193, `3.2.${i + 1} ${N(p)}`], [364, hv(esc(a)) || DOT], [i ? 478 : 463, hv(esc(p.role))]], b ? 'kwn' : ''); if (b) m.xl(364, hv(esc(b))); };
  const m = Pg(85, 539, { key: 'd1' }).logo([85, 63.8, 202.8, 162.8, 1]).l(201, [[85, `จาก${NB(5)}${ov(j, 'd1', 'from', dp)}`], [312, `ถึง${NB(5)}${ov(j, 'd1', 'to', esc(SET.office))}`]]).l(219.1, [[85, `เลขที่${NB(3)}${hv(docNo(j, 'd1'))}`], [312, `วันที่${NB(3)}${D2(j.docs.d1.date)}`]])
  .p(237.1, 255.2, 85, `เรื่อง${NB(4)}${ov(j, 'd1', 'subj', `ขออนุมัติแต่งตั้งเจ้าหน้าที่จัดทำTOR งานก่อสร้าง${W}และคณะกรรมการกำหนดราคากลาง ${T(j, 3)}`)}`, 'sj').l(279.4, [[85, `เรียน${NB(4)}${ov(j, 'd1', 'attn', 'ผจก.' + esc(SET.office))}`]])
  .l(309.4, [[156, '1. เรื่องเดิม', 1]], 'kwn').p(327.5, 363.6, 170, `1.1 ตามหนังสือ ${hx(j.refExt)}  ลงวันที่  ${D2(j.refExtDate)}  อนุมัติ${hv(esc(j.work.replace(/ไฟฟ้า$/, '')))} ${T(j, 3)} ${place(j)} หมายเลขงาน WBS : ${hx(j.wbs)}  แบบผังเลขที่ ${hx(j.plan)}`)
@@ -688,7 +693,7 @@ function R_d4(j, c) { const W = hv(esc(j.work)), WS = hv(esc(j.work.replace(/ไ
  H(m, 639.2, 6, 'วิธีจะจ้าง และเหตุผลที่ต้องจ้าง').p(657.4, 711.6, 158, `พิจารณาเห็นสมควรดำเนินการจัดซื้อจัดจ้างโดยวิธีเฉพาะเจาะจง ตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ตามมาตรา 56 (2) (ข) เนื่องจากการจัดซื้อจัดจ้างครั้งนี้มีราคาไม่เกิน 500,000.00 บาท และดำเนินการตาม${RULE} พ.ศ. 2560 ข้อ 79`);
  H(m, 729.6, 7, 'หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ').p(747.7, 747.7, 160, 'การพิจารณาคัดเลือกข้อเสนอโดยใช้เกณฑ์ราคา').brk(764, 535, '<span style="font-size:14pt">8.การขออนุมัติ..</span>', ['(2)', 35.8, 308]);
  H(m, 75.5, 8, 'การขออนุมัติแต่งตั้งคณะกรรมการต่างๆ').p(93.5, 111.6, 160, `8.1 เห็นสมควรให้เจ้าหน้าที่พัสดุโดย ${N(j.officer)} ${hx(j.officer.pos)} เป็นผู้ติดต่อตกลงราคากับผู้รับจ้างโดยตรง`).l(129.7, [[160, '8.2'], [182, 'แต่งตั้งผู้ตรวจรับพัสดุ']], 'kwn');
- j.inspCm.forEach((p, i) => m.l(147.7 + 18.15 * i, [[186, `8.2.${i + 1} ${N(p)}`], [323, `ตำแหน่ง ${hx(p.pos)}`], [497, i ? hv(esc(p.role)) : hv(esc(p.role === 'ประธานกรรมการ' ? 'ประธานฯ' : p.role))]]));
+ j.inspCm.forEach((p, i) => { const [a, b] = pos2(p.pos, 21); m.l(147.7 + 18.15 * i, [[186, `8.2.${i + 1} ${N(p)}`], [323, `ตำแหน่ง ${hx(a)}`], [497, i ? hv(esc(p.role)) : hv(esc(p.role === 'ประธานกรรมการ' ? 'ประธานฯ' : p.role))]], b ? 'kwn' : ''); if (b) m.xl(364, hx(b)); });
  return m.l(202, [[178, 'อำนาจและหน้าที่']]).l(220.1, [[215, 'ทำการตรวจรับพัสดุให้เป็นไปตามเงื่อนไขของสัญญาหรือข้อตกลงนั้น']]).l(244.2, [[161, '8.3  ผู้ควบคุมงาน']]).l(262.2, [[215, `${N(j.supervisor)}  ตำแหน่ง ${hx(j.supervisor.pos)}`]]).l(280.3, [[186, 'อำนาจและหน้าที่']]).l(298.4, [[215, 'ควบคุมงาน']])
  .p(328.4, 346.6, 107, `ทั้งนี้เป็นอำนาจของ ผจก.${esc(SET.office)} ตามคำสั่ง กฟภ.${esc(SET.authNo)} สั่ง ณ วันที่ ${thDate(SET.authDate).replace(' ', '\u00a0 ')}`)
  .tail(m => m.p(370.7, 388.7, 107, ov(j, 'd4', 'close', 'จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบขอได้โปรดอนุมัติให้ดำเนินการจัดจ้างโดยวิธีเฉพาะเจาะจง ตามมาตรา 56 (2) (ข) ตามรายละเอียดในรายงานขอจ้างดังกล่าวข้างต้น')).c(448.9, 374, `(${N(j.head, 3)})`).c(467, 373, hx(j.head.pos))
@@ -804,7 +809,7 @@ function F_quo(j, c, blank) { const v = j.vd, tt = c.q1, V = { A1: `วันท
   A6: `${NB(8)}2. ข้าพเจ้าเสนอที่จะทำงาน ก่อสร้าง${hv(esc(j.work.replace(/ไฟฟ้า$/, '')))} ${TS(j)}   ${siteS(j)}  ตามข้อกำหนดเงื่อนไขรูปแบบรายละเอียดเอกสารการจัดจ้างโดยวิธีเฉพาะเจาะจง ตามราคาที่ได้ระบุไว้ในรายละเอียดปริมาณงานและราคาแนบท้ายใบเสนอราคานี้  เป็นเงินทั้งสิ้น ${blank ? '................................' : hv(money(tt))} บาท (${blank ? '........................................................................' : hv(bahtText(tt))}) ไม่รวมภาษีมูลค่าเพิ่ม`, A17: NB(88) + vName(j) }; return fm('quo', V); }
 function R_quote(j, c) { const blank = !c.qn; return F_quo(j, c, blank) + F_att(j, c, blank); }
 function F_cmp(j, c) { const V = { F8: `จ้างเหมาก่อสร้าง${hv(esc(j.work.replace(/^ขยายเขต/, '')))}`, I8: '\u00a0 ' + TS(j), E9: siteS(j) }, B = [{ name: j.vd.name, amt: c.q1 }, ...(j.bids || []).filter(b => b.name.trim())].slice(0, 5); B.forEach((b, i) => { const r = 12 + i; Object.assign(V, { ['B' + r]: { t: i + 1, s: 'B12' }, ['C' + r]: { t: hv(esc(b.name)), s: 'C12' }, ['K' + r]: { t: 1, s: 'K12' }, ['L' + r]: { t: 'งาน', s: 'L12' }, ['M' + r]: { t: +b.amt ? hv(money(b.amt)) : '', s: 'M12' } }); });
- j.cmpCm.slice(0, 3).forEach((p, i) => { const k = 'CIM'[i]; V[k + 21] = Pn(p, '( ', ' )'); V[k + 22] = hv(esc(posS(p.pos).replace(SET.officeAbbr, SET.office))); }); return fm('cmp', V); }
+ j.cmpCm.slice(0, 3).forEach((p, i) => { const k = 'CIM'[i]; V[k + 21] = Pn(p, '( ', ' )'); V[k + 22] = hv(esc(one(p.pos))); }); return fm('cmp', V); }
 function F_cond(j, c) { const V = { V4: hv(esc(j.days)), A5: `3. ครบกำหนดส่งมอบงาน วันที่${c.due ? ' ' + D1(c.due) : '.................................'}`, A8: '6. การไฟฟ้าส่วนภูมิภาค สงวนสิทธิ์ค่าปรับกรณีส่งมอบงานเกินกำหนดเวลา ซึ่งผู้รับจ้างต้องถูกปรับตามข้อ 6.2', BV8: '', A13: { c: 'letter-spacing:-.22px;' }, BP10: hv(c.daily % 1 ? money(c.daily) : c.daily.toLocaleString('en-US')), C18: `ข้าพเจ้าได้รับใบสั่งจ้างเลขที่${j.poNo ? ` ${hv(esc(j.poNo))} ` : '....................................'}ลงวันที่${j.poDate ? ` ${D1(j.poDate)} ` : '...................................'}จากการไฟฟ้าส่วนภูมิภาคแล้ว`, AU23: `(${vName(j)})`, AP25: `บริษัท,ห้าง,ร้าน${j.vd.shop.trim() ? ' ' + hv(esc(j.vd.shop)) : '......................................................'}`, AP27: `โทร  ${hx(fTel(j.vd.tel))}` }; return fm('cond', V); }
 /* ใบตรวจรับ จค.1 */
 const BX = on => `<svg viewBox="0 0 10 10" style="width:8.5pt;height:8.5pt;display:block"><rect x=".6" y=".6" width="8.8" height="8.8" fill="none" stroke="#000" stroke-width=".9"/>${on ? '<path d="M2 5.2 4.2 7.6 8.2 2.2" fill="none" stroke="#000" stroke-width="1.3"/>' : ''}</svg>`;
