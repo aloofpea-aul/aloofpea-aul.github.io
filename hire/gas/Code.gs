@@ -19,7 +19,7 @@
 const SPREADSHEET_ID = '1eIz0CLDlsQJ5rzC6iTlpeabLDE1QZafNKxxJvVIIpes';   // ชีตเก็บข้อมูล (เว้นว่าง = ใช้ชีตที่ผูกกับสคริปต์)
 const HUB_API = 'https://script.google.com/macros/s/AKfycbzqsOqJJQlF4SS1UX_YM6hmhd3lUXCVocAJiK7l28Tzddms9SQ9Z7p-iYgrrgd2B2meWw/exec';
 const TZ = 'Asia/Bangkok';
-const VERSION = '1.0';
+const VERSION = '1.1';
 
 // คอลัมน์สรุป (หน้าเว็บคำนวณส่งมา) · CCL อ่านต่อได้จากคอลัมน์เหล่านี้
 const SUMS = ['year', 'dept', 'title', 'wbs', 'plan', 'vendor', 'price', 'contract', 'po', 'poDate', 'deliver', 'inspect', 'cclId', 'step', 'nums'];
@@ -99,7 +99,6 @@ const ACTIONS = {
       put_(t.sheet, r + 2, rowOf_(job, me, now, b.summary));
       log_(me, 'แก้ไขงาน', job.id, job.title || '');
     }
-    saveVendor_(job.vd);
     return { job: job, rev: job.rev, summary: summary_(job, b.summary) };
   },
 
@@ -132,6 +131,19 @@ const ACTIONS = {
     t.sheet.getRange(r + 2, JOBS.cols.indexOf('deleted') + 1).setValue('Y');
     log_(me, 'ลบงาน', b.id, reason);
     return { removed: b.id };
+  },
+
+  /** ผู้รับจ้างที่ใช้ประจำ: เพิ่ม/แก้ (ยึดเลขผู้เสียภาษี ไม่มีจึงใช้ชื่อ) และลบ */
+  saveVendor: function (b, me) {
+    const v = b.vendor || {};
+    if (!clean_(v.name) || !clean_(v.addr1)) throw new Error('ข้อมูลผู้รับจ้างไม่ครบ');
+    saveVendor_(v); log_(me, 'บันทึกผู้รับจ้าง', '', clean_(v.name));
+    return { vendors: vendors_() };
+  },
+  removeVendor: function (b, me) {
+    const t = table_(VENDS), r = vendorRow_(t, b);
+    if (r >= 0) { t.sheet.deleteRow(r + 2); log_(me, 'ลบผู้รับจ้าง', '', clean_(b.name)); }
+    return { vendors: vendors_() };
   },
 
   /** ตั้งค่ากลาง (ผู้ดูแลเท่านั้น) */
@@ -191,10 +203,17 @@ function vendors_() {
   return table_(VENDS).rows.filter(function (x) { return x[0]; }).sort(function (a, b) { return new Date(b[7]) - new Date(a[7]); }).slice(0, 200)
     .map(function (x) { return { name: String(x[0]), shop: String(x[1]), addr1: String(x[2]), addr2: String(x[3]), tax: String(x[4]), tel: String(x[5]), vat: x[6] === 'Y' }; });
 }
+function vendorRow_(t, v) {
+  const tax = String(v.tax || '').replace(/\D/g, '');
+  for (let i = 0; i < t.rows.length; i++) {
+    const x = String(t.rows[i][4]).replace(/\D/g, '');
+    if (tax && x ? x === tax : nm_(t.rows[i][0]) === nm_(v.name)) return i;
+  }
+  return -1;
+}
 function saveVendor_(v) {
-  if (!v || !clean_(v.name) || !clean_(v.addr1)) return;
-  const t = table_(VENDS), row = [clean_(v.name), clean_(v.shop), clean_(v.addr1), clean_(v.addr2), clean_(v.tax), clean_(v.tel), v.vat ? 'Y' : '', new Date()];
-  let r = -1; for (let i = 0; i < t.rows.length; i++) if (nm_(t.rows[i][0]) === nm_(v.name)) { r = i; break; }
+  const t = table_(VENDS), row = [clean_(v.name), clean_(v.shop), clean_(v.addr1), clean_(v.addr2), String(v.tax || '').replace(/\D/g, ''), clean_(v.tel), v.vat ? 'Y' : '', new Date()];
+  const r = vendorRow_(t, v);
   if (r >= 0 && row.slice(0, 7).every(function (x, i) { return String(t.rows[r][i]) === x; })) return;
   t.sheet.getRange(r >= 0 ? r + 2 : t.sheet.getLastRow() + 1, 1, 1, 8).setNumberFormats([['@', '@', '@', '@', '@', '@', '@', 'd/m/yyyy h:mm']]).setValues([row]);
 }
