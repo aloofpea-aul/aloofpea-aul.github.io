@@ -19,7 +19,7 @@
 const SPREADSHEET_ID = '1eIz0CLDlsQJ5rzC6iTlpeabLDE1QZafNKxxJvVIIpes';   // ชีตเก็บข้อมูล (เว้นว่าง = ใช้ชีตที่ผูกกับสคริปต์)
 const HUB_API = 'https://script.google.com/macros/s/AKfycbzqsOqJJQlF4SS1UX_YM6hmhd3lUXCVocAJiK7l28Tzddms9SQ9Z7p-iYgrrgd2B2meWw/exec';
 const TZ = 'Asia/Bangkok';
-const VERSION = '1.2';
+const VERSION = '1.3';
 
 // คอลัมน์สรุป (หน้าเว็บคำนวณส่งมา) · CCL อ่านต่อได้จากคอลัมน์เหล่านี้
 const SUMS = ['year', 'dept', 'title', 'wbs', 'plan', 'vendor', 'price', 'contract', 'po', 'poDate', 'deliver', 'inspect', 'cclId', 'step', 'nums'];
@@ -261,7 +261,7 @@ function memoMerge_(m, b) {
     var v = x.m.slice(0, 7).map(function (q) { return { name: str(q.name), pos: str(q.pos), role: str(q.role, 40) }; });
     m.s[x.k] = up(m.s[x.k] || [], function (q) { return q.map(function (z) { return key(z.name); }).join('|'); }, v, 10); });
   if (b.dept && b.dept.k && b.dept.v) { var d = m.d[str(b.dept.k, 20)] = m.d[str(b.dept.k, 20)] || {}; Object.keys(b.dept.v).slice(0, 12).forEach(function (k) { d[k] = b.dept.v[k]; }); m.ld = str(b.dept.k, 20); }
-  (b.items || []).slice(0, 120).forEach(function (x) { if (str(x.n)) m.it = up(m.it, function (q) { return q.n; }, { n: str(x.n, 120), u: str(x.u, 20) }, 250); });
+  (b.items || []).slice(0, 120).forEach(function (x) { if (str(x.n)) m.it = up(m.it, function (q) { return q.n; }, { n: str(x.n, 180), u: str(x.u, 20), r: Math.round((Number(x.r) || 0) * 100) / 100, c: str(x.c, 20) }, 250); });
   (b.groups || []).slice(0, 20).forEach(function (x) { if (str(x)) m.g = up(m.g, function (q) { return q; }, str(x, 120), 30); });
   if (b.hol) { var h = {}; (str(m.hol, 2000) + ' ' + str(b.hol, 1000)).split(/[\s,]+/).forEach(function (x) { if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(x)) h[x] = 1; }); m.hol = Object.keys(h).slice(-60).join(' '); }
   if (b.forgetSet && m.s[b.forgetSet.k]) m.s[b.forgetSet.k] = m.s[b.forgetSet.k].filter(function (q) { return q.map(function (z) { return key(z.name); }).join('|') !== b.forgetSet.id; });
