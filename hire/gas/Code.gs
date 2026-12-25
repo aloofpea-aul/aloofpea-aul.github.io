@@ -19,7 +19,7 @@
 const SPREADSHEET_ID = '1eIz0CLDlsQJ5rzC6iTlpeabLDE1QZafNKxxJvVIIpes';   // ชีตเก็บข้อมูล (เว้นว่าง = ใช้ชีตที่ผูกกับสคริปต์)
 const HUB_API = 'https://script.google.com/macros/s/AKfycbzqsOqJJQlF4SS1UX_YM6hmhd3lUXCVocAJiK7l28Tzddms9SQ9Z7p-iYgrrgd2B2meWw/exec';
 const TZ = 'Asia/Bangkok';
-const VERSION = '1.1';
+const VERSION = '1.2';
 
 // คอลัมน์สรุป (หน้าเว็บคำนวณส่งมา) · CCL อ่านต่อได้จากคอลัมน์เหล่านี้
 const SUMS = ['year', 'dept', 'title', 'wbs', 'plan', 'vendor', 'price', 'contract', 'po', 'poDate', 'deliver', 'inspect', 'cclId', 'step', 'nums'];
@@ -146,6 +146,15 @@ const ACTIONS = {
     return { vendors: vendors_() };
   },
 
+  /** จำข้อมูลที่ใช้ประจำ: ชื่อ คำนำหน้า ตำแหน่ง ชุดกรรมการ รายการงาน */
+  learn: function (b, me) {
+    const m = memoMerge_(getSetting_('memo'), b);
+    while (JSON.stringify(m).length > 45000 && (m.it.length || m.p.length)) { if (m.it.length) m.it = m.it.slice(0, -20); else m.p = m.p.slice(0, -10); }
+    setSetting_('memo', m);
+    if (b.forgetSet) log_(me, 'ลบชุดกรรมการที่จำไว้', '', b.forgetSet.k);
+    return { memo: m };
+  },
+
   /** ตั้งค่ากลาง (ผู้ดูแลเท่านั้น) */
   saveSettings: function (b, me) {
     if (!me.admin) throw new Error('เฉพาะผู้ดูแลระบบ');
@@ -162,7 +171,7 @@ function bootstrap_(me) {
   const jobs = t.rows.filter(function (x) { return String(x[JOBS.cols.indexOf('deleted')]) !== 'Y' && x[0]; })
     .map(function (x) { const o = {}; JOBS.cols.forEach(function (c, i) { if (c !== 'data') o[c] = x[i] instanceof Date ? x[i].toISOString() : x[i]; }); return o; })
     .sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
-  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_() };
+  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_(), memo: getSetting_('memo') || {} };
 }
 function getJob_(id) {
   const t = table_(JOBS), r = findRow_(t, 'id', id);
@@ -238,6 +247,25 @@ function setSetting_(key, val) {
   const sh = sheet_(SETS), v = sh.getDataRange().getValues();
   for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 2).setValue(JSON.stringify(val)); return; }
   sh.appendRow([key, JSON.stringify(val)]);
+}
+
+/* ---------------- ข้อมูลที่ใช้ประจำ ---------------- */
+/* รวมข้อมูลที่ใช้ประจำ (หน้าเว็บกับหลังบ้านใช้กติกาเดียวกัน) — ใช้ล่าสุดอยู่บนสุด */
+function memoMerge_(m, b) {
+  m = m || {}; m.p = m.p || []; m.s = m.s || {}; m.d = m.d || {}; m.it = m.it || []; m.g = m.g || [];
+  var key = function (n) { return String(n || '').replace(/^\s*(นางสาว|นาง|นาย|ว่าที่\s*ร\.ต\.)\s*/, '').replace(/\s+/g, ''); };
+  var str = function (x, n) { return String(x == null ? '' : x).trim().slice(0, n || 160); };
+  var up = function (list, k, v, max) { var o = list.filter(function (x) { return k(x) !== k(v); }); o.unshift(v); return o.slice(0, max); };
+  (b.people || []).slice(0, 40).forEach(function (x) { if (key(x.n)) m.p = up(m.p, function (q) { return key(q.n); }, { n: str(x.n), pos: str(x.pos) }, 150); });
+  (b.sets || []).slice(0, 6).forEach(function (x) { if (!/^(priceCm|inspCm|cmpCm)$/.test(x.k) || !Array.isArray(x.m)) return;
+    var v = x.m.slice(0, 7).map(function (q) { return { name: str(q.name), pos: str(q.pos), role: str(q.role, 40) }; });
+    m.s[x.k] = up(m.s[x.k] || [], function (q) { return q.map(function (z) { return key(z.name); }).join('|'); }, v, 10); });
+  if (b.dept && b.dept.k && b.dept.v) { var d = m.d[str(b.dept.k, 20)] = m.d[str(b.dept.k, 20)] || {}; Object.keys(b.dept.v).slice(0, 12).forEach(function (k) { d[k] = b.dept.v[k]; }); m.ld = str(b.dept.k, 20); }
+  (b.items || []).slice(0, 120).forEach(function (x) { if (str(x.n)) m.it = up(m.it, function (q) { return q.n; }, { n: str(x.n, 120), u: str(x.u, 20) }, 250); });
+  (b.groups || []).slice(0, 20).forEach(function (x) { if (str(x)) m.g = up(m.g, function (q) { return q; }, str(x, 120), 30); });
+  if (b.hol) { var h = {}; (str(m.hol, 2000) + ' ' + str(b.hol, 1000)).split(/[\s,]+/).forEach(function (x) { if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(x)) h[x] = 1; }); m.hol = Object.keys(h).slice(-60).join(' '); }
+  if (b.forgetSet && m.s[b.forgetSet.k]) m.s[b.forgetSet.k] = m.s[b.forgetSet.k].filter(function (q) { return q.map(function (z) { return key(z.name); }).join('|') !== b.forgetSet.id; });
+  return m;
 }
 
 /* ---------------- ผู้ใช้ ---------------- */
