@@ -148,7 +148,7 @@ const ACTIONS = {
 
   /** จำข้อมูลที่ใช้ประจำ: ชื่อ คำนำหน้า ตำแหน่ง ชุดกรรมการ รายการงาน */
   learn: function (b, me) {
-    const m = memoMerge_(getSetting_('memo'), b);
+    const m = memoMerge_(getSetting_('memo') || settings_().memo, b);
     while (JSON.stringify(m).length > 45000 && (m.it.length || m.p.length)) { if (m.it.length) m.it = m.it.slice(0, -20); else m.p = m.p.slice(0, -10); }
     setSetting_('memo', m);
     if (b.forgetSet) log_(me, 'ลบชุดกรรมการที่จำไว้', '', b.forgetSet.k);
@@ -171,7 +171,7 @@ function bootstrap_(me) {
   const jobs = t.rows.filter(function (x) { return String(x[JOBS.cols.indexOf('deleted')]) !== 'Y' && x[0]; })
     .map(function (x) { const o = {}; JOBS.cols.forEach(function (c, i) { if (c !== 'data') o[c] = x[i] instanceof Date ? x[i].toISOString() : x[i]; }); return o; })
     .sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
-  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_(), memo: getSetting_('memo') || {} };
+  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_(), memo: getSetting_('memo') || settings_().memo || {} };
 }
 function getJob_(id) {
   const t = table_(JOBS), r = findRow_(t, 'id', id);
