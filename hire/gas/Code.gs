@@ -19,7 +19,7 @@
 const SPREADSHEET_ID = '1eIz0CLDlsQJ5rzC6iTlpeabLDE1QZafNKxxJvVIIpes';   // ชีตเก็บข้อมูล (เว้นว่าง = ใช้ชีตที่ผูกกับสคริปต์)
 const HUB_API = 'https://script.google.com/macros/s/AKfycbzqsOqJJQlF4SS1UX_YM6hmhd3lUXCVocAJiK7l28Tzddms9SQ9Z7p-iYgrrgd2B2meWw/exec';
 const TZ = 'Asia/Bangkok';
-const VERSION = '1.3';
+const VERSION = '1.4';
 
 // คอลัมน์สรุป (หน้าเว็บคำนวณส่งมา) · CCL อ่านต่อได้จากคอลัมน์เหล่านี้
 const SUMS = ['year', 'dept', 'title', 'wbs', 'plan', 'vendor', 'price', 'contract', 'po', 'poDate', 'deliver', 'inspect', 'cclId', 'step', 'nums'];
@@ -28,6 +28,8 @@ const JOBS = { name: 'งาน',
   labels: ['รหัสงาน', 'ปี (พ.ศ.)', 'แผนก', 'ชื่องาน', 'หมายเลขงาน (WBS)', 'ผังเลขที่', 'ผู้รับจ้าง', 'ราคากลาง (บาท)', 'ราคาจ้าง (บาท)', 'เลขที่ใบสั่งจ้าง', 'วันที่ใบสั่งจ้าง', 'วันส่งมอบงาน', 'วันตรวจรับ', 'รหัสงาน CCL', 'ความคืบหน้า', 'เลขหนังสือ', 'สร้างโดย', 'สร้างเมื่อ', 'แก้ไขล่าสุดโดย', 'แก้ไขล่าสุดเมื่อ', 'ลบแล้ว', 'ข้อมูลเต็ม (JSON — ห้ามแก้มือ)'] };
 const VENDS = { name: 'ผู้รับจ้าง', cols: ['name', 'shop', 'addr1', 'addr2', 'tax', 'tel', 'vat', 'updatedAt'],
   labels: ['ชื่อผู้รับจ้าง', 'ชื่อร้าน/บริษัท', 'ที่อยู่ บรรทัด 1', 'ที่อยู่ บรรทัด 2', 'เลขประจำตัวผู้เสียภาษี', 'โทรศัพท์', 'จด VAT', 'ใช้ล่าสุด'] };
+const RATES = { name: 'ค่าแรง', cols: ['code', 'name', 'unit', 'kind', 'variant', 'rate', 'prev', 'by', 'at'],
+  labels: ['รหัสพัสดุ', 'ชื่อรายการ', 'หน่วย', 'ติดตั้ง/รื้อถอน', 'ลักษณะงาน', 'ค่าแรงต่อหน่วย (บาท)', 'ค่าแรงเดิม (บาท)', 'ผู้บันทึก', 'วันที่บันทึก'] };
 const SETS = { name: 'ตั้งค่า', labels: ['รายการ', 'ค่า (JSON)'] };
 const LOG  = { name: 'ประวัติ', labels: ['วันเวลา', 'ผู้ใช้', 'การกระทำ', 'รหัสงาน', 'รายละเอียด'] };
 
@@ -155,6 +157,20 @@ const ACTIONS = {
     return { memo: m };
   },
 
+  /** ค่าแรงต่อหน่วยที่ใช้ประจำ: จำค่าเดิมไว้จนกว่าจะพิมพ์ค่าใหม่ */
+  saveRate: function (b, me) {
+    const x = b.rate || {}, v = Math.round(Number(x.rate) * 100) / 100;
+    if (!clean_(x.name) || !clean_(x.unit) || !(v > 0) || v > 10000000) throw new Error('ข้อมูลค่าแรงไม่ถูกต้อง');
+    const t = table_(RATES), k = rateKey_([clean_(x.code), clean_(x.name), clean_(x.unit), clean_(x.kind), clean_(x.variant)]);
+    let r = -1; t.rows.forEach(function (q, i) { if (rateKey_(q) === k) r = i; });
+    const old = r >= 0 ? Number(t.rows[r][5]) || 0 : Number(x.prev) || 0;
+    if (r >= 0 && old === v) return { rates: rates_() };
+    t.sheet.getRange(r >= 0 ? r + 2 : t.sheet.getLastRow() + 1, 1, 1, 9).setNumberFormats([['@', '@', '@', '@', '@', '#,##0.00', '#,##0.00', '@', 'd/m/yyyy h:mm']])
+      .setValues([[clean_(x.code), clean_(x.name), clean_(x.unit), clean_(x.kind), clean_(x.variant), v, old || '', me.name, new Date()]]);
+    log_(me, 'บันทึกค่าแรง', '', clean_(x.name) + ' ' + (old || '-') + ' → ' + v);
+    return { rates: rates_() };
+  },
+
   /** ตั้งค่ากลาง (ผู้ดูแลเท่านั้น) */
   saveSettings: function (b, me) {
     if (!me.admin) throw new Error('เฉพาะผู้ดูแลระบบ');
@@ -171,7 +187,7 @@ function bootstrap_(me) {
   const jobs = t.rows.filter(function (x) { return String(x[JOBS.cols.indexOf('deleted')]) !== 'Y' && x[0]; })
     .map(function (x) { const o = {}; JOBS.cols.forEach(function (c, i) { if (c !== 'data') o[c] = x[i] instanceof Date ? x[i].toISOString() : x[i]; }); return o; })
     .sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
-  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_(), memo: getSetting_('memo') || settings_().memo || {} };
+  return { ok: true, version: VERSION, me: { name: me.name, admin: me.admin }, settings: settings_(), jobs: jobs, vendors: vendors_(), rates: rates_(), memo: getSetting_('memo') || settings_().memo || {} };
 }
 function getJob_(id) {
   const t = table_(JOBS), r = findRow_(t, 'id', id);
@@ -234,6 +250,14 @@ function keepNums_(job, old) {
     job.docs[k] = job.docs[k] || {};
     if (!job.docs[k].no) { job.docs[k].no = o.no; if (o.bookRef) job.docs[k].bookRef = o.bookRef; }
   });
+}
+
+/* ---------------- ค่าแรง ---------------- */
+function rateKey_(q) { return [String(q[0]).trim() || String(q[1]).replace(/\s+/g, ''), String(q[2]).trim(), String(q[3]).trim(), String(q[4]).trim()].join('|'); }
+function rates_() {
+  if (!ss_().getSheetByName(RATES.name)) return [];
+  return table_(RATES).rows.filter(function (q) { return q[1] && Number(q[5]) > 0; })
+    .map(function (q) { return { code: String(q[0]).trim(), name: String(q[1]), unit: String(q[2]).trim(), kind: String(q[3]).trim(), variant: String(q[4]).trim(), rate: Number(q[5]) }; });
 }
 
 /* ---------------- ตั้งค่า ---------------- */
@@ -325,7 +349,7 @@ function newId_() { return 'HC' + Utilities.formatDate(new Date(), TZ, 'yyMMddHH
 
 /** Run ครั้งแรก: สร้างชีต + ขอสิทธิ์ + ทดสอบติดต่อศูนย์รวมงาน */
 function setup() {
-  [JOBS, SETS, LOG, VENDS].forEach(sheet_);
+  [JOBS, SETS, LOG, VENDS, RATES].forEach(sheet_);
   const jobs = sheet_(JOBS);
   jobs.hideColumns(JOBS.cols.indexOf('data') + 1);
   jobs.setColumnWidth(JOBS.cols.indexOf('title') + 1, 280);
