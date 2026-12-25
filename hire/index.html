@@ -267,7 +267,7 @@ const newItem = () => ({ name: '', qty: 1, unit: '', labor: 0, q1: '', q2: '' })
 function blankJob() {
   const docs = {}; DOCS.forEach(d => docs[d.k] = d.num ? { no: '', date: '' } : { date: '' }); docs.d1.date = today();
   return { v: 2, title: '', work: 'ขยายเขตระบบจำหน่ายไฟฟ้า', place: '', placeShort: '', wbs: '', plan: '', cclId: '',
-    dept: '', deptFull: '', deptCode: '', headShort: '', headAbbr: '', refExt: '', refExtDate: '', refOpen: '', refOpenDate: '', costPct: 80,
+    dept: '', deptFull: '', deptCode: '', headShort: '', headAbbr: '', refExt: '', refExtDate: '', refOpen: '', refOpenDate: '', refOpenRef: '', costPct: 80,
     vd: { name: '', shop: '', addr1: '', addr2: '', tax: '', tel: '', vat: false },
     groups: [{ name: 'แผนกแรงต่ำ(งานติดตั้ง-พัสดุใหม่)', net: '', act: '0030', items: [newItem()] }],
     factor: SET.factor, budgetAuto: true, budget: 0, days: 8, reason: '', officer: { name: '', pos: '' }, head: { name: '', pos: '' }, supervisor: { name: '', pos: '' },
@@ -413,14 +413,15 @@ function docSubject(j, k) {
   const s = e && (/^\s*เรื่อง\s*$/.test(e.textContent) ? e.nextElementSibling : e).textContent.replace(/^\s*เรื่อง/, '').replace(/\s+/g, ' ').trim(), n = one(j.title); return e ? (n && !s.includes(n) ? s + ' ' + n : s) : (DOCS.find(d => d.k === k) || {}).short;
 }
 async function issueNo(k, btn) {
-  const j = cur, d = j.docs[k], info = DOCS.find(x => x.k === k);
+  const j = cur, op = k === 'open', d = op ? { no: j.refOpen.trim(), date: j.refOpenDate } : j.docs[k], info = op ? { short: 'ขออนุมัติเปิดงาน' } : DOCS.find(x => x.k === k);
   if (d.no) return toast('ฉบับนี้มีเลขแล้ว');
-  if (!j.dept) return toast('เลือกแผนกในหน้าข้อมูลงานก่อน');
+  if (!j.dept) return toast('เลือกแผนกในหน้าข้อมูลงานก่อน'); if (op && !one(j.title)) return toast('ใส่ชื่องานก่อน เพื่อใช้เป็นชื่อเรื่องในระบบออกเลข');
   if (LOCAL()) return toast('รุ่นทดลองยังไม่ตัดเลขจริง พิมพ์เลขในช่องเองได้');
   const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังเตรียม…';
   try {
     if (!(await settle())) throw new Error('บันทึกงานไม่สำเร็จ — ลองใหม่อีกครั้ง');
     if (!j.id) throw new Error('บันทึกงานก่อนออกเลข');
+    if (op) { const f = (await api('get', { id: j.id })).job; if ((f.refOpen || '').trim()) throw new Error('งานนี้มีเลขขออนุมัติเปิดงานแล้ว (' + f.refOpen + ') ปิดแล้วเปิดงานใหม่เพื่อดูข้อมูลล่าสุด'); }
     let st = null; try { st = JSON.parse(lsr('booknum_settings_v1') || 'null'); } catch (e) {}
     if (!st || !(st.departments || []).length) { st = await bookCall('getSettings', []); if (!st) return; lsr('booknum_settings_v1', JSON.stringify(st)); }
     const code = j.deptCode.replace(/\s/g, '');
@@ -430,8 +431,8 @@ async function issueNo(k, btn) {
     let rec = [lsr('booknum_user_v1'), ME.name].find(x => x && recs.some(r => nm(r) === nm(x)));
     if (rec) rec = recs.find(r => nm(r) === nm(rec));
     else { const i = await choose('ผู้บันทึก (ชื่อในระบบออกเลขหนังสือ)', recs); if (i < 0) return; rec = recs[i]; lsr('booknum_user_v1', rec); }
-    const date = d.date || today(), subject = docSubject(j, k);
-    const go = await ask('ยืนยันออกเลขหนังสือ', `<div style="line-height:1.5"><b>${esc(lbl(j, info.short))}</b><br>เรื่อง: ${esc(subject)}<br>แผนก: ${esc(dept)} · วันที่ ${thDate(date)}<br>ผู้บันทึก: ${esc(rec)}</div><div class="muted" style="margin-top:6px">เลขจะถูกบันทึกในระบบออกเลขหนังสือทันที ยกเลิกภายหลังต้องแก้ที่ระบบออกเลข</div>`, ['ออกเลข', 'ยกเลิก']);
+    const date = d.date || today(), subject = op ? one(`ขออนุมัติเปิดงาน${j.work} ${j.title}`) : docSubject(j, k);
+    const go = await ask('ยืนยันออกเลขหนังสือ', `<div style="line-height:1.5"><b>${esc(op ? info.short : lbl(j, info.short))}</b><br>เรื่อง: ${esc(subject)}<br>แผนก: ${esc(dept)} · วันที่ ${thDate(date)}<br>ผู้บันทึก: ${esc(rec)}</div><div class="muted" style="margin-top:6px">เลขจะถูกบันทึกในระบบออกเลขหนังสือทันที ยกเลิกภายหลังต้องแก้ที่ระบบออกเลข</div>`, ['ออกเลข', 'ยกเลิก']);
     if (go !== 0) return;
     btn.textContent = 'กำลังขอเลข…';
     let next = ''; try { const n = await bookCall('getNextInfo', ['หนังสือทั่วไป', date]); next = (n && n.nextBookNum) || ''; } catch (e) {}
@@ -442,6 +443,7 @@ async function issueNo(k, btn) {
     const ref = String(res.bookNum || '');
     const m = ref.match(/(\d+)\s*\/\s*\d{4}\s*$/) || ref.match(/(\d+)(?!.*\d)/);
     const no = m ? m[1] : ref;
+    if (op) { j.refOpen = `${SET.bookPrefix}${j.deptCode} ${no}/${beYear(date)}`; j.refOpenDate = date; j.refOpenRef = ref; save(); jobView(); if (cur === j && !(await settle())) return toast('ได้เลขที่ ' + no + ' แล้ว แต่ยังบันทึกลงงานไม่สำเร็จ อย่าปิดหน้านี้ แตะ “บันทึกไม่สำเร็จ” เพื่อลองใหม่'); return toast('ได้เลขที่ ' + no + (res.changed ? ' (เลขที่ขอไว้มีผู้ใช้ก่อน ระบบให้เลขถัดไป)' : '')); }
     const r = await api('setDocNo', { id: j.id, docKey: k, no, date, bookRef: ref });
     j.docs[k].no = no; j.docs[k].date = date; j.docs[k].bookRef = ref; j.rev = r.rev; upsertList(r.summary); save();
     jobView(); toast('ได้เลขที่ ' + no + (res.changed ? ' (เลขที่ขอไว้มีผู้ใช้ก่อน ระบบให้เลขถัดไป)' : ''));
@@ -771,7 +773,7 @@ let cur = null, tab = 'info', pvSel = 'd1', editing = false, pvReal = false;
 const wide = () => innerWidth >= 1100;
 function setTop(t, s, back) { $('#ttl').textContent = t; $('#sub').innerHTML = s; $('#backBtn').style.display = back ? '' : 'none'; $('#bnav').style.display = cur ? 'flex' : 'none'; $('#delBtn').style.display = cur ? '' : 'none'; }
 function fld(path, label, opt = {}) { const v = path.split('.').reduce((o, k) => o?.[k], cur) ?? '';
- return `<label class="f"><span>${label}</span>${opt.ta ? `<textarea data-p="${path}" rows="${opt.rows || 3}" placeholder="${esc(opt.ph || '')}">${esc(v)}</textarea>` : `<input data-p="${path}" value="${esc(v)}" placeholder="${esc(opt.ph || '')}" ${opt.type ? `type="${opt.type}"` : ''} ${opt.type === 'number' ? 'step="any" min="0"' : ''} ${opt.list ? `list="${opt.list}"` : ''}>`}</label>`; }
+ return `<label class="f"><span>${label}</span>${opt.ta ? `<textarea data-p="${path}" rows="${opt.rows || 3}" placeholder="${esc(opt.ph || '')}">${esc(v)}</textarea>` : `<input data-p="${path}" value="${esc(v)}" placeholder="${esc(opt.ph || '')}" ${opt.type ? `type="${opt.type}"` : ''} ${opt.type === 'number' ? 'step="any" min="0"' : ''} ${opt.list ? `list="${opt.list}"` : ''} ${opt.ro ? 'readonly' : ''}>`}</label>`; }
 const person = (path, role) => `<div class="pc"><div class="body"><span class="role">${esc(role)}</span><div class="row">${fld(path + '.name', 'ชื่อ-สกุล', { list: 'staff' })}${fld(path + '.pos', 'ตำแหน่ง')}</div></div></div>`;
 function docCard(k) { const s = cur.docs[k], ov = s.ov || {};
  return `<div class="card"><h3>เลขและวันที่หนังสือ</h3><div class="row"><label class="f"><span>วันที่หนังสือ</span><input type="date" data-ddate="${k}" value="${s.date || ''}"></label>
@@ -785,7 +787,7 @@ function formHtml(t) { const j = cur, c = calc(j);
  if (t === 'info') return `<div class="card"><h3>ข้อมูลงาน</h3><button class="btn" id="cclBtn" style="width:100%;margin-bottom:8px">เลือกงานจาก CCL</button>${fld('title', 'ชื่องาน', { ph: 'เช่น กฟส.ปพย. – ชื่อผู้ขอ' })}${fld('work', 'ลักษณะงาน (ต่อท้ายคำว่า "ก่อสร้าง")')}
   <div class="row">${fld('wbs', 'หมายเลขงาน (WBS)')}${fld('plan', 'ผังเลขที่')}</div>${fld('place', 'สถานที่ ใช้ในหนังสือ', { ph: 'หมู่ 2 ตำบล… อำเภอ… จังหวัด…' })}${fld('placeShort', 'สถานที่ ใช้ในแบบ ปร. (เว้นว่าง = ใช้ตามหนังสือ)', { ph: '523 ม.2 ต.… อ.… จ.…' })}
   <div class="segrow"><span>แผนก</span><div class="seg">${Object.keys(DEPTS).map(v => `<button data-dept="${v}" class="${j.dept === v ? 'on' : ''}">${v}</button>`).join('')}</div></div></div>
-  <div class="card"><h3>หนังสือที่อ้างถึง</h3><div class="row">${fld('refExt', 'อนุมัติขยายเขต เลขที่', { ph: 'อล.(บค.)…/2569' })}${fld('refExtDate', 'ลงวันที่', { type: 'date' })}</div><div class="row">${fld('refOpen', 'ขออนุมัติเปิดงาน เลขที่', { ph: SET.bookPrefix + '(ปร.)…/2569' })}${fld('refOpenDate', 'ลงวันที่', { type: 'date' })}</div>${fld('costPct', 'ค่าใช้จ่ายหน้างาน (เปอร์เซ็นต์)', { type: 'number' })}</div>
+  <div class="card"><h3>หนังสือที่อ้างถึง</h3><div class="row">${fld('refExt', 'อนุมัติขยายเขต เลขที่', { ph: 'อล.(บค.)…/2569' })}${fld('refExtDate', 'ลงวันที่', { type: 'date' })}</div><div class="row">${fld('refOpen', 'ขออนุมัติเปิดงาน เลขที่', { ph: SET.bookPrefix + (j.deptCode || '(ปร.)') + '…/2569', ro: !!j.refOpenRef })}${fld('refOpenDate', 'ลงวันที่', { type: 'date' })}</div>${j.refOpen.trim() ? '' : '<button class="btn p" data-gen="open" style="width:100%;margin-bottom:8px">ออกเลขหนังสือขออนุมัติเปิดงาน</button>'}${fld('costPct', 'ค่าใช้จ่ายหน้างาน (เปอร์เซ็นต์)', { type: 'number' })}</div>
   <div class="card"><h3>ผู้เสนอ (หัวหน้าแผนก)</h3>${person('head', 'ผู้เสนอ')}</div>
   <div class="card"><h3>ผู้รับจ้าง</h3>${VENDORS().length ? `<button class="btn" id="vdPick" style="width:100%;margin-bottom:8px">เลือกจากผู้รับจ้างที่เคยใช้</button>` : ''}<div class="row">${fld('vd.name', 'ชื่อ-สกุล หรือชื่อบริษัท', { ph: 'นาย/นาง/นางสาว…' })}${fld('vd.shop', 'ชื่อร้าน (ถ้ามี)', { ph: 'ม.…' })}</div>${fld('vd.addr1', 'ที่อยู่ บรรทัดที่ 1', { ph: 'เลขที่ … ถนน … ตำบล…' })}${fld('vd.addr2', 'ที่อยู่ บรรทัดที่ 2', { ph: 'อำเภอ… จังหวัด… 81000' })}<div class="row">${fld('vd.tax', 'เลขประจำตัวผู้เสียภาษี')}${fld('vd.tel', 'โทรศัพท์')}</div><div class="segrow"><span>ภาษีมูลค่าเพิ่ม</span><div class="seg"><button data-vat="0" class="${j.vd.vat ? '' : 'on'}">ไม่ได้จด VAT</button><button data-vat="1" class="${j.vd.vat ? 'on' : ''}">จด VAT</button></div></div></div>`;
  if (t === 'd1') return docCard('d1') + `<div class="card"><h3>เจ้าหน้าที่จัดทำแบบรูปรายการ</h3>${person('officer', 'เจ้าหน้าที่')}</div><div class="card"><h3>คณะกรรมการกำหนดราคากลาง</h3>${j.priceCm.map((p, x) => person('priceCm.' + x, p.role)).join('')}</div>` + apCard('d1');
