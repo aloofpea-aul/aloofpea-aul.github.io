@@ -19,7 +19,7 @@
 const SPREADSHEET_ID = '1eIz0CLDlsQJ5rzC6iTlpeabLDE1QZafNKxxJvVIIpes';   // ชีตเก็บข้อมูล (เว้นว่าง = ใช้ชีตที่ผูกกับสคริปต์)
 const HUB_API = 'https://script.google.com/macros/s/AKfycbzqsOqJJQlF4SS1UX_YM6hmhd3lUXCVocAJiK7l28Tzddms9SQ9Z7p-iYgrrgd2B2meWw/exec';
 const TZ = 'Asia/Bangkok';
-const VERSION = '1.4';
+const VERSION = '1.5';
 
 // คอลัมน์สรุป (หน้าเว็บคำนวณส่งมา) · CCL อ่านต่อได้จากคอลัมน์เหล่านี้
 const SUMS = ['year', 'dept', 'title', 'wbs', 'plan', 'vendor', 'price', 'contract', 'po', 'poDate', 'deliver', 'inspect', 'cclId', 'step', 'nums'];
@@ -123,13 +123,13 @@ const ACTIONS = {
     return { job: job, rev: job.rev, summary: summary_(job, prev) };
   },
 
-  /** ลบงาน (เก็บไว้ในชีต ทำเครื่องหมายลบ) — ผู้สร้างหรือผู้ดูแล ต้องมีเหตุผล */
+  /** ลบงาน (เก็บไว้ในชีต ทำเครื่องหมายลบ) — เฉพาะผู้ดูแลระบบ ต้องมีเหตุผล */
   remove: function (b, me) {
     const t = table_(JOBS), r = findRow_(t, 'id', b.id);
     if (r == null) throw new Error('ไม่พบงานนี้');
     const reason = clean_(b.reason);
     if (reason.length < 2) throw new Error('กรุณาระบุเหตุผลที่ลบ');
-    if (!me.admin && nm_(getCell_(t, r, 'createdBy')) !== nm_(me.name)) throw new Error('ลบได้เฉพาะผู้สร้างงานหรือผู้ดูแลระบบ');
+    if (!me.admin) throw new Error('ลบงานได้เฉพาะผู้ดูแลระบบ (แอดมิน)');
     t.sheet.getRange(r + 2, JOBS.cols.indexOf('deleted') + 1).setValue('Y');
     log_(me, 'ลบงาน', b.id, reason);
     return { removed: b.id };
