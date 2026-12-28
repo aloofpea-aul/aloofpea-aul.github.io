@@ -6,6 +6,7 @@
 /* เปิดในไลน์ = หน้าแป้นตัวเลขส่งเข้าแชทบอท (ไม่ต้องล็อกอิน · บอทตรวจสิทธิ์เอง)
    เปิดจากศูนย์รวมงาน / คอม = ต้องล็อกอินศูนย์รวมงาน แล้วค้นหาในหน้าเว็บได้เลย */
 window.IN_LINE = /\bLine\//i.test(navigator.userAgent);
+if (window.IN_LINE) document.documentElement.classList.add('ln');   /* ในไลน์: จัดให้พอดีจอเดียว ไม่ต้องเลื่อน */
 if (!window.IN_LINE) {
   var s = document.createElement('script');
   s.src = '/pea-hub.js'; s.setAttribute('data-app', 'locator'); s.setAttribute('data-perm', 'login'); s.setAttribute('data-name', 'ค้นหาพิกัด PEA');
@@ -83,6 +84,16 @@ header a{margin-left:auto;color:#fff;font-size:13px;text-decoration:none;border:
 .warn{color:var(--amb)}
 .empty{background:#fff;border:1px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
 [hidden]{display:none!important}
+/* ในไลน์: ย่อทุกส่วนให้ทั้งแป้นและปุ่มค้นหาอยู่ในจอเดียว · ปุ่มค้นหาติดขอบล่างเสมอ */
+.ln header{padding:8px 14px;gap:8px}.ln header img{width:28px;height:28px}.ln header .t{font-size:16px}.ln header .s{font-size:12px}
+.ln .wrap{padding:8px;gap:8px;grid-template-columns:minmax(0,1fr)}.ln .pad{min-width:0}.ln .pad{padding:10px;border-radius:16px}
+.ln .tabs{margin-bottom:8px}.ln .tabs button{padding:6px;font-size:13.5px}
+.ln .disp{min-height:48px;font-size:24px;padding:6px 10px}.ln .disp .ph{font-size:15px}.ln .disp .cur{height:24px}
+.ln .recent{flex-wrap:nowrap;overflow-x:auto;margin:6px 0 0;scrollbar-width:none}.ln .recent::-webkit-scrollbar{display:none}.ln .recent button{flex:none}
+.ln .paste{height:40px;margin-top:8px;font-size:15px}
+.ln .keys{gap:6px;margin-top:8px}.ln .keys button{height:clamp(42px,calc((100dvh - 400px) / 4),58px);font-size:24px}
+.ln .act{position:sticky;bottom:0;background:#fff;margin:8px -10px -10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-radius:0 0 16px 16px;z-index:3}
+.ln .btn{min-height:48px}.ln .msg{margin-top:2px;min-height:0}.ln .msg:empty{display:none}
 </style>
 </head>
 <body>
