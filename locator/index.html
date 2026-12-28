@@ -147,6 +147,7 @@ header a{margin-left:auto;color:#fff;font-size:13px;text-decoration:none;border:
     $('go').disabled = busy || (multi ? n < 1 : cur.length < 4);
     $('go').textContent = busy ? 'กำลังค้นหา…' : multi && n > 1 ? 'ค้นหา ' + n + ' เลข · วางแผน' : 'ค้นหา';
     $('add').disabled = cur.length < 4;
+    fitLN();
   }
   function press(k) {
     if (k === 'del') cur = cur.slice(0, -1);
@@ -335,12 +336,23 @@ header a{margin-left:auto;color:#fff;font-size:13px;text-decoration:none;border:
   var p = new URLSearchParams(location.search);
   if (p.get('m') === 'multi') setMulti(true);
   showRecent(); draw();
+  /* ในไลน์: วัดความสูงจอจริงแล้วย่อปุ่มตัวเลขจนทุกอย่างพอดีจอเดียว (ไม่พึ่ง 100dvh ที่บางเครื่องคิดผิด) */
+  function fitLN() {
+    if (!document.documentElement.classList.contains('ln') || mode !== 'send') return;
+    var ks = document.querySelectorAll('#keys button'), H = 58;
+    ks.forEach(function (b) { b.style.height = H + 'px'; });
+    var pad = document.querySelector('.pad'), over = pad.getBoundingClientRect().bottom + 8 - window.innerHeight;
+    if (over > 0) { H = Math.max(36, H - Math.ceil(over / 4)); ks.forEach(function (b) { b.style.height = H + 'px'; }); }
+  }
+  window.addEventListener('resize', fitLN);
+  window.__fitLN = fitLN;
   if (window.IN_LINE && window.liff) {
     liff.init({ liffId: LIFF_ID }).then(function () {
       if (liff.isInClient() && liff.getContext() && /utou|group|room/.test(liff.getContext().type)) {
         mode = 'send';
         $('sub').textContent = 'กดเลขแล้วกดค้นหา ผลจะขึ้นในแชท';
         $('botLink').hidden = true;
+        $('res').hidden = true; setTimeout(fitLN, 50); setTimeout(fitLN, 600);
       } else setWeb();
     }).catch(function () { setWeb(); });
   } else setWeb();
