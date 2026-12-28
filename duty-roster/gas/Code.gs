@@ -584,6 +584,16 @@ function doPost(e) {
       log_(who.name, 'แก้เบอร์ติดต่อ', '', Object.keys(b.contacts || {}).length + ' คน');
       return json_({ ok: true });
     }
+    if (b.action === 'holDoc') {   // แนบประกาศวันหยุดประจำปีของ กฟภ. (PDF/ภาพ) — เปิดดูได้จากหน้าตั้งค่า
+      const yr = String(b.year || ''); if (!/^20\d\d$/.test(yr)) return json_({ ok: false, error: 'ปีไม่ถูกต้อง' });
+      let docs = {}; try { docs = JSON.parse(getConfig_().holDocs || '{}') || {}; } catch (e) {}
+      if (b.remove) delete docs[yr];
+      else { const f = ntSaveFile_(b.base64, b.mime, 'ประกาศวันหยุด กฟภ. ปี ' + (+yr + 543));
+        docs[yr] = { fileId: f.fileId, mime: f.mime, name: String(b.name || '').slice(0, 120), at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), by: who.name }; }
+      setConfigKey_('holDocs', JSON.stringify(docs));
+      log_(who.name, b.remove ? 'ลบประกาศวันหยุด' : 'แนบประกาศวันหยุด', yr, b.name || '');
+      return json_({ ok: true, holDocs: docs });
+    }
     if (b.action === 'saveConfig') {
       const sh = sheet_(SH.CONFIG); const v = sh.getDataRange().getValues();
       Object.keys(b.config || {}).forEach(function (k) {

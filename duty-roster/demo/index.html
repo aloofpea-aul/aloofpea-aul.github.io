@@ -657,6 +657,7 @@ fieldset:disabled{opacity:.55}
     <div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="margin:0">วันหยุดประจำปี กฟภ.</h3><select id="sYear" style="width:110px"></select></div>
       <div class="muted" style="margin:4px 0 6px">เปิด = กฟภ. หยุด (สีฟ้าในรายงาน · ช่วง 2+3 ได้ค่าตอบแทน)</div>
+      <div id="sHolDoc"></div>
       <div id="sHolPre"></div>
       <div id="sHol"></div>
       <div class="row" style="margin-top:8px">
@@ -2850,23 +2851,45 @@ function bellBind(){
   $('bellInfoB').onclick=async()=>{ const p=pin(); if(!p) return; try{ const j=await apiPost({action:'bellInfo',pin:p});
     $('bellMsg').innerHTML=`<div class="note" style="font-size:13px;line-height:1.6"><b>ค่าที่ใส่ในโปรแกรมกล่อง (bell.ino)</b><br>BELL_URL = <code style="word-break:break-all">${esc(API_URL)}</code><br>BELL_KEY = <code>${esc(j.key)}</code><br><a href="https://github.com/aloofpea-aul/aloofpea-aul.github.io/tree/main/duty-roster/bell" target="_blank" rel="noopener">โปรแกรมกล่อง + วิธีต่อสาย</a> · อย่าเผยแพร่ BELL_KEY</div>`; }catch(e){ msg('bellMsg',e.message,'err'); } };
 }
-/* วันหยุดตามประกาศ (ธปท./ครม.) ใช้เติมทีละปี — ตรวจกับประกาศ กฟภ. อีกครั้ง; ตรงเสาร์-อาทิตย์ใส่ไว้ให้ครบ (วันหยุดจริงคือวันชดเชย) */
+/* วันหยุดตามประกาศ กฟภ. (ประกาศ 9 ธ.ค. 2569 ฉบับแก้ไข) — ตรงเสาร์-อาทิตย์ใส่ไว้ให้ครบ (วันหยุดจริงคือวันชดเชย) */
 const HOL_PRESET={'2027':[
-  ['2027-01-01','วันขึ้นปีใหม่'],['2027-02-20','วันมาฆบูชา','ตรงวันเสาร์'],['2027-02-22','ชดเชยวันมาฆบูชา'],
+  ['2027-01-01','วันขึ้นปีใหม่'],['2027-02-21','วันมาฆบูชา','ตรงวันอาทิตย์'],['2027-02-22','ชดเชยวันมาฆบูชา'],
   ['2027-04-06','วันจักรี'],['2027-04-13','วันสงกรานต์'],['2027-04-14','วันสงกรานต์'],['2027-04-15','วันสงกรานต์'],
-  ['2027-05-01','วันแรงงานแห่งชาติ','ตรงวันเสาร์'],['2027-05-03','ชดเชยวันแรงงานแห่งชาติ'],['2027-05-04','วันฉัตรมงคล'],['2027-05-20','วันวิสาขบูชา'],
-  ['2027-06-03','วันเฉลิมพระชนมพรรษา พระราชินี'],['2027-07-17','วันอาสาฬหบูชา','ตรงวันเสาร์'],['2027-07-18','วันเข้าพรรษา','ตรงวันอาทิตย์'],
-  ['2027-07-19','ชดเชยวันอาสาฬหบูชาและวันเข้าพรรษา'],['2027-07-28','วันเฉลิมพระชนมพรรษา ร.10'],['2027-08-12','วันแม่แห่งชาติ'],
+  ['2027-05-01','วันแรงงานแห่งชาติ','ตรงวันเสาร์'],['2027-05-03','ชดเชยวันแรงงานแห่งชาติ'],['2027-05-04','วันฉัตรมงคล'],['2027-05-10','วันพืชมงคล'],['2027-05-20','วันวิสาขบูชา'],
+  ['2027-06-03','วันเฉลิมพระชนมพรรษา พระราชินี'],['2027-07-18','วันอาสาฬหบูชา','ตรงวันอาทิตย์'],['2027-07-19','วันเข้าพรรษา'],['2027-07-20','ชดเชยวันอาสาฬหบูชา'],
+  ['2027-07-28','วันเฉลิมพระชนมพรรษา ร.10'],['2027-08-12','วันแม่แห่งชาติ'],
   ['2027-10-13','วันนวมินทรมหาราช'],['2027-10-23','วันปิยมหาราช','ตรงวันเสาร์'],['2027-10-25','ชดเชยวันปิยมหาราช'],
   ['2027-12-05','วันพ่อแห่งชาติ','ตรงวันอาทิตย์'],['2027-12-06','ชดเชยวันพ่อแห่งชาติ'],['2027-12-10','วันรัฐธรรมนูญ'],['2027-12-31','วันสิ้นปี']]};
+const holDocs=()=>{ try{ return JSON.parse(S.boot.config.holDocs||'{}')||{}; }catch(e){ return {}; } };
+function paintHolDoc(y){
+  const d=holDocs()[y], Y=+y+543;
+  $('sHolDoc').innerHTML=d?`<div class="note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <a href="https://drive.google.com/file/d/${esc(d.fileId)}/view" target="_blank" rel="noopener" style="font-weight:700;flex:1 1 180px">📄 เปิดดูประกาศวันหยุด กฟภ. ปี ${Y}</a>
+      <button class="btn ghost" id="sHolDocB" style="height:34px;padding:0 10px">เปลี่ยนไฟล์</button>
+      <div class="muted" style="flex-basis:100%">${esc(d.name||'')} · แนบโดย ${esc(d.by||'')} ${esc(atTh(d.at))}</div></div>`
+    :`<button class="btn ghost" id="sHolDocB" style="width:100%;margin-bottom:8px">📎 แนบไฟล์ประกาศวันหยุด กฟภ. ปี ${Y} (PDF หรือรูป)</button>`;
+  $('sHolDocB').onclick=()=>{ const pin=$('sPin').value.trim(); if(!pin){ msg('sMsg','ใส่ PIN ผู้อนุมัติ (ช่องด้านล่าง) ก่อนแนบไฟล์','warn'); $('sPin').focus(); return; }
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='application/pdf,image/*';
+    inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; if(f.size>6.5e6){ msg('sMsg','ไฟล์ใหญ่เกิน 6.5 MB','err'); return; }
+      msg('sMsg','กำลังแนบไฟล์…');
+      try{ const b64=await new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=no; r.readAsDataURL(f); });
+        const j=await apiPost({action:'holDoc',year:y,base64:b64,mime:f.type||'application/pdf',name:f.name,pin});
+        S.boot.config.holDocs=JSON.stringify(j.holDocs); paintHolDoc(y); msg('sMsg','แนบประกาศปี '+Y+' แล้ว — กดเปิดดูได้'); }
+      catch(e){ msg('sMsg',e.message,'err'); } };
+    inp.click(); };
+}
 function renderSet(){
   if(!S.bellBound){ S.bellBound=1; bellBind(); } paintBell();
   setBadge('');
   const ty=+todayIso().slice(0,4), ys=[...new Set(S.boot.holidays.map(h=>h.date.slice(0,4)).concat([String(ty),String(ty+1)]))].sort();   // ปีหน้าเลือกได้เสมอ (เตรียมตารางเดือน ม.ค.)
   const yr=$('sYear'); if(yr.options.length!==ys.length){ const cur=yr.value||String(ty); yr.innerHTML=''; ys.forEach(y=>yr.add(new Option(+y+543,y))); yr.value=ys.includes(cur)?cur:String(ty); yr.onchange=renderSet; }
-  const have=new Set(S.boot.holidays.map(h=>h.date)), miss=(HOL_PRESET[yr.value]||[]).filter(x=>!have.has(x[0]));
-  $('sHolPre').innerHTML=miss.length?`<button class="btn ghost" id="sHolPreB" style="width:100%;margin-bottom:8px">📅 เติมวันหยุดปี ${+yr.value+543} ตามประกาศ (${miss.length} วัน)</button>`:'';
-  if(miss.length) $('sHolPreB').onclick=()=>{ miss.forEach(([d,n,note])=>S.boot.holidays.push({date:d,name:n,pea:true,note:note||'ตามประกาศ ปี '+(+d.slice(0,4)+543)})); S.boot.holidays.sort((a,b)=>a.date<b.date?-1:1); renderSet(); msg('sMsg','เติมแล้ว '+miss.length+' วัน — ตรวจ แล้วใส่ PIN กด "บันทึก" ด้านล่าง','warn'); };
+  paintHolDoc(yr.value);
+  const pre=HOL_PRESET[yr.value]||[], pset=new Set(pre.map(x=>x[0])), own=S.boot.holidays.filter(h=>h.date.startsWith(yr.value)&&h.note!=='เพิ่มเอง'), oset=new Set(own.map(h=>h.date));
+  const add=pre.filter(x=>!oset.has(x[0])).length, del=own.filter(h=>!pset.has(h.date)).length, Y=+yr.value+543;
+  $('sHolPre').innerHTML=pre.length&&(add||del)?`<button class="btn ghost" id="sHolPreB" style="width:100%;margin-bottom:8px">📅 ${own.length?`ปรับให้ตรงประกาศ กฟภ. ปี ${Y} (เพิ่ม ${add} · เอาออก ${del})`:`เติมวันหยุดปี ${Y} ตามประกาศ กฟภ. (${pre.length} วัน)`}</button>`:'';
+  if(pre.length&&(add||del)) $('sHolPreB').onclick=()=>{ S.boot.holidays=S.boot.holidays.filter(h=>!(h.date.startsWith(yr.value)&&h.note!=='เพิ่มเอง'));
+    pre.forEach(([d,n,note])=>S.boot.holidays.push({date:d,name:n,pea:true,note:note||'ตามประกาศ กฟภ. ปี '+Y})); S.boot.holidays.sort((a,b)=>a.date<b.date?-1:1); renderSet();
+    msg('sMsg',`ปรับแล้ว (เพิ่ม ${add} · เอาออก ${del}) — ตรวจ แล้วใส่ PIN กด "บันทึก" ด้านล่าง`,'warn'); };
   const list=S.boot.holidays.map((h,i)=>({h,i})).filter(x=>x.h.date.startsWith(yr.value));
   $('sHol').innerHTML=list.map(({h,i})=>`<div class="hrow"><div style="width:84px;font-size:13px;font-weight:600">${(()=>{const [y,m,d]=h.date.split('-').map(Number);return d+' '+TH_MS[m-1]})()}</div><div style="flex:1;min-width:0"><div style="font-size:14px">${esc(h.name)}</div>${h.note?`<div class="muted">${esc(h.note)}</div>`:''}</div><button class="tg ${h.pea?'on':''}" data-i="${i}" aria-label="กฟภ. หยุด"></button></div>`).join('')||'<div class="muted">ยังไม่มีวันหยุดในปีนี้</div>';
   $('sHol').querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const h=S.boot.holidays[+b.dataset.i];h.pea=!h.pea;b.classList.toggle('on',h.pea);});
