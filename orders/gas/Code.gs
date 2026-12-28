@@ -31,6 +31,8 @@ var DEFAULT_SETTINGS = {
   types: {},               // ประเภทใบสั่ง → { name, owner }
   sla: {},                 // ประเภทใบสั่ง → จำนวนวันที่ต้อง TECO (ว่าง = ค่าตั้งต้นใน DEF_TYPES)
   target: '2027-01-31',    // เป้า: งานเกินกำหนดเป็น 0 ภายในวันนี้
+  fyStart: 1,              // ปีงบประมาณเริ่มเดือน (1 = ม.ค. ตาม กฟภ., 10 = ต.ค.)
+  carryCount: false,       // true = นับใบยกมาในสีเตือน/เป้าด้วย
   mailDaily: true,         // ส่งอีเมลรายวัน (จ.–ศ.) ตามรายชื่อ mailTo
   mailTo: 'aloofpea@gmail.com | ทั้งหมด'  // บรรทัดละคน: อีเมล | ผู้รับผิดชอบ (คั่นด้วย , หรือ "ทั้งหมด")
 };
@@ -283,7 +285,7 @@ function summaryText_(office) {
     'ค้างรวม ' + fmt_(s.open) + ' ใบ\n' +
     '  ระหว่างทำ ' + fmt_(s.prog) + ' · รอปิด TECO ' + fmt_(s.teco) + '\n' +
     'ด่วนมาก ยังไม่ปิด ' + fmt_(s.urgent) + '\n' +
-    (function () { var f = followStats_(office); return 'ตามกำหนดเวลา: 🟢 ' + fmt_(f.g) + ' · 🟡 ' + fmt_(f.y) + ' · 🟠 ' + fmt_(f.o) + ' · 🔴 ' + fmt_(f.r) + '\n🔵 ยืนยันแล้ว ปิด TECO ได้ทันที ' + fmt_(f.cnf) + '\n'; })() +
+    (function () { var f = followStats_(office); return (f.carry ? '⚠️ ยกมาจากปีงบก่อน ' + fmt_(f.carry) + ' ใบ (พิมพ์: ยกมา)\n' : '') + 'ตามกำหนดเวลา: 🟢 ' + fmt_(f.g) + ' · 🟡 ' + fmt_(f.y) + ' · 🟠 ' + fmt_(f.o) + ' · 🔴 ' + fmt_(f.r) + '\n🔵 ยืนยันแล้ว ปิด TECO ได้ทันที ' + fmt_(f.cnf) + '\n'; })() +
     'ค้างเกิน ' + settings_().longDays + ' วัน ' + fmt_(s.long) + '\n' +
     (top.length ? 'ศูนย์งานค้างมาก: ' + top.map(function (k) { return k + ' ' + s.wc[k]; }).join(' · ') + '\n' : '') +
     'ข้อมูล SAP ล่าสุด ' + String(s.at).slice(0, 10) + '\n' +
@@ -293,16 +295,17 @@ function listText_(office, kind) {
   var s = stats_(office), set = settings_(), title, rows = s.rows.filter(function (r) {
     var st = state_(r[1]);
     if (kind === 'teco') return st === 'TECO';
+    if (kind === 'carry') return isCarry_(r, set);
     if (st === 'TECO') return false;
     if (kind === 'urgent') return String(r[3]).indexOf(set.urgentWord) >= 0;
     if (kind === 'long') return age_(r[2]) > set.longDays;
     if (kind === 'over') return /[or]/.test(level_(r, set));
     if (kind === 'near') return level_(r, set) === 'y';
-    if (kind === 'cnf') return isCnf_(r);
+    if (kind === 'cnf') return isCnf_(r) && !isCarry_(r, set);
     if (kind && kind.indexOf('type:') === 0) return r[8] === kind.slice(5);
     return true;
   }).sort(function (a, b) { return String(a[2]).localeCompare(String(b[2])); });
-  title = { teco: 'รอปิด TECO', urgent: 'ด่วนมาก ยังไม่ปิด', long: 'ค้างเกิน ' + set.longDays + ' วัน', over: 'เกินกำหนด (🟠+🔴)', near: 'ใกล้ครบกำหนด 🟡', cnf: 'ยืนยันแล้ว ปิด TECO ได้ทันที 🔵' }[kind] || ('ใบสั่ง ' + String(kind).slice(5) + ' (ระหว่างทำ)');
+  title = { teco: 'รอปิด TECO', urgent: 'ด่วนมาก ยังไม่ปิด', long: 'ค้างเกิน ' + set.longDays + ' วัน', over: 'เกินกำหนด (🟠+🔴)', near: 'ใกล้ครบกำหนด 🟡', cnf: 'ยืนยันแล้ว ปิด TECO ได้ทันที 🔵', carry: 'ยกมาจากปีงบก่อน ⚠️' }[kind] || ('ใบสั่ง ' + String(kind).slice(5) + ' (ระหว่างทำ)');
   return title + ' · ' + s.name + ' ' + fmt_(rows.length) + ' ใบ\n(เก่าสุด 10 ใบ)\n' +
     rows.slice(0, 10).map(function (r) { return '• ' + r[0] + ' ' + age_(r[2]) + ' วัน' + (r[8] ? ' (' + r[8] + ' กำหนด ' + slaOf_(r[8], set) + ')' : '') + '\n  ' + String(r[3]).slice(0, 40) + (r[13] && r[13] !== '-' ? ' · ' + String(r[13]).slice(0, 30) : ''); }).join('\n');
 }
@@ -343,6 +346,7 @@ function lineWebhook_(events) {
     else if (/^เกินกำหนด/.test(t)) out = listText_(office, 'over');
     else if (/^ใกล้ครบ/.test(t)) out = listText_(office, 'near');
     else if (/^ปิดได้/.test(t)) out = listText_(office, 'cnf');
+    else if (/^ยกมา/.test(t)) out = listText_(office, 'carry');
     else if (/^ค้าง\s*(Z[A-Z]{2}\d)/i.test(t)) out = listText_(office, 'type:' + t.match(/Z[A-Z]{2}\d/i)[0].toUpperCase());
     else if (/^(วิธีใช้|help|\?)$/i.test(t)) out = 'คำสั่ง: ใบสั่ง · เกินกำหนด · ใกล้ครบ · ปิดได้ · ค้าง ZOM1 · ด่วน · TECO · ค้างนาน · เลขใบสั่ง\nเติม K041–K046 ต่อท้ายเพื่อดู กฟฟ. อื่น เช่น "ใบสั่ง K043"';
     if (out) reply_(ev.replyToken, out);
@@ -397,11 +401,14 @@ function dailyJob() {
 function slaOf_(type, s) { s = s || settings_(); var v = Number((s.sla || {})[type]); return v > 0 ? v : (DEF_TYPES[type] ? DEF_TYPES[type][2] : 30); }
 function ownerOf_(type, s) { s = s || settings_(); var u = (s.types || {})[type] || {}; return u.owner || (DEF_TYPES[type] ? DEF_TYPES[type][1] : 'ยังไม่ระบุ'); }
 function isCnf_(r) { var c = String(r[1]).trim().split(/\s+/); return c[0] !== 'TECO' && c[0] !== 'CRTD' && c.indexOf('CNF') >= 0; }
-function level_(r, s) { if (state_(r[1]) === 'TECO') return 'teco'; var a = age_(r[2]), d = slaOf_(r[8], s); return a <= d * 0.7 ? 'g' : a <= d ? 'y' : a <= d * 2 ? 'o' : 'r'; }
+/* ใบที่สร้างก่อนปีงบปัจจุบัน = "ยกมา" แยกกลุ่ม ไม่นับสีเตือน/เป้า */
+function fyOf_(d, s) { d = String(d).slice(0, 10); var y = +d.slice(0, 4), m = +d.slice(5, 7), st = Number(s.fyStart) || 1; return st > 1 && m >= st ? y + 1 : y; }
+function isCarry_(r, s) { s = s || settings_(); return fyOf_(r[2], s) < fyOf_(today_(), s); }
+function level_(r, s) { s = s || settings_(); if (!s.carryCount && isCarry_(r, s)) return 'carry'; if (state_(r[1]) === 'TECO') return 'teco'; var a = age_(r[2]), d = slaOf_(r[8], s); return a <= d * 0.7 ? 'g' : a <= d ? 'y' : a <= d * 2 ? 'o' : 'r'; }
 function followStats_(office, rows) {
   var s = settings_(); rows = rows || payload_().rows.filter(function (r) { return r[7] === office; });
-  var f = { g: 0, y: 0, o: 0, r: 0, cnf: 0, teco: 0, prog: 0, wcRed: {} };
-  rows.forEach(function (r) { var l = level_(r, s); f[l]++; if (l === 'teco') return; f.prog++; if (isCnf_(r)) f.cnf++; if (l === 'r') f.wcRed[r[6]] = (f.wcRed[r[6]] || 0) + 1; });
+  var f = { g: 0, y: 0, o: 0, r: 0, cnf: 0, teco: 0, carry: 0, prog: 0, wcRed: {} };
+  rows.forEach(function (r) { var l = level_(r, s); f[l]++; if (l === 'teco' || l === 'carry') return; f.prog++; if (isCnf_(r)) f.cnf++; if (l === 'r') f.wcRed[r[6]] = (f.wcRed[r[6]] || 0) + 1; });
   return f;
 }
 var SNAP_HEAD = ['date', 'office', 'prog', 'g', 'y', 'o', 'r', 'cnf', 'teco', 'wcRed'];
@@ -487,7 +494,8 @@ function mailCharts_(rows, s, groups, tot) {
   var done = Math.max(0, start - over), pct = start ? Math.min(100, done / start * 100) : 100;
   var onTrack = over <= expect, perDay = left ? Math.ceil(over / left) : over;
   var box = function (k, label, v, sub) { return '<td width="20%" style="padding:4px"><div style="border-top:5px solid ' + LV_COL[k] + ';background:#F7F5F9;border-radius:8px;padding:8px 6px;text-align:center"><div style="font-size:12px;color:#5E5767">' + label + '</div><div style="font-size:26px;font-weight:700;color:' + LV_COL[k] + ';line-height:1.2">' + fmt_(v) + '</div><div style="font-size:11px;color:#8A8293">' + sub + '</div></div></td>'; };
-  var h = '<table width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 4px"><tr>' +
+  var carryAll = payload_().rows.filter(function (r) { return r[7] === s.office && isCarry_(r, s); }).length;
+  var h = (carryAll ? '<div style="margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#FDECEA;color:#B71C1C;font-size:14px"><b>⚠️ งานค้างยกมาจากปีงบก่อน ' + fmt_(carryAll) + ' ใบ</b> — ไม่นับในตัวเลขด้านล่าง · ดูในหน้าติดตาม</div>' : '<div style="margin:12px 0 0;padding:8px 12px;border-radius:8px;background:#E8F5E9;color:#1B5E20;font-size:13.5px">✅ ไม่มีงานค้างยกมาจากปีงบก่อน</div>') + '<table width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 4px"><tr>' +
     box('g', '🟢 ปกติ', tot.g, '&lt;70% ของกำหนด') + box('y', '🟡 ใกล้ครบ', tot.y, '70–100%') + box('o', '🟠 เกินกำหนด', tot.o, '≤ 2 เท่า') + box('r', '🔴 เกิน 2 เท่า', tot.r, 'เร่งด่วน') + box('cnf', '🔵 ปิดได้ทันที', tot.cnf, 'กด TECO ได้เลย') + '</tr></table>';
   h += '<div style="font-size:13px;color:#5E5767;margin:8px 0 3px">สัดส่วนใบสั่งระหว่างทำ ' + fmt_(tot.g + tot.y + tot.o + tot.r) + ' ใบ</div>' + stackBar_(tot, 26);
   // เป้า
