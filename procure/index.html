@@ -165,6 +165,9 @@ table.t th{font-weight:700;text-align:center}
 .dwrap>input[type=date]::-webkit-datetime-edit{color:transparent}
 .dwrap>.dtxt{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14px;color:inherit;white-space:nowrap}
 .dwrap>.dtxt.ph{color:#aaa}
+.dg{display:contents}.pebar{font-size:13px;color:#6a2c86;background:#f6edfa;border:1px solid #e2cdea;border-radius:8px;padding:6px 10px;margin:4px 0;font-family:'IBM Plex Sans Thai',sans-serif}.pebar a{color:#6a2c86;margin-left:6px}
+.editing .page .pedit,#sheets.hl .page .pedit{box-shadow:inset 3px 0 0 #2e9e6a;background:#eefaf3}
+@media print{.pebar{display:none}.page .pedit{box-shadow:none!important;background:none!important}}
 </style>
 </head>
 <body>
@@ -694,8 +697,21 @@ function locateField(el,smooth){const pv=$('#pvcol'),box=$('#sheets');if(!pv||!b
  const r=hit[0].getBoundingClientRect(),pr=pv.getBoundingClientRect();pv.scrollTo({top:pv.scrollTop+r.top-pr.top-pv.clientHeight/3,behavior:smooth?'smooth':'auto'});
  clearTimeout(locateField._t);locateField._t=setTimeout(()=>box.querySelectorAll('.flash').forEach(x=>x.classList.remove('flash')),2200)}
 document.addEventListener('focusin',e=>{const el=e.target;if(!el.closest||!el.closest('#view')||el.closest('#pvcol'))return;if(!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.type==='checkbox')return;lastField=el;locateField(el,true)});
+/* ===== แก้บนกระดาษแล้วบันทึก: เก็บเป็นจุดๆ (ตำแหน่ง + ข้อความเดิม + ข้อความใหม่) ต่อฉบับ ใน j.docs[k].pe =====
+   ข้อมูลในฟอร์มเปลี่ยนจนข้อความเดิมตรงจุดนั้นไม่ตรงแล้ว จุดนั้นจะไม่ถูกใช้ (กันข้อความเก่าทับข้อมูลใหม่) */
+const UNIT_SEL='p,div,td,th,span.sc';
+function markUnits(g){let i=0;g.querySelectorAll('.page *').forEach(el=>{if(!el.matches(UNIT_SEL))return;if(el.querySelector('p,div,table,tr,td,th'))return;if(!el.textContent.trim()&&!el.closest('td'))return;el.dataset.u=i++;el.dataset.o=el.textContent.trim()})}
+function applyEdits(g,k){const pe=(cur.docs[k]||{}).pe;let ok=0,stale=0;if(!pe)return{ok,stale};
+ for(const[u,e]of Object.entries(pe)){const el=g.querySelector(`[data-u="${u}"]`);if(el&&el.dataset.o===e.o){el.innerHTML=e.h;el.classList.add('pedit');ok++}else stale++}return{ok,stale}}
+function peBanner(g,k,r){if(!r.ok&&!r.stale)return;const b=document.createElement('div');b.className='pebar';
+ b.innerHTML=`✎ ${esc(DOCS.find(d=>d.k===k).short)} — แก้บนกระดาษไว้ ${r.ok} จุด${r.stale?` · <b>${r.stale} จุดไม่ถูกใช้</b> เพราะข้อมูลในฟอร์มเปลี่ยนไปแล้ว`:''} <a href="#" data-peclr="${k}">↺ ล้างที่แก้บนกระดาษของฉบับนี้</a>`;
+ g.insertBefore(b,g.firstChild);b.querySelector('a').onclick=async e=>{e.preventDefault();const x=await ask('ล้างที่แก้บนกระดาษ?','ข้อความในฉบับนี้จะกลับเป็นแบบอัตโนมัติจากข้อมูลในฟอร์ม',['ยกเลิก','ล้าง']);if(x!==1)return;delete cur.docs[k].pe;save();drawSheets();toast('ล้างแล้ว')}}
+function peCapture(el){const u=el.closest('[data-u]');const g=el.closest('.dg');if(!u||!g)return;const k=g.dataset.doc,d=cur.docs[k];d.pe=d.pe||{};
+ const h=u.innerHTML.replace(/ class="pedit"/g,'');if(u.textContent.trim()===u.dataset.o&&!d.pe[u.dataset.u])return;d.pe[u.dataset.u]={o:u.dataset.o,h};u.classList.add('pedit');save()}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#sheets .page[contenteditable]')){const sel=getSelection();const n=sel&&sel.anchorNode;const el=n&&(n.nodeType===1?n:n.parentElement);if(el)peCapture(el)}});
 function drawSheets(){const box=$('#sheets');if(!box)return;const keys=pvSel==='all'?DOCS.map(d=>d.k):[pvSel];
- box.innerHTML=renderPages(cur,keys);thaiNumify(box);paginate(box);
+ box.innerHTML=keys.map(k=>`<div class="dg" data-doc="${k}">${renderPages(cur,[k])}</div>`).join('');thaiNumify(box);paginate(box);
+ box.querySelectorAll('.dg').forEach(g=>{const k=g.dataset.doc;markUnits(g);peBanner(g,k,applyEdits(g,k))});
  const pages=[...box.querySelectorAll('.page')];const W=box.clientWidth||600;const z=pvReal?1:Math.min(1,(W-4)/(210*3.7795));box.classList.toggle('real',pvReal);
  pages.forEach(p=>{const w=document.createElement('div');w.className='sheetwrap';p.parentNode.insertBefore(w,p);w.appendChild(p);w.style.zoom=z;if(!editing)w.ondblclick=toggleReal;if(p.scrollHeight>p.clientHeight+2)w.classList.add('ovf');if(editing)p.contentEditable=true});
  if(lastField&&document.activeElement===lastField)locateField(lastField,false);}
@@ -725,7 +741,7 @@ function bindJob(){const j=cur;const V=$('#view');
  V.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{pvSel=b.dataset.pv;if(innerWidth<1100){tab='pv';jobView()}else{$('#pvSel').value=pvSel;drawSheets();$('#pvcol').scrollTop=0}});
  const ps=$('#pvSel');if(ps)ps.onchange=()=>{pvSel=ps.value;drawSheets()};
  const tn=$('#tn');if(tn)tn.onchange=()=>{SET.thaiNum=tn.checked;store.set('procure_thainum',tn.checked);drawSheets()};
- const ed=$('#ed');if(ed)ed.onchange=()=>{editing=ed.checked;$('#app').classList.toggle('editing',editing);drawSheets();if(editing)toast('คลิกที่ข้อความบนกระดาษเพื่อแก้ไขก่อนพิมพ์')};
+ const ed=$('#ed');if(ed)ed.onchange=()=>{editing=ed.checked;$('#app').classList.toggle('editing',editing);drawSheets();if(editing)toast('คลิกที่ข้อความบนกระดาษเพื่อแก้ไข — ระบบบันทึกให้อัตโนมัติ')};
  const hl=$('#hlt');if(hl)hl.onchange=()=>{store.set('procure_hl',hl.checked);$('#sheets').classList.toggle('hl',hl.checked)};
  const zb=$('#zoomBtn');if(zb)zb.onclick=()=>toggleReal();
  const pr=$('#prt');if(pr)pr.onclick=doPrint;}
