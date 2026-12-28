@@ -2060,7 +2060,7 @@ function empPage(r,cfg,docDate,sheet){
         <div style="padding-left:.6in">ที่ ${esc(String(cfg.docNo).replace('(ปร.)','(ปร)'))}<br>${esc(cfg.ccTo)}<br><span style="padding-left:.5in">เพื่อโปรดทราบ</span></div></div>
       <div style="display:grid;grid-template-columns:1.15fr 1fr 1fr;margin:auto 0;padding:0;text-align:center">
         <div>อนุมัติ<div style="margin-top:.07in">(ลงชื่อ) &nbsp;${esc(mn)}</div>${esc(mgrName)}<br>${esc(cfg.mgrTitle)}</div>
-        <div></div><div><div style="margin-top:calc(.07in + 1.35em)">(ลงชื่อ) &nbsp;${esc(mn)}</div>${esc(mgrName)}<br>${esc(cfg.mgrTitle)}</div></div></div>`;   /* ช่องลงนาม "เพื่อโปรดทราบ" (ผู้อนุมัติคนเดียวกัน) */   /* หผ.ปร. ไม่ได้ลงนามตรงนี้ — ย้ายไปไว้ใต้ "สั่ง ณ วันที่" กันสับสน */
+        <div></div><div><div style="margin-top:calc(.07in + 2.7em)">${esc(mgrName)}</div>${esc(cfg.mgrTitle)}</div></div></div>`;   /* ช่องลงนาม "เพื่อโปรดทราบ" (ผู้อนุมัติคนเดียวกัน) */   /* หผ.ปร. ไม่ได้ลงนามตรงนี้ — ย้ายไปไว้ใต้ "สั่ง ณ วันที่" กันสับสน */
   const revTag=g.rev?`<div style="position:absolute;top:.15in;right:.25in;font-size:11px">ฉบับแก้ไขครั้งที่ ${g.rev}</div>`:'';
   return `<div class="page">${revTag}<div class="rp">${top}
     <div style="display:flex;gap:.08in;align-items:flex-start;margin-top:2px"><table class="t">${head}${rows}</table>${legend}</div>
