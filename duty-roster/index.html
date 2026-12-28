@@ -573,6 +573,7 @@ fieldset:disabled{opacity:.55}
         <label class="f rDoc rInsp hide">สั่ง ณ วันที่<input type="date" id="rIoDate"></label>
         <div class="rDoc rInsp hide" style="display:flex;align-items:flex-end"><button class="btn ghost" id="rIoSave" style="width:100%">บันทึกเลขที่/วันที่คำสั่ง</button></div>
         <div class="rDoc rLeave hide" style="display:flex;align-items:flex-end"><button class="btn ghost" id="rApSave" style="width:100%">บันทึกเลขที่อนุมัติ</button></div>
+        <div class="rBookWrap" style="grid-column:1/-1"><button class="btn" id="rBookNo" style="width:100%">🔢 ออกเลขจากระบบออกเลขหนังสือ (หนังสืออนุมัติตาราง + คำสั่งแต่งตั้งผู้ตรวจเวร)</button><div id="rBookSt" class="muted" style="margin-top:4px;font-size:12.5px"></div></div>
         <label class="rDoc rSign hide row" style="grid-column:1/-1;gap:8px;font-size:13px;font-weight:600"><input type="checkbox" id="rAnnex" checked style="width:20px;height:20px"> พิมพ์ตารางเหตุการณ์ไฟดับแนบท้าย (เฉพาะชุดที่มีไฟดับ)</label>
         <div class="rDoc rOut hide" style="grid-column:1/-1"><button class="btn ghost" id="rCsv" style="width:100%">ส่งออก CSV (หัวคอลัมน์เดียวกับระบบวิเคราะห์ข้อมูลไฟฟ้า)</button></div>
         <label class="f rDoc rCustom hide">ชื่อผู้อนุมัติ<input type="text" id="rSgName" placeholder="นาย…"></label>
@@ -1987,6 +1988,7 @@ async function holBanner(r){ const el=$('rHolBar'); if(!el) return; el.innerHTML
 async function drawReport(){
   if($('rHolBar')) $('rHolBar').innerHTML=''; S.repPdfPrep=null; if($('rPdfSh')) $('rPdfSh').innerHTML='📤 แชร์ PDF (มือถือ)';
   const k=$('rKind').value, isDoc=['leave','leavelog','sign','insporder','outsum'].includes(k);
+  { const bw=document.querySelector('.rBookWrap'); if(bw){ const on=['emp','all','insporder','leave'].includes(k); bw.classList.toggle('hide',!on); if(on) paintBookSt(); } }
   if(k==='track'){ document.querySelectorAll('.rRoster').forEach(e=>e.classList.add('hide')); document.querySelectorAll('.rDoc').forEach(e=>e.classList.add('hide')); $('rHint').textContent='หน้าติดตาม (ไม่ใช่เอกสารพิมพ์)'; return drawTrack(); }
   document.querySelectorAll('.rRoster').forEach(e=>e.classList.toggle('hide',isDoc));
   document.querySelectorAll('.rDoc').forEach(e=>e.classList.add('hide'));
@@ -2038,7 +2040,7 @@ function empPage(r,cfg,docDate,sheet){
     <div style="display:block;line-height:1.3">(กรณี ได้รับคำสั่งให้ไปปฏิบัติงานฉุกเฉินให้เบิกค่าล่วงเวลา หรือ ค่าทำงานวันหยุด)</div></div>`;
   const top=`<img src="pea-logo.png" alt="ตราการไฟฟ้าส่วนภูมิภาค" style="width:.78in;height:.63in;object-fit:contain;margin-left:.18in">
     <div class="ln"><div>จาก &nbsp;${esc(cfg.headTitle)}</div><div>ถึง ${esc(cfg.mgrTitle)}</div></div>
-    <div class="ln"><div>เลขที่ ${esc(cfg.docNo)}</div><div>วันที่ ${esc(docDate)}</div></div>
+    <div class="ln"><div>เลขที่ ${esc((g.approval&&g.approval.no)||cfg.docNo)}</div><div>วันที่ ${esc(docDate)}</div></div>
     <div class="p">เรื่อง ขออนุมัติจัดตารางการปฏิบัติงานของชุดพนักงานช่างปฏิบัติการระบบไฟฟ้า(กฟส.ขนาดS) ประจำเดือน ${mName} ${yTh}</div>
     <div class="p">เรียน &nbsp;${esc(cfg.mgrTitle)}</div>
     <div class="p">เพื่อให้งานปฏิบัติการระบบไฟฟ้าเป็นไปด้วยความเรียบร้อยจึงขออนุมัติจัดตารางการปฏิบัติงานของชุดพนักงานช่าง<br>ปฏิบัติการระบบไฟฟ้า ${esc(cfg.office)} ประจำเดือน ${mName} ปี${yTh} ดังต่อไปนี้</div>`;
@@ -2479,6 +2481,56 @@ $('rIoSave').onclick=async()=>{
   const key=$('rMonth').value, pin=prompt('PIN ผู้มีสิทธิ์'); if(pin==null)return;
   try{ const j=await apiPost({action:'setInspOrder',m:key,no:$('rIoNo').value,date:$('rIoDate').value,pin});
     S.months[key]=j.month; LS.set('m_'+key,j.month); msg('rMsg','บันทึกแล้ว'); drawReport(); }catch(e){msg('rMsg',e.message,'err');}
+};
+/* ---- ออกเลขจากระบบออกเลขหนังสือ V4 (ใช้ล็อกอินร่วมกับระบบจัดจ้าง/จัดซื้อในโดเมนเดียวกัน) ---- */
+const BOOK_API='https://script.google.com/macros/s/AKfycbxNSVvzUdqQC-_8ZKLJM1GFliAM4zWyJI8z8VzU0vhhSSBqq0JcxrUr_UyBkWol7ko1Rw/exec';
+const lsr=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } };
+async function book(fn,args){ const r=await fetch(BOOK_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})}).then(x=>x.text());
+  let j; try{ j=JSON.parse(r); }catch(e){ throw new Error('ระบบออกเลขหนังสือตอบกลับไม่ถูกต้อง ลองใหม่อีกครั้ง'); } if(!j.ok) throw new Error(j.error||'ระบบออกเลขหนังสือขัดข้อง'); return j.data; }
+async function bookToken(again){ let t=again?null:lsr('booknum_token_v1'); if(t) return t;
+  const code=prompt('เชื่อมระบบออกเลขหนังสือ (ทำครั้งเดียวต่อเครื่อง)\nกรอกรหัสสำนักงาน — รหัสเดียวกับที่ใช้เข้าระบบออกเลขหนังสือ'); if(!code) return null;
+  const r=await book('login',[code.trim()]); if(!r||!r.ok) throw new Error(r&&r.reason==='SETUP_REQUIRED'?'ระบบออกเลขหนังสือยังไม่ได้ตั้งรหัสสำนักงาน':'รหัสสำนักงานไม่ถูกต้อง');
+  lsr('booknum_token_v1',r.token); if(r.settings) lsr('booknum_settings_v1',JSON.stringify(r.settings)); return r.token; }
+async function bookCall(fn,args){ let t=await bookToken(false); if(!t) return null;
+  try{ return await book(fn,[t].concat(args)); }catch(e){ if(!/AUTH_REQUIRED|SETUP_REQUIRED/.test(e.message)) throw e; lsr('booknum_token_v1',null); t=await bookToken(true); if(!t) return null; return await book(fn,[t].concat(args)); } }
+const pickNo=(title,list)=>{ const a=prompt(title+'\n'+list.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\nพิมพ์หมายเลข'); const i=+a-1; return list[i]!=null?list[i]:null; };
+const bookNoOf=ref=>{ const m=String(ref||'').match(/(\d+)\s*\/\s*\d{4}\s*$/)||String(ref||'').match(/(\d+)(?!.*\d)/); return m?String(+m[1]):String(ref||''); };
+async function paintBookSt(){ const st=$('rBookSt'); if(!st) return; try{ const key=$('rMonth').value, mo=await loadMonth(key); if(!mo){ st.textContent=''; return; }
+  const ap=mo.data.approval||{}, od=mo.data.inspOrderDoc||{};
+  st.innerHTML=`${monthLabel(key)} · หนังสืออนุมัติ: <b>${ap.no?esc(ap.no):'ยังไม่มีเลข'}</b> · คำสั่งผู้ตรวจเวร: <b>${od.no?'ที่ ต.2 กฟส.อล. '+esc(od.no)+'/'+(od.date?+od.date.slice(0,4)+543:''):'ยังไม่มีเลข'}</b>`;
+  $('rBookNo').disabled=!!(ap.no&&od.no); }catch(e){ st.textContent=''; } }
+$('rBookNo').onclick=async()=>{
+  const btn=$('rBookNo'), key=$('rMonth').value, {y,m}=parseKey(key);
+  const mo=await loadMonth(key); if(!mo) return msg('rMsg','ยังไม่มีตารางเดือนนี้','warn');
+  const ap=mo.data.approval||{}, od=mo.data.inspOrderDoc||{}, needAp=!ap.no, needIo=!od.no&&(mo.data.insp||[]).length>0;
+  if(!needAp&&!needIo) return msg('rMsg','เดือนนี้มีเลขครบแล้ว');
+  const date=$('rDate').value||todayIso(), BE=+date.slice(0,4)+543, N=new Date(y,m,0).getDate(), ml=monthLabel(key);
+  const old=btn.textContent; btn.disabled=true;
+  try{
+    btn.textContent='กำลังเตรียม…';
+    let st=null; try{ st=JSON.parse(lsr('booknum_settings_v1')||'null'); }catch(e){}
+    if(!st||!(st.departments||[]).length){ st=await bookCall('getSettings',[]); if(!st) return; lsr('booknum_settings_v1',JSON.stringify(st)); }
+    const deps=st.departments||[]; let dept=deps.find(x=>/ปร\.|ปฏิบัติการ/.test(String(x)));
+    if(!dept){ dept=pickNo('เลือกแผนกในระบบออกเลขหนังสือ',deps); if(!dept) return; }
+    const recs=st.recorders||[], nm=x=>String(x||'').replace(/\s+/g,''); let rec=lsr('booknum_user_v1');
+    rec=recs.find(r=>nm(r)===nm(rec)); if(!rec){ rec=pickNo('ผู้บันทึก (ชื่อในระบบออกเลขหนังสือ)',recs); if(!rec) return; lsr('booknum_user_v1',rec); }
+    const sAp=`ขออนุมัติจัดตารางการปฏิบัติงานของชุดพนักงานช่างปฏิบัติการระบบไฟฟ้า ประจำเดือน ${ml}`, sIo=`แต่งตั้งผู้ตรวจเวรแก้กระแสไฟฟ้าขัดข้อง ประจำเดือน ${ml}`;
+    if(!confirm(`ยืนยันออกเลขหนังสือ ${ml}\n\n${needAp?'• หนังสือทั่วไป: '+sAp+'\n':''}${needIo?'• คำสั่ง (พ.): '+sIo+'\n':''}\nแผนก: ${dept}\nวันที่: ${thDate(date)}\nผู้บันทึก: ${rec}\n\nเลขจะถูกบันทึกในระบบออกเลขหนังสือทันที ยกเลิกภายหลังต้องแก้ที่ระบบออกเลข`)) return;
+    const pin=prompt('PIN ผู้อนุมัติ (ใช้บันทึกเลขลงตารางเวร)'); if(!pin) return;
+    btn.textContent='ตรวจ PIN…';
+    await apiPost({action:'setInspOrder',m:key,no:od.no||'',date:od.date||'',pin});   // ตรวจ PIN ก่อนตัดเลขจริง (บันทึกค่าเดิม ไม่เปลี่ยนอะไร)
+    const base={rowIndex:'',department:dept,date,recorder:rec,medianPrice:'',paymentDocNum:'',paymentItem:'',paymentAmount:'',payee:'',paymentNote:'',contractor:'',procurement:'ทั่วไป',amount:'',retention:''}, got=[];
+    const issue=async(cat,subject,extra)=>{ let next=''; try{ const n=await bookCall('getNextInfo',[cat,date]); next=(n&&n.nextBookNum)||''; }catch(e){}
+      const res=await bookCall('saveData',[Object.assign({},base,{category:cat,bookNum:next,subject,detail:'ออกจากระบบงานเวรแก้ไฟ · '+key,startDate:'',endDate:'',orderDate:''},extra||{})]);
+      if(!res) throw new Error('ยกเลิกการเชื่อมระบบออกเลขหนังสือ'); if(res.status!=='success') throw new Error('ระบบออกเลขหนังสือ: '+(res.message||'บันทึกไม่สำเร็จ'));
+      const yy=(String(res.bookNum||'').match(/\/\s*(25\d\d)\s*$/)||[])[1]; return [bookNoOf(res.bookNum),yy?+yy:BE]; };   // ปีตามเลขที่ระบบออกเลขให้ (เลขเริ่มใหม่ทุกปี)
+    if(needAp){ btn.textContent='ขอเลขหนังสืออนุมัติ…'; const [n,yy]=await issue('หนังสือทั่วไป',sAp); const no='ต.2กฟส.อล.(ปร.)'+n+'/'+yy; got.push('อนุมัติ '+no);
+      const j=await apiPost({action:'setApproval',m:key,no,date,pin}); S.months[key]=j.month; LS.set('m_'+key,j.month); }
+    if(needIo){ btn.textContent='ขอเลขคำสั่ง…'; const [n,yy]=await issue('คำสั่ง (พ.)',sIo,{startDate:key+'-01',endDate:key+'-'+String(N).padStart(2,'0'),orderDate:date}); got.push('คำสั่งที่ '+n+'/'+yy);
+      const j=await apiPost({action:'setInspOrder',m:key,no:n,date,pin}); S.months[key]=j.month; LS.set('m_'+key,j.month); }
+    msg('rMsg','ได้เลขแล้ว — '+got.join(' · ')); drawReport();
+  }catch(e){ msg('rMsg',e.message,'err'); }
+  finally{ btn.textContent=old; btn.disabled=false; paintBookSt(); }
 };
 $('rApSave').onclick=async()=>{
   const key=$('rMonth').value, pin=prompt('PIN ผู้มีสิทธิ์'); if(pin==null)return;
