@@ -265,7 +265,7 @@ let pullArm=0;$('pullR').onclick=()=>{if(S.locked)return;if(S.people.length&&Dat
 $('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{const parts=line.split(/\t|,|\s+-\s+|\|/);const name=parts[0].replace(/\s+/g,' ').trim();const pos=(parts[1]||'').replace(/\s+/g,' ').trim();if(!name||S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:pos||'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
 $('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:$('addPPos').value.trim()||'ผู้ร่วมงาน',on:true});$('addPName').value='';$('addPPos').value='';save();renderAll()});
-function shrink(f,cb){EV.shrink(f).then(cb).catch(e=>{$('lockMsg').textContent=e.message})}
+function shrink(f,cb){EV.pickPhoto(f).then(u=>{if(u)cb(u)}).catch(e=>{$('lockMsg').textContent=e.message})}
 let pendingPic='';
 // วางรูปจากคลิปบอร์ด (Ctrl+V / กดค้างแล้ววาง) หรือลากรูปมาวาง
 function takeImg(f,gid){if(!f||S.locked)return;shrink(f,u=>{const g=gid&&G(gid);if(g){g.img=u;save();renderAll();$('lockMsg').textContent='ใส่รูปให้ '+g.name+' แล้ว'}else{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓';$('lockMsg').textContent='วางรูปแล้ว พิมพ์ชื่อของขวัญแล้วกด "เพิ่มของขวัญ"'}})}

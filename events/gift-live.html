@@ -130,7 +130,7 @@ function show(v){if(view===v)return;view=v;['vPrep','vLive','vDone'].forEach(s=>
 
 // ---------- เตรียมงาน: ร่วมใส่ของขวัญ ----------
 let pic='';
-async function takePic(f){if(!f)return;try{pic=await EV.shrink(f);$('photoBox').querySelector('span').innerHTML=`<img src="${pic}" alt="">`}catch(e){$('msg').textContent=e.message}}
+async function takePic(f){if(!f)return;try{const u=await EV.pickPhoto(f);if(!u)return;pic=u;$('photoBox').querySelector('span').innerHTML=`<img src="${pic}" alt="">`}catch(e){$('msg').textContent=e.message}}
 $('gPic').addEventListener('change',e=>{takePic(e.target.files&&e.target.files[0]);e.target.value=''});
 document.addEventListener('paste',e=>{if(view!=='prep')return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type&&i.type.indexOf('image/')===0);if(!it)return;e.preventDefault();takePic(it.getAsFile())});
 $('giftF').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim();if(!n){$('gName').focus();$('msg').textContent='ใส่ชื่อของขวัญก่อน';return}
