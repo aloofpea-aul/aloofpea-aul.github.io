@@ -86,7 +86,10 @@ header h1 span{color:var(--gold)}
 .chip .mini{width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
 .chip .mini img{width:100%;height:100%;object-fit:cover}
 .gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
-.gt{background:var(--pan);border-radius:12px;overflow:hidden;font-size:13px;text-align:center}
+.gt{background:var(--pan);border-radius:12px;overflow:hidden;font-size:13px;text-align:center;position:relative}
+.x{min-height:24px;min-width:24px;padding:0 6px;margin-inline-start:4px;border-radius:12px;font-size:12px;background:#0005;color:var(--mut)}
+.x:hover,.x[data-armed='1']{background:var(--red);color:#fff}
+.gx{position:absolute;top:4px;right:4px;z-index:1}
 .gt i{display:grid;place-items:center;aspect-ratio:1;font-size:34px;font-style:normal;background:#0003}
 .gt i img{width:100%;height:100%;object-fit:cover}
 .gt span{display:block;padding:3px 4px;line-height:1.3}
@@ -112,7 +115,7 @@ header h1 span{color:var(--gold)}
 <section class="wrap log pan">
   <h2>📋 ผลการสุ่ม (เรียงตามลำดับ แก้ย้อนหลังไม่ได้) <span id="nL"></span></h2>
   <ol id="log"></ol>
-  <div class="acts"><button id="copy">คัดลอกผลไปวางในไลน์</button><button id="voidLast">ยกเลิกรายการล่าสุด (ต้องใส่เหตุผล)</button><span id="copied"></span></div>
+  <div class="acts"><button id="copy">คัดลอกผลไปวางในไลน์</button><button id="voidLast">ยกเลิกรายการล่าสุด (ต้องใส่เหตุผล)</button><button id="redo">🔄 ล้างผล แล้วสุ่มใหม่ทั้งหมด</button><span id="copied"></span></div>
   <div id="voidBox" hidden style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><input id="voidWhy" placeholder="เหตุผล เช่น ผู้ได้รับไม่อยู่ในงาน" style="flex:1 1 260px"><button id="voidOk" style="background:var(--red)">ยืนยันยกเลิก</button><button id="voidNo">ไม่ยกเลิก</button></div>
 </section>
 
@@ -169,12 +172,13 @@ header h1 span{color:var(--gold)}
     </div>
     <div>
       <h3 style="margin:0 0 6px">🎁 ของขวัญ <span id="cG" style="color:var(--gold)"></span></h3>
+      <div class="ptools"><button type="button" id="gClear">ล้างของขวัญทั้งหมด</button></div>
       <div class="glist" id="glist"></div>
       <form class="addrow" id="addG"><input id="addGName" placeholder="ชื่อของขวัญ เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"><input id="addGBy" placeholder="ผู้ให้ (ไม่ใส่ก็ได้)" autocomplete="off"><label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;flex:0 1 150px">ชุด<input id="addGSet" list="setList" value="A" maxlength="20" placeholder="ชุด" aria-label="ชุดของขวัญ" style="width:90px;flex:none" autocomplete="off"></label><datalist id="setList"></datalist><label id="addGPicL" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed var(--gold);border-radius:10px;cursor:pointer">📷 <span id="addGPicT">รูปของขวัญ</span><input type="file" accept="image/*" id="addGPic" style="display:none"></label><button type="submit">เพิ่มของขวัญ</button></form>
       <div class="note">ใส่รูปได้ 3 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม (มือถือเลือกถ่ายรูปได้) · แตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น · หรือคัดลอกรูปแล้ววางในหน้านี้ (คอมพิวเตอร์กด Ctrl+V / ลากรูปมาวางที่ของขวัญได้) · ช่อง "ชุด" ใส่ A, B หรือตั้งชื่อชุดเองได้ ระบบจะสุ่มให้หมดทีละชุด เรียงตามชื่อชุด (A ก่อน B) · ใช้ ↑ ↓ จัดลำดับในชุด (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
     </div>
   </div>
-  <div class="lockbar"><button id="lock">🔒 ล็อกรายการ แล้วเริ่มสุ่ม</button><button id="unlockAll" hidden>เริ่มงานใหม่ทั้งหมด</button><span id="lockMsg"></span></div>
+  <div class="lockbar"><button id="lock">🔒 ล็อกรายการ แล้วเริ่มสุ่ม</button><button id="testLock" style="background:var(--sky);color:#00202b">🧪 ทดลองสุ่มก่อน</button><button id="unlockAll" hidden>🔓 ปลดล็อก กลับไปแก้รายการ</button><span id="lockMsg"></span></div>
   <div class="note">กติกา: ทุกคนได้ของขวัญคนละ 1 ชิ้นก่อน ถ้าของยังเหลือ จะเริ่มรอบใหม่โดยทุกคนกลับมาลุ้นอีกครั้ง จนของขวัญหมด · ข้อมูลเก็บไว้ในเครื่องนี้</div>
 </section>
 
@@ -205,7 +209,7 @@ const P=id=>S.people.find(p=>p.id===id),G=id=>S.gifts.find(g=>g.id===id);
 const valid=()=>S.log.filter(l=>!l.void);
 const act=()=>S.people.filter(p=>p.on);
 const given=()=>new Set(valid().map(l=>l.gid));
-const leftG=()=>S.gifts.filter(g=>!given().has(g.id));
+const leftG=()=>S.gifts.filter(g=>!g.out&&!given().has(g.id));
 // ชุดของขวัญ: สุ่มให้หมดทีละชุด เรียงตามชื่อชุด (A ก่อน B …)
 const setOf=g=>String(g.set||'A');
 const sets=()=>[...new Set(S.gifts.map(setOf))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
@@ -226,7 +230,7 @@ function renderSetup(){
   $('setList').innerHTML=sets().map(x=>`<option value="${esc(x)}">`).join('');
   $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}<small>ชุด ${L?`<b style="color:var(--gold)">${esc(setOf(g))}</b>`:`<select data-set="${g.id}" aria-label="ชุดของ ${esc(g.name)}" style="min-height:30px;padding:0 6px;font-size:14px">${sets().map(x=>`<option ${x===setOf(g)?'selected':''}>${esc(x)}</option>`).join('')}</select>`}</small></div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
   $('unlockAll').hidden=!L;
-  $('lock').hidden=L;
+  $('lock').hidden=L;$('testLock').hidden=L;
   $('lockMsg').textContent=L?`ล็อกแล้วเมื่อ ${stamp(new Date(S.lockedAt))} น.`:(S.gifts.length<act().length?`ของขวัญ (${S.gifts.length}) ยังน้อยกว่าคน (${act().length}) บางคนจะไม่ได้`:'');
 }
 $('plist').addEventListener('change',e=>{const p=P(e.target.dataset.p);if(p){p.on=e.target.checked;save();renderAll()}});
@@ -278,14 +282,33 @@ $('glist').addEventListener('change',e=>{
 $('lock').onclick=()=>{
   if(!act().length||!S.gifts.length){$('lockMsg').textContent='ต้องมีผู้ร่วมสุ่มและของขวัญอย่างน้อยอย่างละ 1';return}
   const a=new Uint8Array(4);crypto.getRandomValues(a);S.code=[...a].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')+'-'+(S.gifts.length)+'-'+act().length;
-  S.locked=true;S.lockedAt=Date.now();S.log=[];save();renderAll();
-  $('msg').textContent='ล็อกรายการแล้ว ประกาศรหัสการสุ่มให้ทุกคนเห็น แล้วกด "สุ่ม" ได้เลย';
+  S.locked=true;S.lockedAt=Date.now();S.log=[];S.notes=[];S.test=!!window._testLock;window._testLock=false;S.people.forEach(p=>{if(p.out){p.out=false;p.on=true}});S.gifts.forEach(g=>g.out=false);save();resetStage();renderAll();
+  $('msg').textContent=S.test?'🧪 โหมดทดลอง: ผลรอบนี้ไม่ใช่ของจริง ทดลองเสร็จแล้วกด "ปลดล็อก" แล้วกด "ล็อกรายการ" เพื่อเริ่มจริง':'ล็อกรายการแล้ว ประกาศรหัสการสุ่มให้ทุกคนเห็น แล้วกด "สุ่ม" ได้เลย';
   window.scrollTo({top:0,behavior:'smooth'});
 };
+$('testLock').onclick=()=>{window._testLock=true;$('lock').onclick()};
 let unlockArmed=0;
+// ล้างผลทั้งหมดแล้วสุ่มใหม่ (รายชื่อและของขวัญเหมือนเดิม สร้างรหัสการสุ่มใหม่)
+let redoArmed=0;
+$('redo').onclick=()=>{if(busy||!S.locked)return;if(Date.now()-redoArmed>4000){redoArmed=Date.now();$('copied').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลทั้งหมดจะถูกล้าง แล้วเริ่มสุ่มใหม่ด้วยรหัสใหม่';return}
+  S.people.forEach(p=>{if(p.out){p.out=false;p.on=true}});S.gifts.forEach(g=>g.out=false);
+  const keep=S.test;window._testLock=keep;$('lock').onclick();$('copied').textContent='ล้างผลแล้ว เริ่มสุ่มใหม่ได้เลย'};
+let gClearArmed=0;
+$('gClear').onclick=()=>{if(S.locked)return;if(Date.now()-gClearArmed>4000){gClearArmed=Date.now();$('lockMsg').textContent='กดอีกครั้งเพื่อยืนยัน: ของขวัญทั้งหมด (รวมรูป) จะถูกลบ';return}S.gifts=[];save();renderAll();$('lockMsg').textContent='ล้างของขวัญแล้ว'};
+// นำคน/ของขวัญออกระหว่างสุ่ม (เช่น ไม่อยู่ในงาน) — บันทึกไว้ในผล
+function note(t){(S.notes=S.notes||[]).push({t:Date.now(),text:t})}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-outp],[data-outg]');if(!b||!S.locked||busy)return;
+  const armK=b.dataset.outp||b.dataset.outg;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ยืนยัน?';setTimeout(()=>{b.dataset.armed='';b.textContent='✕'},3000);return}
+  if(b.dataset.outp){const p=P(b.dataset.outp);if(p){p.on=false;p.out=true;note(`นำ ${p.name} ออกจากการสุ่ม`)}}
+  else{const g=G(b.dataset.outg);if(g){g.out=true;note(`นำของขวัญ ${g.name} ออกจากการสุ่ม`)}}
+  renderAll();
+});
+
 $('unlockAll').onclick=()=>{
   if(Date.now()-unlockArmed>4000){unlockArmed=Date.now();$('lockMsg').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลการสุ่มทั้งหมดจะถูกล้าง (คัดลอกผลเก็บไว้ก่อน)';return}
-  S.locked=false;S.log=[];S.code='';save();resetStage();renderAll();
+  S.locked=false;S.log=[];S.notes=[];S.code='';S.test=false;S.people.forEach(p=>{if(p.out){p.out=false;p.on=true}});S.gifts.forEach(g=>g.out=false);save();resetStage();renderAll();$('lockMsg').textContent='ปลดล็อกแล้ว แก้รายการได้ (ผลเดิมถูกล้าง)';
 };
 
 // ---------- เวที ----------
@@ -301,15 +324,17 @@ function paintStage(){
 function renderAll(){
   renderSetup();
   const L=S.locked,el=eligible(),lg=leftG();
-  $('seal').innerHTML=L?`รหัสการสุ่ม <b>${esc(S.code)}</b><br>ล็อกเมื่อ ${stamp(new Date(S.lockedAt))} น.`:'ยังไม่ล็อกรายการ';
+  $('seal').innerHTML=L?`${S.test?'<b style="color:var(--sky)">🧪 โหมดทดลอง</b> · ':''}รหัสการสุ่ม <b>${esc(S.code)}</b><br>ล็อกเมื่อ ${stamp(new Date(S.lockedAt))} น.`:'ยังไม่ล็อกรายการ';
+  $('redo').disabled=!L||busy;
   $('nP').textContent=el.length+' คน';$('nG').textContent=lg.length+' ชิ้น';
-  $('poolP').innerHTML=el.map(p=>`<span class="chip"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span>${esc(p.name)}</span>`).join('');
+  $('poolP').innerHTML=el.map(p=>`<span class="chip"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span>${esc(p.name)}${L?`<button class="x" data-outp="${p.id}" title="นำออกจากการสุ่ม (เช่น ไม่อยู่ในงาน)" aria-label="นำ ${esc(p.name)} ออก">✕</button>`:''}</span>`).join('');
   $('round').textContent=L&&lg.length?`รอบที่ ${roundNo()} · ${roundNo()>1?'ทุกคนได้ครบคนละ '+(roundNo()-1)+' ชิ้นแล้ว รอบนี้ลุ้นของที่เหลือ':'ทุกคนได้คนละ 1 ชิ้นก่อน'}`:'';
   const order=S.mode==='B'?lg:lg;
-  const cs=curSet();$('poolG').innerHTML=sets().map(x=>{const gs=order.filter(g=>setOf(g)===x);if(!gs.length)return '';return `<div style="grid-column:1/-1;font-weight:800;color:${x===cs&&L?'var(--gold)':'var(--mut)'};margin-top:4px">ชุด ${esc(x)} · ${gs.length} ชิ้น${x===cs&&L?' ← กำลังสุ่มชุดนี้':''}</div>`+gs.map(g=>`<div class="gt"><i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('')}).join('');
+  const cs=curSet();$('poolG').innerHTML=sets().map(x=>{const gs=order.filter(g=>setOf(g)===x);if(!gs.length)return '';return `<div style="grid-column:1/-1;font-weight:800;color:${x===cs&&L?'var(--gold)':'var(--mut)'};margin-top:4px">ชุด ${esc(x)} · ${gs.length} ชิ้น${x===cs&&L?' ← กำลังสุ่มชุดนี้':''}</div>`+gs.map(g=>`<div class="gt">${L?`<button class="x gx" data-outg="${g.id}" title="นำของขวัญออกจากการสุ่ม" aria-label="นำ ${esc(g.name)} ออก">✕</button>`:''}<i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('')}).join('');
   const v=S.log;
   $('nL').textContent=valid().length?`${valid().length} รายการ`:'';
   let k=0;$('log').innerHTML=v.map(l=>{const p=P(l.pid),g=G(l.gid);if(!l.void)k++;return `<li class="${l.void?'void':''}"><span class="n">${l.void?'✕':k+'.'}</span><span>${esc(p?p.name:'?')} → <b>${esc(g?g.name:'?')}</b><br><em>ชุด ${esc(g?setOf(g):'?')} · รอบ ${l.round}${l.void?' · ยกเลิก: '+esc(l.why):''}</em></span><em>${hm(l.t)}</em></li>`}).join('')||'<li><span></span><em>ยังไม่มีผล</em><span></span></li>';
+  if((S.notes||[]).length)$('log').innerHTML+=S.notes.map(n=>`<li style="opacity:.75"><span class="n">ⓘ</span><span>${esc(n.text)}</span><em>${hm(n.t)}</em></li>`).join('');
   $('go').disabled=!L||busy||!lg.length||!el.length;
   $('go').textContent=!L?'🔒 ล็อกรายการก่อน':(!lg.length||!el.length)?'🎉 สุ่มครบแล้ว':'🎲 สุ่ม';
   $('voidLast').disabled=!L||busy||!valid().length;
@@ -393,7 +418,7 @@ $('voidNo').onclick=()=>{$('voidBox').hidden=true};
 $('voidOk').onclick=()=>{const w=$('voidWhy').value.trim();if(!w){$('voidWhy').placeholder='ต้องใส่เหตุผลก่อน';return}
   const l=[...S.log].reverse().find(x=>!x.void);if(l){l.void=true;l.why=w}$('voidWhy').value='';$('voidBox').hidden=true;renderAll();$('msg').textContent='ยกเลิกรายการล่าสุดแล้ว (บันทึกเหตุผลไว้ในผล) ของขวัญชิ้นนั้นกลับเข้ากองแล้ว'};
 
-$('copy').onclick=async()=>{let k=0;const txt=`ผลสุ่มของขวัญปีใหม่ · รหัส ${S.code} · ล็อก ${stamp(new Date(S.lockedAt))} น.\n`+S.log.map(l=>{const p=P(l.pid),g=G(l.gid);return l.void?`✕ ${p.name} → ${g.name} (ยกเลิก: ${l.why})`:`${++k}. ${p.name} → [ชุด ${setOf(g)}] ${g.name} (${hm(l.t)})`}).join('\n');
+$('copy').onclick=async()=>{let k=0;const txt=`ผลสุ่มของขวัญปีใหม่${S.test?' (ทดลอง ไม่ใช่ผลจริง)':''} · รหัส ${S.code} · ล็อก ${stamp(new Date(S.lockedAt))} น.\n`+S.log.map(l=>{const p=P(l.pid),g=G(l.gid);return l.void?`✕ ${p.name} → ${g.name} (ยกเลิก: ${l.why})`:`${++k}. ${p.name} → [ชุด ${setOf(g)}] ${g.name} (${hm(l.t)})`}).join('\n')+((S.notes||[]).length?'\n'+S.notes.map(n=>`ⓘ ${n.text} (${hm(n.t)})`).join('\n'):'');
   try{await navigator.clipboard.writeText(txt);$('copied').textContent='คัดลอกแล้ว'}catch(e){$('copied').textContent='คัดลอกไม่ได้ในหน้านี้'}};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('msg').textContent='หน้านี้เปิดเต็มจอไม่ได้ ใช้ปุ่มเต็มจอของเบราว์เซอร์แทน'}};
 
@@ -420,7 +445,7 @@ function frame(){
   const g=cx.createLinearGradient(0,0,VW,0);g.addColorStop(0,'#3b0a5c');g.addColorStop(.6,'#0d1033');cx.fillStyle='#0d1033';cx.fillRect(0,0,VW,VH);cx.fillStyle=g;cx.fillRect(0,0,VW,86);
   cx.fillStyle='#ffc83d';cx.fillRect(0,86,VW,4);
   cx.textBaseline='middle';cx.textAlign='left';cx.fillStyle='#fff';cx.font='800 40px Sarabun, sans-serif';cx.fillText('🎁 สุ่มของขวัญปีใหม่',30,44);
-  cx.textAlign='right';cx.font='700 22px Sarabun, sans-serif';cx.fillStyle='#ffc83d';cx.fillText('รหัสการสุ่ม '+S.code,VW-30,30);
+  cx.textAlign='right';cx.font='700 22px Sarabun, sans-serif';cx.fillStyle='#ffc83d';cx.fillText((S.test?'🧪 ทดลอง · ':'')+'รหัสการสุ่ม '+S.code,VW-30,30);
   cx.fillStyle='#fff';cx.fillText(stamp(new Date())+' น. · อัด '+Math.floor((Date.now()-recStart)/1000)+' วินาที',VW-30,62);
   cx.textAlign='center';
   // ซ้าย: คน
