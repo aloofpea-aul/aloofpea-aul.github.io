@@ -170,8 +170,8 @@ header h1 span{color:var(--gold)}
     <div>
       <h3 style="margin:0 0 6px">🎁 ของขวัญ <span id="cG" style="color:var(--gold)"></span></h3>
       <div class="glist" id="glist"></div>
-      <form class="addrow" id="addG"><input id="addGName" placeholder="ชื่อของขวัญ เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"><input id="addGBy" placeholder="ผู้ให้ (ไม่ใส่ก็ได้)" autocomplete="off"><label id="addGPicL" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed var(--gold);border-radius:10px;cursor:pointer">📷 <span id="addGPicT">รูปของขวัญ</span><input type="file" accept="image/*" id="addGPic" style="display:none"></label><button type="submit">เพิ่มของขวัญ</button></form>
-      <div class="note">ใส่รูปได้ 3 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม (มือถือเลือกถ่ายรูปได้) · แตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น · หรือคัดลอกรูปแล้ววางในหน้านี้ (คอมพิวเตอร์กด Ctrl+V / ลากรูปมาวางที่ของขวัญได้) · ใช้ ↑ ↓ จัดลำดับ (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
+      <form class="addrow" id="addG"><input id="addGName" placeholder="ชื่อของขวัญ เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"><input id="addGBy" placeholder="ผู้ให้ (ไม่ใส่ก็ได้)" autocomplete="off"><label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;flex:0 1 150px">ชุด<input id="addGSet" list="setList" value="A" maxlength="20" placeholder="ชุด" aria-label="ชุดของขวัญ" style="width:90px;flex:none" autocomplete="off"></label><datalist id="setList"></datalist><label id="addGPicL" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed var(--gold);border-radius:10px;cursor:pointer">📷 <span id="addGPicT">รูปของขวัญ</span><input type="file" accept="image/*" id="addGPic" style="display:none"></label><button type="submit">เพิ่มของขวัญ</button></form>
+      <div class="note">ใส่รูปได้ 3 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม (มือถือเลือกถ่ายรูปได้) · แตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น · หรือคัดลอกรูปแล้ววางในหน้านี้ (คอมพิวเตอร์กด Ctrl+V / ลากรูปมาวางที่ของขวัญได้) · ช่อง "ชุด" ใส่ A, B หรือตั้งชื่อชุดเองได้ ระบบจะสุ่มให้หมดทีละชุด เรียงตามชื่อชุด (A ก่อน B) · ใช้ ↑ ↓ จัดลำดับในชุด (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
     </div>
   </div>
   <div class="lockbar"><button id="lock">🔒 ล็อกรายการ แล้วเริ่มสุ่ม</button><button id="unlockAll" hidden>เริ่มงานใหม่ทั้งหมด</button><span id="lockMsg"></span></div>
@@ -206,6 +206,11 @@ const valid=()=>S.log.filter(l=>!l.void);
 const act=()=>S.people.filter(p=>p.on);
 const given=()=>new Set(valid().map(l=>l.gid));
 const leftG=()=>S.gifts.filter(g=>!given().has(g.id));
+// ชุดของขวัญ: สุ่มให้หมดทีละชุด เรียงตามชื่อชุด (A ก่อน B …)
+const setOf=g=>String(g.set||'A');
+const sets=()=>[...new Set(S.gifts.map(setOf))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
+const curSet=()=>{const l=leftG();return sets().find(x=>l.some(g=>setOf(g)===x))||''};
+const leftCur=()=>{const c=curSet();return leftG().filter(g=>setOf(g)===c)};
 const countOf=id=>valid().filter(l=>l.pid===id).length;
 // ผู้มีสิทธิ์ลุ้น = คนที่ได้ของน้อยที่สุด (ทุกคนได้ครบ 1 ชิ้นก่อน แล้วค่อยรอบถัดไป)
 function eligible(){const a=act();if(!a.length)return[];const m=Math.min(...a.map(p=>countOf(p.id)));return a.filter(p=>countOf(p.id)===m)}
@@ -218,7 +223,8 @@ function renderSetup(){
   $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';
   $('cP').textContent=`(${act().length} คน)`;$('cG').textContent=`(${S.gifts.length} ชิ้น)`;
   $('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)} <em>${esc(p.pos)}</em></label>${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
-  $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}</div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
+  $('setList').innerHTML=sets().map(x=>`<option value="${esc(x)}">`).join('');
+  $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}<small>ชุด ${L?`<b style="color:var(--gold)">${esc(setOf(g))}</b>`:`<select data-set="${g.id}" aria-label="ชุดของ ${esc(g.name)}" style="min-height:30px;padding:0 6px;font-size:14px">${sets().map(x=>`<option ${x===setOf(g)?'selected':''}>${esc(x)}</option>`).join('')}</select>`}</small></div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
   $('unlockAll').hidden=!L;
   $('lock').hidden=L;
   $('lockMsg').textContent=L?`ล็อกแล้วเมื่อ ${stamp(new Date(S.lockedAt))} น.`:(S.gifts.length<act().length?`ของขวัญ (${S.gifts.length}) ยังน้อยกว่าคน (${act().length}) บางคนจะไม่ได้`:'');
@@ -242,7 +248,7 @@ function takeImg(f,gid){if(!f||S.locked)return;shrink(f,u=>{const g=gid&&G(gid);
 document.addEventListener('paste',e=>{if(S.locked)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type&&i.type.indexOf('image/')===0);if(!it)return;e.preventDefault();takeImg(it.getAsFile(),null)});
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{const z=e.target.closest&&(e.target.closest('.gi')||e.target.closest('#addG'));if(!z||S.locked)return;e.preventDefault();if(ev==='drop'){const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(x=>x.type.indexOf('image/')===0);const btn=z.querySelector('[data-del]');takeImg(f,z.classList.contains('gi')&&btn?btn.dataset.del:null)}}));
 $('addGPic').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;shrink(f,u=>{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓'});e.target.value=''});
-$('addG').addEventListener('submit',e=>{e.preventDefault();const n=$('addGName').value.trim();if(!n){$('addGName').focus();return}S.gifts.push({id:'g'+Date.now()+rnd(999),name:n,by:$('addGBy').value.trim(),img:pendingPic});pendingPic='';$('addGPicT').textContent='รูปของขวัญ';$('addGName').value='';$('addGBy').value='';save();renderAll()});
+$('addG').addEventListener('submit',e=>{e.preventDefault();const n=$('addGName').value.trim();if(!n){$('addGName').focus();return}S.gifts.push({id:'g'+Date.now()+rnd(999),name:n,by:$('addGBy').value.trim(),set:($('addGSet').value.trim()||'A').slice(0,20),img:pendingPic});pendingPic='';$('addGPicT').textContent='รูปของขวัญ';$('addGName').value='';$('addGBy').value='';save();renderAll()});
 $('glist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.dataset.up||b.dataset.dn||b.dataset.del;const i=S.gifts.findIndex(g=>g.id===id);if(i<0)return;
   if(b.dataset.del)S.gifts.splice(i,1);
@@ -250,6 +256,7 @@ $('glist').addEventListener('click',e=>{
   save();renderAll();
 });
 $('glist').addEventListener('change',e=>{
+  if(e.target.dataset.set){const g=G(e.target.dataset.set);if(g&&!S.locked){g.set=e.target.value;save();renderAll()}return}
   const id=e.target.dataset.img,f=e.target.files&&e.target.files[0];if(!id||!f)return;
   shrink(f,u=>{const g=G(id);if(g){g.img=u;save();renderAll()}});
 });
@@ -284,10 +291,10 @@ function renderAll(){
   $('poolP').innerHTML=el.map(p=>`<span class="chip"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span>${esc(p.name)}</span>`).join('');
   $('round').textContent=L&&lg.length?`รอบที่ ${roundNo()} · ${roundNo()>1?'ทุกคนได้ครบคนละ '+(roundNo()-1)+' ชิ้นแล้ว รอบนี้ลุ้นของที่เหลือ':'ทุกคนได้คนละ 1 ชิ้นก่อน'}`:'';
   const order=S.mode==='B'?lg:lg;
-  $('poolG').innerHTML=order.map(g=>`<div class="gt"><i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('');
+  const cs=curSet();$('poolG').innerHTML=sets().map(x=>{const gs=order.filter(g=>setOf(g)===x);if(!gs.length)return '';return `<div style="grid-column:1/-1;font-weight:800;color:${x===cs&&L?'var(--gold)':'var(--mut)'};margin-top:4px">ชุด ${esc(x)} · ${gs.length} ชิ้น${x===cs&&L?' ← กำลังสุ่มชุดนี้':''}</div>`+gs.map(g=>`<div class="gt"><i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('')}).join('');
   const v=S.log;
   $('nL').textContent=valid().length?`${valid().length} รายการ`:'';
-  let k=0;$('log').innerHTML=v.map(l=>{const p=P(l.pid),g=G(l.gid);if(!l.void)k++;return `<li class="${l.void?'void':''}"><span class="n">${l.void?'✕':k+'.'}</span><span>${esc(p?p.name:'?')} → <b>${esc(g?g.name:'?')}</b><br><em>รอบ ${l.round}${l.void?' · ยกเลิก: '+esc(l.why):''}</em></span><em>${hm(l.t)}</em></li>`}).join('')||'<li><span></span><em>ยังไม่มีผล</em><span></span></li>';
+  let k=0;$('log').innerHTML=v.map(l=>{const p=P(l.pid),g=G(l.gid);if(!l.void)k++;return `<li class="${l.void?'void':''}"><span class="n">${l.void?'✕':k+'.'}</span><span>${esc(p?p.name:'?')} → <b>${esc(g?g.name:'?')}</b><br><em>ชุด ${esc(g?setOf(g):'?')} · รอบ ${l.round}${l.void?' · ยกเลิก: '+esc(l.why):''}</em></span><em>${hm(l.t)}</em></li>`}).join('')||'<li><span></span><em>ยังไม่มีผล</em><span></span></li>';
   $('go').disabled=!L||busy||!lg.length||!el.length;
   $('go').textContent=!L?'🔒 ล็อกรายการก่อน':(!lg.length||!el.length)?'🎉 สุ่มครบแล้ว':'🎲 สุ่ม';
   $('voidLast').disabled=!L||busy||!valid().length;
@@ -343,13 +350,13 @@ async function drawOne(){
   if(busy)return;const el=eligible(),lg=leftG();if(!S.locked||!el.length||!lg.length)return;
   busy=true;renderAll();audio();startMusic();$('banner').textContent='';
   const winner=el[rnd(el.length)];
-  const gift=S.mode==='A'?lg[rnd(lg.length)]:lg[0];
+  const cs=curSet(),lc=leftCur();const gift=S.mode==='A'?lc[rnd(lc.length)]:lc[0];
   if(S.mode==='B'){
-    gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ของขวัญชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
+    gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
     reel.label='ใครจะได้?';duck(true);await wait(900);
     await spinNames(el,winner,4600);$('boxP').classList.remove('on');reel.label='ผู้โชคดีคือ…';
   }else{
-    reel.label='ใครจะได้?';gshow={name:'?',img:null,emoji:'🎁',label:'ได้ของขวัญอะไร?',shake:false};paintStage();duck(true);
+    reel.label='ใครจะได้?';gshow={name:'?',img:null,emoji:'🎁',label:`ชุด ${cs} · ได้ของขวัญอะไร?`,shake:false};paintStage();duck(true);
     await spinNames(el,winner,4200);$('boxP').classList.remove('on');reel.label='ผู้โชคดี';paintStage();
     await wait(600);$('boxG').classList.add('on');gshow.shake=true;gshow.label='เปิดกล่อง…';paintStage();
     for(let i=0;i<16;i++){drum();await wait(110-i*3)}
@@ -360,7 +367,7 @@ async function drawOne(){
   $('banner').textContent=`🎉 ${winner.name} ได้ ${gift.name}!`;
   busy=false;renderAll();
   if(!leftG().length||!eligible().length){$('msg').textContent='สุ่มครบทุกชิ้นแล้ว 🎉 ขอบคุณทุกคนครับ';setTimeout(()=>{stopMusic();burst(260);fanfare()},2500);if(recOn)setTimeout(stopRec,7000)}
-  else $('msg').textContent=`เหลือของขวัญ ${leftG().length} ชิ้น · กด "สุ่ม" รายต่อไป`;
+  else $('msg').textContent=curSet()!==cs?`ชุด ${cs} หมดแล้ว 🎉 ต่อไปสุ่มชุด ${curSet()} · เหลือ ${leftG().length} ชิ้น`:`ชุด ${cs} เหลือ ${leftCur().length} ชิ้น · รวมเหลือ ${leftG().length} ชิ้น · กด "สุ่ม" รายต่อไป`;
 }
 $('go').onclick=drawOne;
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();drawOne()}});
@@ -371,7 +378,7 @@ $('voidNo').onclick=()=>{$('voidBox').hidden=true};
 $('voidOk').onclick=()=>{const w=$('voidWhy').value.trim();if(!w){$('voidWhy').placeholder='ต้องใส่เหตุผลก่อน';return}
   const l=[...S.log].reverse().find(x=>!x.void);if(l){l.void=true;l.why=w}$('voidWhy').value='';$('voidBox').hidden=true;renderAll();$('msg').textContent='ยกเลิกรายการล่าสุดแล้ว (บันทึกเหตุผลไว้ในผล) ของขวัญชิ้นนั้นกลับเข้ากองแล้ว'};
 
-$('copy').onclick=async()=>{let k=0;const txt=`ผลสุ่มของขวัญปีใหม่ · รหัส ${S.code} · ล็อก ${stamp(new Date(S.lockedAt))} น.\n`+S.log.map(l=>{const p=P(l.pid),g=G(l.gid);return l.void?`✕ ${p.name} → ${g.name} (ยกเลิก: ${l.why})`:`${++k}. ${p.name} → ${g.name} (${hm(l.t)})`}).join('\n');
+$('copy').onclick=async()=>{let k=0;const txt=`ผลสุ่มของขวัญปีใหม่ · รหัส ${S.code} · ล็อก ${stamp(new Date(S.lockedAt))} น.\n`+S.log.map(l=>{const p=P(l.pid),g=G(l.gid);return l.void?`✕ ${p.name} → ${g.name} (ยกเลิก: ${l.why})`:`${++k}. ${p.name} → [ชุด ${setOf(g)}] ${g.name} (${hm(l.t)})`}).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copied').textContent='คัดลอกแล้ว'}catch(e){$('copied').textContent='คัดลอกไม่ได้ในหน้านี้'}};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('msg').textContent='หน้านี้เปิดเต็มจอไม่ได้ ใช้ปุ่มเต็มจอของเบราว์เซอร์แทน'}};
 
