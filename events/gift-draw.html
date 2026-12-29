@@ -30,8 +30,8 @@ header h1 span{color:var(--gold)}
 #seal b{color:var(--gold);font-size:18px;letter-spacing:1px}
 </style>
 <header><div class="wrap">
-  <h1>🎁 สุ่มของขวัญ<span>ปีใหม่</span></h1>
-  <div id="seal">ยังไม่ล็อกรายการ</div>
+  <div><a href="gifts.html" style="color:var(--mut);font-size:14px;text-decoration:none">‹ รายการงาน</a><h1>🎁 สุ่มของขวัญ<span>ปีใหม่</span></h1><div id="evName" style="color:var(--gold);font-weight:700"></div></div>
+  <div><div id="seal">ยังไม่ล็อกรายการ</div><div id="syncMsg" style="font-size:13px;color:var(--mut);text-align:end"></div></div>
 </div></header>
 
 <style>
@@ -183,11 +183,14 @@ header h1 span{color:var(--gold)}
   <div class="note">กติกา: ทุกคนได้ของขวัญคนละ 1 ชิ้นก่อน ถ้าของยังเหลือ จะเริ่มรอบใหม่โดยทุกคนกลับมาลุ้นอีกครั้ง จนของขวัญหมด · ข้อมูลเก็บไว้ในเครื่องนี้</div>
 </section>
 
+<script src="ev-common.js"></script>
 <script>
 {
+const EID=new URLSearchParams(location.search).get('e')||'';
+if(!EID)location.replace('gifts.html');
 const PHOTOS={};
 const BASE=[];
-const KEY='pea_gift_draw_pub_v1';
+const KEY='pea_gift_draw_ev_'+EID;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -205,7 +208,7 @@ let S;
 const fresh=()=>({people:BASE.map((p,i)=>({id:'p'+i,name:p[0],pos:p[1],on:true})),gifts:[],mode:'A',locked:false,code:'',lockedAt:0,log:[]});
 const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.people)return d}catch(e){}return null};
 let saveWarned=false;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;$('msg').textContent='รูปของขวัญเยอะเกินกว่าจะเก็บในเครื่อง ห้ามรีเฟรชหน้านี้ระหว่างงาน'}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()};
 const P=id=>S.people.find(p=>p.id===id),G=id=>S.gifts.find(g=>g.id===id);
 const valid=()=>S.log.filter(l=>!l.void);
 const act=()=>S.people.filter(p=>p.on);
@@ -259,9 +262,7 @@ let pullArm=0;$('pullR').onclick=()=>{if(S.locked)return;if(S.people.length&&Dat
 $('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
 $('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:'ผู้ร่วมงาน',on:true});$('addPName').value='';save();renderAll()});
-function shrink(f,cb){const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{const m=360,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};
-  im.onerror=()=>{URL.revokeObjectURL(url);$('lockMsg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'};im.src=url}
+function shrink(f,cb){EV.shrink(f).then(cb).catch(e=>{$('lockMsg').textContent=e.message})}
 let pendingPic='';
 // วางรูปจากคลิปบอร์ด (Ctrl+V / กดค้างแล้ววาง) หรือลากรูปมาวาง
 function takeImg(f,gid){if(!f||S.locked)return;shrink(f,u=>{const g=gid&&G(gid);if(g){g.img=u;save();renderAll();$('lockMsg').textContent='ใส่รูปให้ '+g.name+' แล้ว'}else{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓';$('lockMsg').textContent='วางรูปแล้ว พิมพ์ชื่อของขวัญแล้วกด "เพิ่มของขวัญ"'}})}
@@ -393,6 +394,7 @@ async function drawOne(){
   busy=true;renderAll();audio();startMusic();$('banner').textContent='';
   const winner=el[rnd(el.length)];
   const cs=curSet(),lc=leftCur();const gift=S.mode==='A'?lc[rnd(lc.length)]:lc[0];
+  S.live={seq:((S.live&&S.live.seq)||0)+1,phase:'spin',set:cs,t:Date.now()};if(S.mode==='B')S.live.gid=gift.id;save();
   if(S.mode==='B'){
     gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
     reel.label='ใครจะได้?';duck(true);await wait(900);
@@ -405,6 +407,7 @@ async function drawOne(){
     gshow={name:gift.name,img:gift.img,emoji:'🎁',label:'ได้ของขวัญ',shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);$('boxG').classList.remove('on');
   }
   S.log.push({pid:winner.id,gid:gift.id,round:roundNo(),t:Date.now()});
+  S.live={seq:S.live.seq,phase:'result',pid:winner.id,gid:gift.id,set:cs,t:Date.now()};
   duck(false);fanfare();burst(160);
   $('banner').textContent=`🎉 ${winner.name} ได้ ${gift.name}!`;
   busy=false;renderAll();
@@ -489,10 +492,61 @@ $('rec').onclick=()=>{
 };
 $('recSave').onclick=saveVideo;
 
-const start=d=>{S=(d&&d.people)?d:(load()||fresh());resetStage();renderAll()};
+
+// ===== เชื่อมกับระบบ: งานนี้เก็บในระบบลงเวลา ทุกคนเห็นของขวัญ ดูสด และดูผลได้ =====
+let synced=null,syncing=false,again=false,serverV=-1,syncT=0;
+function stObj(){return{locked:!!S.locked,test:!!S.test,code:S.code||'',lockedAt:S.lockedAt||0,log:S.log||[],notes:S.notes||[],live:S.live||{},
+  peopleState:Object.fromEntries(S.people.map(p=>[p.id,{on:!!p.on,out:!!p.out}])),giftsOut:Object.fromEntries(S.gifts.filter(g=>g.out).map(g=>[g.id,1])),
+  status:!S.locked?'prep':(leftG().length&&eligible().length?'live':'done')}}
+function snap(){return{cfg:JSON.stringify({people:S.people.map(p=>({id:p.id,name:p.name,pos:p.pos||'',on:!!p.on})),mode:S.mode}),
+  gifts:Object.fromEntries(S.gifts.map(g=>[g.id,{name:g.name,set:setOf(g),by:g.by||'',img:g.img?g.img.length+':'+g.img.slice(-32):''}])),
+  order:S.gifts.map(g=>g.id).join(','),st:JSON.stringify(stObj())}}
+function syncMsg(t,bad){const el=$('syncMsg');if(el){el.textContent=t;el.style.color=bad?'var(--red)':'var(--mut)'}}
+function scheduleSync(){if(!EID||!synced)return;clearTimeout(syncT);syncT=setTimeout(doSync,busy?30:400)}
+async function doSync(){
+  if(!EID||!synced)return;if(syncing){again=true;return}syncing=true;
+  try{do{again=false;const cur=snap();const srvLocked=JSON.parse(synced.st).locked;
+    if(!srvLocked){
+      for(const id of Object.keys(synced.gifts))if(!cur.gifts[id]){await EV.api('delGift',{eventId:EID,giftId:id});delete synced.gifts[id]}
+      for(const id of Object.keys(cur.gifts)){const g=G(id),o=synced.gifts[id],c=cur.gifts[id];if(!g)continue;
+        if(!o)await EV.api('addGift',{eventId:EID,giftId:id,name:g.name,by:g.by||'',set:setOf(g),img:g.img||''});
+        else if(o.name!==c.name||o.set!==c.set||o.by!==c.by||o.img!==c.img){const d={eventId:EID,giftId:id,name:g.name,set:setOf(g),by:g.by||''};if(o.img!==c.img)d.img=g.img||'';await EV.api('updGift',d)}
+        synced.gifts[id]=c}
+      if(cur.order!==synced.order){await EV.api('order',{eventId:EID,ids:S.gifts.map(g=>g.id)});synced.order=cur.order}
+      if(cur.cfg!==synced.cfg){await EV.api('config',Object.assign({eventId:EID},JSON.parse(cur.cfg)));synced.cfg=cur.cfg}
+    }
+    if(cur.st!==synced.st){const r=await EV.api('state',{eventId:EID,s:JSON.parse(cur.st)});if(r.v)serverV=r.v;synced.st=cur.st}
+    syncMsg('บันทึกในระบบแล้ว ✓ '+EV.hm(Date.now()));
+  }while(again)}catch(err){syncMsg('บันทึกไม่สำเร็จ: '+err.message+' · จะลองใหม่',true);setTimeout(scheduleSync,5000)}finally{syncing=false}
+}
+async function evInit(){
+  syncMsg('กำลังโหลดงานจากระบบ…');
+  try{const j=await EV.api('get',{eventId:EID});
+    if(!j.org){location.replace('gift-live.html?e='+encodeURIComponent(EID));return}
+    const e=j.ev;let imgs={};if(e.gifts.some(g=>g.hasImg))imgs=(await EV.api('imgs',{eventId:EID})).imgs||{};
+    S={eventId:EID,name:e.name,people:e.people.map(p=>({id:p.id,name:p.name,pos:p.pos,on:!!p.on,out:!!p.out})),
+      gifts:e.gifts.map(g=>({id:g.id,name:g.name,by:g.by||'',set:g.set||'A',img:imgs[g.id]||'',out:!!g.out,addedBy:g.addedBy})),
+      mode:e.mode||'A',locked:!!e.locked,test:!!e.test,code:e.code||'',lockedAt:e.lockedAt||0,log:e.log||[],notes:e.notes||[],live:e.live||{}};
+    serverV=e.v;synced=snap();$('evName').textContent=e.name;document.title=e.name+' · กดสุ่ม';resetStage();renderAll();
+    syncMsg('เชื่อมกับระบบแล้ว ✓ ทุกคนดูสดได้ที่หน้ารายการงาน');
+  }catch(err){syncMsg(err.message,true)}
+}
+// ระหว่างเตรียมงาน ดึงของขวัญที่คนอื่นส่งเข้ามาทุก 6 วินาที
+async function pullGifts(){
+  if(!EID||!synced||S.locked||syncing||busy)return;if(JSON.stringify(snap())!==JSON.stringify(synced))return;
+  try{const j=await EV.api('get',{eventId:EID});const e=j.ev;if(e.v===serverV||syncing||JSON.stringify(snap())!==JSON.stringify(synced))return;serverV=e.v;
+    if(e.locked)return;
+    const loc={};S.gifts.forEach(g=>loc[g.id]=g);const need=e.gifts.filter(g=>!loc[g.id]&&g.hasImg).map(g=>g.id);
+    const imgs=need.length?((await EV.api('imgs',{eventId:EID,ids:need})).imgs||{}):{};
+    S.gifts=e.gifts.map(g=>{const l=loc[g.id];return{id:g.id,name:g.name,by:g.by||'',set:g.set||'A',img:l?l.img:(imgs[g.id]||''),out:!!g.out,addedBy:g.addedBy}});
+    synced=snap();renderAll();
+  }catch(e){}
+}
+setInterval(pullGifts,6000);
+const start=d=>{S=(d&&d.people)?d:(load()||fresh());resetStage();renderAll();evInit()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-setTimeout(()=>loadRoster(!S.people.length&&!S.locked),300);
+setTimeout(()=>loadRoster(false),300);
 }
 </script>
 <script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>

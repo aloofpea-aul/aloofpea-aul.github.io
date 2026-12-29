@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>งานสุ่มของขวัญ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1033;--bg2:#171b4d;--pan:#1f2460;--line:#343a85;--ink:#fff;--mut:#b9bde8;--gold:#ffc83d;--red:#ff3d6e;--sky:#4dd4ff;--green:#2e7d32}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif}
+a{color:inherit}
+button,.btn{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700;color:var(--ink);background:var(--line);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+header{background:linear-gradient(90deg,#3b0a5c,#0d1033 60%);border-bottom:3px solid var(--gold)}
+.wrap{max-width:900px;margin:auto;padding:0 16px}
+header .wrap{padding-block:16px}
+h1{margin:0;font-size:clamp(26px,5vw,38px);line-height:1.15}
+h1 span{color:var(--gold)}
+header p{margin:4px 0 0;color:var(--mut)}
+.new{background:var(--bg2);border:2px dashed var(--gold);border-radius:16px;padding:14px;margin:18px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.new input{flex:1 1 240px}
+.new b{flex:1 1 100%}
+#list{display:grid;gap:12px;margin:18px 0 40px}
+.card{background:var(--bg2);border-radius:18px;padding:14px 16px;border:2px solid var(--line)}
+.card.live{border-color:var(--red)}
+.card h2{margin:4px 0 2px;font-size:21px}
+.card .meta{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:10px;padding:1px 10px}
+.t-prep{background:#c98a00}.t-live{background:var(--red)}.t-done{background:var(--green)}.t-test{background:var(--sky);color:#00202b;margin-inline-start:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.y{background:var(--gold);color:#2a1a00}.r{background:var(--red)}
+.del{background:transparent;color:var(--mut);font-size:14px;min-height:36px}
+#msg{color:var(--mut);min-height:1.5em;margin-top:10px}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>🎁 งานสุ่ม<span>ของขวัญ</span></h1>
+  <p>เลือกงาน เพื่อร่วมใส่ของขวัญ ดูการสุ่มสด หรือดูผลย้อนหลัง</p>
+</div></header>
+<main class="wrap">
+  <form class="new" id="newF" hidden>
+    <b>＋ สร้างงานใหม่ (ผู้จัดงาน)</b>
+    <input id="newName" placeholder="ชื่องาน เช่น ปีใหม่ 2570 รอบเช้า" maxlength="80" autocomplete="off">
+    <button class="y" type="submit">สร้างงาน</button>
+  </form>
+  <div id="msg"></div>
+  <div id="list"><div class="empty">กำลังโหลดรายการงาน…</div></div>
+</main>
+<script src="ev-common.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=EV.esc;
+let ORG=false;
+async function load(){
+  try{
+    const j=await EV.api('list');ORG=j.org;$('newF').hidden=!ORG;
+    const ev=j.events||[];
+    $('list').innerHTML=ev.length?ev.map(e=>{
+      const st=e.status||'prep';
+      const view=`gift-live.html?e=${encodeURIComponent(e.id)}`,org=`gift-draw.html?e=${encodeURIComponent(e.id)}`;
+      const main=st==='prep'?`<a class="btn y" href="${view}">🎁 ร่วมใส่ของขวัญ</a>`:st==='live'?`<a class="btn r" href="${view}">🔴 ดูการสุ่มสด</a>`:`<a class="btn" href="${view}">📋 ดูผล</a>`;
+      const meta=st==='prep'?`ของขวัญ ${e.gifts} ชิ้น · ผู้ร่วม ${e.people} คน`:st==='live'?`สุ่มแล้ว ${e.done} · เหลือ ${e.left} ชิ้น`:`ผล ${e.done} รายการ${e.code?' · รหัส '+E(e.code):''}`;
+      return `<div class="card ${st}"><span class="tag t-${st}">${st==='live'?'● ':''}${EV.statusTxt[st]||st}</span>${e.test?'<span class="tag t-test">ทดลอง</span>':''}
+        <h2>${E(e.name)}</h2><div class="meta">${meta} · แก้ล่าสุด ${e.updatedAt?EV.stamp(e.updatedAt):'-'}</div>
+        <div class="acts">${main}${ORG?`<a class="btn" href="${org}">⚙️ จัดงาน / กดสุ่ม</a><button class="del" data-del="${E(e.id)}">ลบงาน</button>`:''}</div></div>`}).join(''):'<div class="empty">ยังไม่มีงาน'+(ORG?' · สร้างงานใหม่ด้านบนได้เลย':'')+'</div>';
+    $('msg').textContent='';
+  }catch(e){$('list').innerHTML='';$('msg').textContent=e.message}
+}
+$('newF').addEventListener('submit',async e=>{e.preventDefault();const n=$('newName').value.trim();if(!n){$('newName').focus();return}
+  $('msg').textContent='กำลังสร้างงาน…';try{const j=await EV.api('create',{name:n});location.href='gift-draw.html?e='+encodeURIComponent(j.ev.id)}catch(err){$('msg').textContent=err.message}});
+$('list').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='กดอีกครั้งเพื่อลบ';setTimeout(()=>{b.dataset.armed='';b.textContent='ลบงาน'},3500);return}
+  try{await EV.api('del',{eventId:b.dataset.del});load()}catch(err){$('msg').textContent=err.message}});
+load();setInterval(()=>{if(!document.hidden)load()},20000);
+}
+</script>
+<script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>งานสุ่มของขวัญ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1033;--bg2:#171b4d;--pan:#1f2460;--line:#343a85;--ink:#fff;--mut:#b9bde8;--gold:#ffc83d;--red:#ff3d6e;--sky:#4dd4ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,.btn{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700;color:var(--ink);background:var(--line);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+header{background:linear-gradient(90deg,#3b0a5c,#0d1033 60%);border-bottom:3px solid var(--gold)}
+.wrap{max-width:760px;margin:auto;padding:0 16px}
+header .wrap{padding-block:12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(22px,4.6vw,32px);line-height:1.15}
+#sub{color:var(--mut);font-size:14px}
+#sub b{color:var(--gold)}
+.back{font-size:14px;color:var(--mut);text-decoration:none}
+.y{background:var(--gold);color:#2a1a00}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:10px;padding:1px 10px;background:var(--sky);color:#00202b}
+#msg{color:var(--mut);min-height:1.4em;text-align:center;margin:8px 0}
+section{margin:14px 0 30px}
+h2{font-size:21px;margin:0 0 8px}
+.pan{background:var(--bg2);border-radius:18px;padding:14px}
+/* ร่วมใส่ของขวัญ */
+.photo{position:relative;border:2px dashed var(--gold);border-radius:14px;height:150px;display:grid;place-items:center;color:var(--gold);overflow:hidden;cursor:pointer;margin-bottom:10px;text-align:center}
+.photo img{width:100%;height:100%;object-fit:contain;background:#0006}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.f{display:grid;gap:8px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}
+label small{color:var(--mut);display:block;font-size:13px}
+.pile{display:grid;gap:8px;margin-top:8px}
+.gi{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--pan);border-radius:12px;padding:8px}
+.gi i{width:56px;height:56px;border-radius:10px;background:#0004;display:grid;place-items:center;font-size:26px;font-style:normal;overflow:hidden}
+.gi i img{width:100%;height:100%;object-fit:cover}
+.gi small{color:var(--mut);display:block;font-size:13px}
+.gi .del{background:transparent;color:var(--mut);min-height:36px;font-size:14px}
+.sethead{font-weight:800;color:var(--gold);margin-top:8px}
+/* สด */
+.stage{text-align:center}
+.ava{width:min(200px,52vw);aspect-ratio:1;border-radius:50%;margin:8px auto;border:6px solid var(--gold);display:grid;place-items:center;font-size:76px;font-weight:800;background:var(--pan);overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+#lName{font-size:clamp(26px,7vw,40px);font-weight:800;line-height:1.15;min-height:1.2em}
+.gbox{width:min(170px,44vw);aspect-ratio:1;border-radius:16px;margin:12px auto 6px;border:5px solid var(--red);display:grid;place-items:center;font-size:90px;background:var(--pan);overflow:hidden}
+.gbox img{width:100%;height:100%;object-fit:cover}
+.gbox.shake{animation:sh .45s infinite}
+@keyframes sh{25%{transform:rotate(-8deg) scale(1.04)}75%{transform:rotate(8deg) scale(1.04)}}
+#lGift{font-size:clamp(22px,6vw,32px);font-weight:800;color:var(--gold);min-height:1.2em}
+#lInfo{color:var(--mut);font-size:15px}
+.feed div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.feed em{font-style:normal;color:var(--mut);font-size:13px;white-space:nowrap}
+#sound{position:fixed;right:12px;bottom:12px;z-index:5;box-shadow:0 4px 14px #0008}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+/* ผล */
+.res div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);align-items:center}
+.res .n{color:var(--gold);font-weight:800;min-width:2em}
+.res em{font-style:normal;color:var(--mut);font-size:13px}
+.res .void{opacity:.5;text-decoration:line-through}
+.res .me{background:#ffc83d22;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><a class="back" href="gifts.html">‹ รายการงาน</a><h1 id="title">งานสุ่มของขวัญ</h1></div>
+  <div id="sub"></div>
+</div></header>
+<main class="wrap">
+  <div id="msg">กำลังโหลด…</div>
+
+  <section id="vPrep" hidden>
+    <div class="pan">
+      <h2>🎁 ร่วมใส่ของขวัญ</h2>
+      <form class="f" id="giftF">
+        <label class="photo" id="photoBox"><span id="photoT">📷 แตะเพื่อถ่ายรูปหรือเลือกรูปของขวัญ<br><small style="color:var(--mut)">หรือคัดลอกรูปแล้ววางในหน้านี้</small></span><input type="file" accept="image/*" id="gPic" aria-label="รูปของขวัญ"></label>
+        <label><small>ชื่อของขวัญ</small><input id="gName" maxlength="80" placeholder="เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"></label>
+        <div class="f2">
+          <label><small>ผู้ให้</small><input id="gBy" maxlength="60" autocomplete="off"></label>
+          <label><small>ชุด</small><input id="gSet" maxlength="20" value="A" list="setList" autocomplete="off"></label>
+        </div>
+        <datalist id="setList"></datalist>
+        <button class="y" type="submit" id="gGo">ส่งของขวัญเข้ากอง</button>
+      </form>
+    </div>
+    <h2 style="margin-top:18px">ของขวัญในกองตอนนี้ <span id="pileN" style="color:var(--gold)"></span></h2>
+    <div class="pile" id="pile"></div>
+  </section>
+
+  <section id="vLive" hidden>
+    <div class="stage pan">
+      <div id="lInfo"></div>
+      <div class="ava" id="lAva">?</div>
+      <div id="lName">รอผู้จัดงานกดสุ่ม…</div>
+      <div class="gbox" id="lBox">🎁</div>
+      <div id="lGift"></div>
+    </div>
+    <h2 style="margin-top:16px">ผลล่าสุด</h2>
+    <div class="pan feed" id="feed"></div>
+  </section>
+
+  <section id="vDone" hidden>
+    <div class="pan" id="doneHead"></div>
+    <div style="display:flex;gap:8px;margin:12px 0"><input id="q" placeholder="🔍 ค้นชื่อ หรือชื่อของขวัญ" autocomplete="off"><button id="copy">คัดลอกผล</button></div>
+    <div class="pan res" id="res"></div>
+  </section>
+</main>
+<button id="sound">🔇 เปิดเสียง</button>
+<canvas id="fx"></canvas>
+<script src="ev-common.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=EV.esc;
+const EID=new URLSearchParams(location.search).get('e')||'';
+let EVD=null,LIVE=null,IMGS={},view='',lastV=-1,me=EV.me();
+if(!EID){location.href='gifts.html'}
+$('gBy').value=me;
+
+async function getEv(){const j=await EV.api('get',{eventId:EID});EVD=j.ev;$('title').textContent=EVD.name;document.title=EVD.name;return EVD}
+async function getImgs(ids){ids=ids.filter(id=>!(id in IMGS));if(!ids.length)return;try{const j=await EV.api('imgs',{eventId:EID,ids});Object.assign(IMGS,j.imgs);ids.forEach(id=>{if(!(id in IMGS))IMGS[id]=''})}catch(e){}}
+const P=id=>(EVD&&EVD.people||[]).find(p=>p.id===id);
+const G=id=>(EVD&&EVD.gifts||[]).find(g=>g.id===id);
+function show(v){if(view===v)return;view=v;['vPrep','vLive','vDone'].forEach(s=>$(s).hidden=s!=='v'+v[0].toUpperCase()+v.slice(1))}
+
+// ---------- เตรียมงาน: ร่วมใส่ของขวัญ ----------
+let pic='';
+async function takePic(f){if(!f)return;try{pic=await EV.shrink(f);$('photoBox').querySelector('span').innerHTML=`<img src="${pic}" alt="">`}catch(e){$('msg').textContent=e.message}}
+$('gPic').addEventListener('change',e=>{takePic(e.target.files&&e.target.files[0]);e.target.value=''});
+document.addEventListener('paste',e=>{if(view!=='prep')return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type&&i.type.indexOf('image/')===0);if(!it)return;e.preventDefault();takePic(it.getAsFile())});
+$('giftF').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim();if(!n){$('gName').focus();$('msg').textContent='ใส่ชื่อของขวัญก่อน';return}
+  $('gGo').disabled=true;$('msg').textContent='กำลังส่ง…';
+  try{const j=await EV.api('addGift',{eventId:EID,name:n,by:$('gBy').value.trim()||me,set:$('gSet').value.trim()||'A',img:pic});EVD=j.ev;if(pic)IMGS[j.giftId]=pic;
+    pic='';$('gName').value='';$('photoBox').querySelector('span').innerHTML='📷 แตะเพื่อถ่ายรูปหรือเลือกรูปของขวัญ<br><small style="color:var(--mut)">หรือคัดลอกรูปแล้ววางในหน้านี้</small>';
+    $('msg').textContent='ส่ง "'+n+'" เข้ากองแล้ว ขอบคุณครับ 🎉';renderPile()}
+  catch(err){$('msg').textContent=err.message}finally{$('gGo').disabled=false}});
+function renderPile(){
+  const gs=EVD.gifts||[];$('pileN').textContent=`(${gs.length} ชิ้น)`;
+  const sets=[...new Set(gs.map(g=>g.set||'A'))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
+  $('setList').innerHTML=sets.map(s=>`<option value="${E(s)}">`).join('');
+  $('pile').innerHTML=sets.map(s=>`<div class="sethead">ชุด ${E(s)}</div>`+gs.filter(g=>(g.set||'A')===s).map(g=>`<div class="gi"><i>${IMGS[g.id]?`<img src="${IMGS[g.id]}" alt="">`:'🎁'}</i><div><b>${E(g.name)}</b><small>โดย ${E(g.by||g.addedBy||'-')}</small></div>${g.addedBy===me?`<button class="del" data-del="${E(g.id)}">ลบ</button>`:''}</div>`).join('')).join('')||'<div style="color:var(--mut)">ยังไม่มีของขวัญ เป็นคนแรกเลย!</div>';
+  getImgs(gs.filter(g=>g.hasImg).map(g=>g.id)).then(()=>{if(view==='prep')$('pile').querySelectorAll('.gi').forEach(()=>{});});
+}
+$('pile').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ยืนยัน?';setTimeout(()=>{b.dataset.armed='';b.textContent='ลบ'},3000);return}
+  try{const j=await EV.api('delGift',{eventId:EID,giftId:b.dataset.del});EVD=j.ev;renderPile()}catch(err){$('msg').textContent=err.message}});
+
+// ---------- เสียง + พลุ ----------
+let AC=null,soundOn=false;
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 เสียง: เปิด':'🔇 เปิดเสียง';if(soundOn&&!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()};
+function tone(n,t,d,v,type){if(!AC||!soundOn)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=440*Math.pow(2,(n-69)/12);o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}
+const tick=()=>{if(AC)tone(96,AC.currentTime,.03,.08,'square')};
+function fanfare(){if(!AC)return;const t=AC.currentTime+.03;[[60,64,67],[62,65,69],[64,67,71],[72,76,79,84]].forEach((c,i)=>c.forEach(n=>tone(n,t+i*.16,i===3?1.3:.14,.08,'sawtooth')))}
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],fxRaf=0;const sizeFx=()=>{fx.width=innerWidth;fx.height=innerHeight};addEventListener('resize',sizeFx);sizeFx();
+function burst(n){const C=['#ffc83d','#ff3d6e','#4dd4ff','#7dff8a','#fff','#c77dff'];for(let i=0;i<n;i++)parts.push({x:Math.random(),y:-.05-Math.random()*.3,vx:(Math.random()-.5)*.004,vy:.003+Math.random()*.006,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:C[i%6],s:6+Math.random()*8,l:1});if(!fxRaf)loop()}
+function loop(){fc.clearRect(0,0,fx.width,fx.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.004;fc.save();fc.translate(p.x*fx.width,p.y*fx.height);fc.rotate(p.r);fc.globalAlpha=Math.max(0,Math.min(1,p.l*2));fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()});parts=parts.filter(p=>p.y<1.1&&p.l>0);fxRaf=parts.length?requestAnimationFrame(loop):0}
+
+// ---------- ดูสด ----------
+let seqSeen=null,spinT=0;
+function setAva(name){$('lAva').innerHTML=name?EV.avHTML(name):'?';$('lAva').style.background=name?EV.avCol(name):'';$('lName').textContent=name||'…'}
+function setGift(gid,name,label){const im=gid&&IMGS[gid];$('lBox').innerHTML=im?`<img src="${im}" alt="">`:'🎁';$('lGift').textContent=name?(label||'🎁 ได้ ')+name:''}
+function startSpin(){stopSpin();const ppl=(EVD&&EVD.people||[]).filter(p=>p.on);if(!ppl.length)return;let i=0;spinT=setInterval(()=>{setAva(ppl[Math.floor(Math.random()*ppl.length)].name);tick()},90);$('lBox').classList.add('shake');setGift('','')}
+function stopSpin(){clearInterval(spinT);spinT=0;$('lBox').classList.remove('shake')}
+async function onLive(lv){
+  const L=lv.live||{};
+  $('lInfo').innerHTML=`${lv.test?'<span class="tag">🧪 ทดลอง</span> ':''}สุ่มแล้ว ${lv.done} · เหลือ ${lv.left} ชิ้น${L.set?' · ชุด '+E(L.set):''} · 👀 ดูอยู่ ${lv.viewers||1} คน`;
+  $('feed').innerHTML=(lv.feed||[]).map(f=>`<div><span>${f.n}. ${E(f.name)} → <b>${E(f.gift)}</b></span><em>ชุด ${E(f.set)} · ${EV.hm(f.t)}</em></div>`).join('')||'<div style="color:var(--mut)">ยังไม่มีผล</div>';
+  if(L.seq==null)return;
+  const key=L.seq+':'+L.phase;if(key===seqSeen)return;const first=seqSeen===null;seqSeen=key;
+  if(L.phase==='spin'&&!first){startSpin();if(L.gid&&L.gift)setGift(L.gid,L.gift,'ของขวัญ: ')}
+  else if(L.phase==='result'){
+    if(L.hasImg)await getImgs([L.gid]);
+    if(spinT&&!first){await new Promise(r=>setTimeout(r,700));stopSpin()}else stopSpin();
+    setAva(L.name);setGift(L.gid,L.gift);
+    if(!first){burst(150);fanfare();if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
+  }
+}
+
+// ---------- ผล ----------
+function renderDone(){
+  const ppl={},gf={};(EVD.people||[]).forEach(p=>ppl[p.id]=p);(EVD.gifts||[]).forEach(g=>gf[g.id]=g);
+  const q=$('q').value.trim();let k=0;
+  $('doneHead').innerHTML=`${EVD.test?'<span class="tag">🧪 ทดลอง ไม่ใช่ผลจริง</span><br>':''}<b style="font-size:19px">รหัสการสุ่ม <span style="color:var(--gold)">${E(EVD.code||'-')}</span></b><br><span style="color:var(--mut)">ล็อกเมื่อ ${EVD.lockedAt?EV.stamp(EVD.lockedAt):'-'} · ผล ${(EVD.log||[]).filter(l=>!l.void).length} รายการ · ผลแก้ไขไม่ได้</span>`;
+  const rows=(EVD.log||[]).map(l=>{const p=ppl[l.pid]||{},g=gf[l.gid]||{};if(!l.void)k++;return {l,p,g,n:l.void?'✕':k+'.'}});
+  const html=rows.filter(r=>!q||(r.p.name||'').includes(q)||(r.g.name||'').includes(q)).map(r=>`<div class="${r.l.void?'void':''} ${r.p.name&&me&&r.p.name.includes(me)?'me':''}"><span class="n">${r.n}</span><span>${E(r.p.name||'?')} → <b>${E(r.g.name||'?')}</b><br><em>ชุด ${E(r.g.set||'A')}${r.l.void?' · ยกเลิก: '+E(r.l.why||''):''}</em></span><em>${EV.hm(r.l.t)}</em></div>`).join('');
+  const notes=(EVD.notes||[]).map(n=>`<div style="opacity:.75"><span class="n">ⓘ</span><span>${E(n.text)}</span><em>${EV.hm(n.t)}</em></div>`).join('');
+  $('res').innerHTML=(html+(q?'':notes))||'<div style="color:var(--mut)">ไม่พบ</div>';
+}
+$('q').addEventListener('input',renderDone);
+$('copy').onclick=async()=>{const ppl={},gf={};(EVD.people||[]).forEach(p=>ppl[p.id]=p);(EVD.gifts||[]).forEach(g=>gf[g.id]=g);let k=0;
+  const t=`ผลสุ่มของขวัญ · ${EVD.name}${EVD.test?' (ทดลอง)':''} · รหัส ${EVD.code}\n`+(EVD.log||[]).filter(l=>!l.void).map(l=>`${++k}. ${(ppl[l.pid]||{}).name} → [ชุด ${(gf[l.gid]||{}).set||'A'}] ${(gf[l.gid]||{}).name}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='คัดลอกแล้ว ✓'}catch(e){$('copy').textContent='คัดลอกไม่ได้'}};
+
+// ---------- วนตรวจสถานะ ----------
+let polling=false;
+async function poll(){
+  if(polling||document.hidden)return;polling=true;
+  try{
+    const j=await EV.api('live',{eventId:EID});const lv=j.live;LIVE=lv;
+    $('sub').innerHTML=`${lv.test?'<span class="tag">🧪 ทดลอง</span> ':''}${EV.statusTxt[lv.status]||''}${lv.code?' · รหัส <b>'+E(lv.code)+'</b>':''}`;
+    const st=!lv.locked?'prep':lv.status==='done'?'done':'live';
+    if(st==='prep'){if(lv.v!==lastV||!EVD){await getEv();lastV=lv.v;renderPile()}show('prep');$('msg').textContent=$('msg').textContent==='กำลังโหลด…'?'':$('msg').textContent}
+    else if(st==='live'){if(!EVD||lv.v!==lastV&&view!=='live'){await getEv();lastV=lv.v;getImgs((EVD.gifts||[]).filter(g=>g.hasImg).map(g=>g.id))}show('live');$('msg').textContent='';await onLive(lv)}
+    else{if(lv.v!==lastV||view!=='done'){await getEv();lastV=lv.v;show('done');renderDone()}$('msg').textContent=''}
+  }catch(e){$('msg').textContent=e.message}
+  polling=false;
+}
+EV.loadPhotos();poll();
+setInterval(()=>{poll()},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+}
+</script>
+<script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
+</body>
+</html>
