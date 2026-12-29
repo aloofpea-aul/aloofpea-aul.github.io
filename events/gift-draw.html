@@ -171,7 +171,7 @@ header h1 span{color:var(--gold)}
       <h3 style="margin:0 0 6px">🎁 ของขวัญ <span id="cG" style="color:var(--gold)"></span></h3>
       <div class="glist" id="glist"></div>
       <form class="addrow" id="addG"><input id="addGName" placeholder="ชื่อของขวัญ เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"><input id="addGBy" placeholder="ผู้ให้ (ไม่ใส่ก็ได้)" autocomplete="off"><label id="addGPicL" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed var(--gold);border-radius:10px;cursor:pointer">📷 <span id="addGPicT">รูปของขวัญ</span><input type="file" accept="image/*" id="addGPic" style="display:none"></label><button type="submit">เพิ่มของขวัญ</button></form>
-      <div class="note">ใส่รูปได้ 2 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม หรือแตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น (ถ่ายด้วยกล้องมือถือได้) · ใช้ ↑ ↓ จัดลำดับ (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
+      <div class="note">ใส่รูปได้ 3 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม (มือถือเลือกถ่ายรูปได้) · แตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น · หรือคัดลอกรูปแล้ววางในหน้านี้ (คอมพิวเตอร์กด Ctrl+V / ลากรูปมาวางที่ของขวัญได้) · ใช้ ↑ ↓ จัดลำดับ (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
     </div>
   </div>
   <div class="lockbar"><button id="lock">🔒 ล็อกรายการ แล้วเริ่มสุ่ม</button><button id="unlockAll" hidden>เริ่มงานใหม่ทั้งหมด</button><span id="lockMsg"></span></div>
@@ -237,6 +237,10 @@ function shrink(f,cb){const url=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{const m=360,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};
   im.onerror=()=>{URL.revokeObjectURL(url);$('lockMsg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'};im.src=url}
 let pendingPic='';
+// วางรูปจากคลิปบอร์ด (Ctrl+V / กดค้างแล้ววาง) หรือลากรูปมาวาง
+function takeImg(f,gid){if(!f||S.locked)return;shrink(f,u=>{const g=gid&&G(gid);if(g){g.img=u;save();renderAll();$('lockMsg').textContent='ใส่รูปให้ '+g.name+' แล้ว'}else{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓';$('lockMsg').textContent='วางรูปแล้ว พิมพ์ชื่อของขวัญแล้วกด "เพิ่มของขวัญ"'}})}
+document.addEventListener('paste',e=>{if(S.locked)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type&&i.type.indexOf('image/')===0);if(!it)return;e.preventDefault();takeImg(it.getAsFile(),null)});
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{const z=e.target.closest&&(e.target.closest('.gi')||e.target.closest('#addG'));if(!z||S.locked)return;e.preventDefault();if(ev==='drop'){const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(x=>x.type.indexOf('image/')===0);const btn=z.querySelector('[data-del]');takeImg(f,z.classList.contains('gi')&&btn?btn.dataset.del:null)}}));
 $('addGPic').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;shrink(f,u=>{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓'});e.target.value=''});
 $('addG').addEventListener('submit',e=>{e.preventDefault();const n=$('addGName').value.trim();if(!n){$('addGName').focus();return}S.gifts.push({id:'g'+Date.now()+rnd(999),name:n,by:$('addGBy').value.trim(),img:pendingPic});pendingPic='';$('addGPicT').textContent='รูปของขวัญ';$('addGName').value='';$('addGBy').value='';save();renderAll()});
 $('glist').addEventListener('click',e=>{
