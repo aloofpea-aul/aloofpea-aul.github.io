@@ -137,6 +137,8 @@ header h1 span{color:var(--gold)}
 .prow .del{min-height:34px;min-width:38px;padding:0 8px;background:transparent;color:var(--mut);font-size:16px}
 .prow .del:hover{background:var(--red);color:#fff}
 .plist label{display:flex;gap:8px;align-items:center;min-height:38px}
+.posin{flex:0 1 170px;min-height:34px;font-size:14px;padding:0 8px;background:transparent;border:1px dashed var(--line);color:var(--mut)}
+.posin:focus{border-style:solid;color:var(--ink)}
 .plist input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
 .plist em{font-style:normal;color:var(--mut);font-size:13px}
 .glist{display:flex;flex-direction:column;gap:8px}
@@ -168,8 +170,8 @@ header h1 span{color:var(--gold)}
       <h3 style="margin:0 0 6px">👥 ผู้ร่วมสุ่ม <span id="cP" style="color:var(--gold)"></span></h3>
       <div class="ptools"><button type="button" id="pAll">✓ เลือกทั้งหมด</button><button type="button" id="pNone">ไม่เลือกทั้งหมด</button><button type="button" id="pullR">⬇ ดึงรายชื่อจากระบบลงเวลา</button><button type="button" id="pReset">ล้างรายชื่อทั้งหมด</button></div>
       <div class="plist" id="plist"></div>
-      <textarea id="bulkP" rows="4" placeholder="วางรายชื่อทีละหลายคน บรรทัดละ 1 ชื่อ" style="width:100%;margin-top:10px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px"></textarea><button type="button" id="bulkGo" style="margin-top:6px;background:var(--gold);color:#2a1a00">เพิ่มรายชื่อทั้งหมด</button>
-      <form class="addrow" id="addP"><input id="addPName" placeholder="เพิ่มชื่อผู้ร่วมสุ่ม" autocomplete="off"><button type="submit">เพิ่ม</button></form>
+      <textarea id="bulkP" rows="4" placeholder="วางรายชื่อทีละหลายคน บรรทัดละ 1 คน · ใส่ตำแหน่งต่อท้ายด้วยเครื่องหมายจุลภาค เช่น นทีธร เชียรแก้ว, ผู้ช่วยช่าง" style="width:100%;margin-top:10px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px"></textarea><button type="button" id="bulkGo" style="margin-top:6px;background:var(--gold);color:#2a1a00">เพิ่มรายชื่อทั้งหมด</button>
+      <form class="addrow" id="addP"><input id="addPName" placeholder="เพิ่มชื่อผู้ร่วมสุ่ม" autocomplete="off"><input id="addPPos" placeholder="ตำแหน่ง (ไม่ใส่ก็ได้)" autocomplete="off" maxlength="60"><button type="submit">เพิ่ม</button></form>
     </div>
     <div>
       <h3 style="margin:0 0 6px">🎁 ของขวัญ <span id="cG" style="color:var(--gold)"></span></h3>
@@ -230,14 +232,15 @@ function renderSetup(){
   $('setup').querySelectorAll('input,button').forEach(e=>{if(e.id!=='unlockAll'&&e.id!=='unlockTop')e.disabled=L});
   $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';
   $('cP').textContent=`(${act().length} คน)`;$('cG').textContent=`(${S.gifts.length} ชิ้น)`;
-  $('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)} <em>${esc(p.pos)}</em></label>${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
+  const typing=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('posin');
+  if(!typing)$('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)}</label>${L?`<em>${esc(p.pos||'')}</em>`:`<input class="posin" data-pos="${p.id}" value="${esc(p.pos||'')}" placeholder="ใส่ตำแหน่ง" aria-label="ตำแหน่งของ ${esc(p.name)}" maxlength="60">`}${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
   $('setList').innerHTML=sets().map(x=>`<option value="${esc(x)}">`).join('');
   $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}<small>ชุด ${L?`<b style="color:var(--gold)">${esc(setOf(g))}</b>`:`<select data-set="${g.id}" aria-label="ชุดของ ${esc(g.name)}" style="min-height:30px;padding:0 6px;font-size:14px">${sets().map(x=>`<option ${x===setOf(g)?'selected':''}>${esc(x)}</option>`).join('')}</select>`}</small></div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
   $('unlockAll').hidden=!L;
   $('lockNote').hidden=!L;$('lockNote').style.display=L?'flex':'none';$('lock').hidden=L;$('testLock').hidden=L;
   $('lockMsg').textContent=L?`ล็อกแล้วเมื่อ ${stamp(new Date(S.lockedAt))} น.`:(S.gifts.length<act().length?`ของขวัญ (${S.gifts.length}) ยังน้อยกว่าคน (${act().length}) บางคนจะไม่ได้`:'');
 }
-$('plist').addEventListener('change',e=>{const p=P(e.target.dataset.p);if(p){p.on=e.target.checked;save();renderAll()}});
+$('plist').addEventListener('change',e=>{if(e.target.dataset.pos){const q=P(e.target.dataset.pos);if(q&&!S.locked){q.pos=e.target.value.trim();save();$('lockMsg').textContent='บันทึกตำแหน่งของ '+q.name+' แล้ว'}return}const p=P(e.target.dataset.p);if(p){p.on=e.target.checked;save();renderAll()}});
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b||S.locked)return;const i=S.people.findIndex(p=>p.id===b.dataset.del);if(i<0)return;const n=S.people[i].name;S.people.splice(i,1);save();renderAll();$('lockMsg').textContent=`ลบ ${n} ออกแล้ว`});
 $('pAll').onclick=()=>{if(S.locked)return;S.people.forEach(p=>p.on=true);save();renderAll()};
 $('pNone').onclick=()=>{if(S.locked)return;S.people.forEach(p=>p.on=false);save();renderAll()};
@@ -259,9 +262,9 @@ async function fetchRoster(){
 }
 async function loadRoster(replace){if(replace)$('lockMsg').textContent='กำลังดึงรายชื่อ…';try{const list=await fetchRoster();if(replace&&!S.locked){S.people=list.map((x,i)=>({id:'r'+i+'_'+Date.now(),name:x.name,pos:x.pos,on:true}))}renderAll();paintStage();if(replace&&!S.locked)$('lockMsg').textContent=`ดึงรายชื่อแล้ว ${list.length} คน (มีรูป ${list.filter(x=>x.pic).length} คน)`}catch(e){if(replace)$('lockMsg').textContent=e.message}}
 let pullArm=0;$('pullR').onclick=()=>{if(S.locked)return;if(S.people.length&&Date.now()-pullArm>4000){pullArm=Date.now();$('lockMsg').textContent='กดอีกครั้งเพื่อยืนยัน: รายชื่อปัจจุบันจะถูกแทนที่ด้วยรายชื่อจากระบบลงเวลา';return}loadRoster(true)};
-$('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
+$('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{const parts=line.split(/\t|,|\s+-\s+|\|/);const name=parts[0].replace(/\s+/g,' ').trim();const pos=(parts[1]||'').replace(/\s+/g,' ').trim();if(!name||S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:pos||'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
-$('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:'ผู้ร่วมงาน',on:true});$('addPName').value='';save();renderAll()});
+$('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:$('addPPos').value.trim()||'ผู้ร่วมงาน',on:true});$('addPName').value='';$('addPPos').value='';save();renderAll()});
 function shrink(f,cb){EV.shrink(f).then(cb).catch(e=>{$('lockMsg').textContent=e.message})}
 let pendingPic='';
 // วางรูปจากคลิปบอร์ด (Ctrl+V / กดค้างแล้ววาง) หรือลากรูปมาวาง
