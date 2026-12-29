@@ -43,7 +43,9 @@ label small{color:var(--mut);display:block;font-size:13px}
 .gi small{color:var(--mut);display:block;font-size:13px}
 .gi .del{background:transparent;color:var(--mut);min-height:36px;font-size:14px}
 .gact{display:flex;gap:4px;align-items:center}.gi .ed{background:#343a85;color:#fff;min-height:36px;font-size:14px;padding:0 10px}.gi i[data-edit]{cursor:pointer;outline:2px dashed #ffc83d55}
-.gem{position:fixed;inset:0;z-index:40;background:rgba(5,6,25,.86);display:grid;place-items:center;padding:16px}.gem>form{background:#171b4d;border:2px solid #ffc83d;border-radius:20px;padding:16px;width:min(420px,100%);display:grid;gap:8px;max-height:96vh;overflow:auto}.gem .pv{width:100%;aspect-ratio:1;border-radius:14px;background:#0d1033;display:grid;place-items:center;font-size:70px;overflow:hidden}.gem .pv img{width:100%;height:100%;object-fit:contain}.gem .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gem label{font-size:14px;color:var(--mut);display:grid;gap:3px}.gem input{font:inherit;min-height:42px;border-radius:10px;border:1px solid #343a85;background:#0d1033;color:#fff;padding:0 10px}.gem button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#343a85}.gem .sv{background:#ffc83d;color:#2a1a00}
+.gem{position:fixed;inset:0;z-index:40;background:rgba(5,6,25,.86);display:grid;place-items:center;padding:16px}.gem>form{background:#171b4d;border:2px solid #ffc83d;border-radius:20px;padding:16px;width:min(420px,100%);display:grid;gap:8px;max-height:96vh;overflow:auto}.gem .pv{width:100%;aspect-ratio:1;border-radius:14px;background:#0d1033;display:grid;place-items:center;font-size:70px;overflow:hidden}.gem .pv img{width:100%;height:100%;object-fit:contain}.gem .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gem label{font-size:14px;color:var(--mut);display:grid;gap:3px}.gem input{font:inherit;min-height:42px;border-radius:10px;border:1px solid #343a85;background:#0d1033;color:#fff;padding:0 10px}.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bgrid .bi{display:flex!important;flex-direction:column;align-items:stretch;width:100%;min-height:0!important;font-weight:500!important;position:relative;background:#0d1033;border-radius:10px;padding:6px;font-size:13px;cursor:pointer;border:2px solid transparent;color:#fff;text-align:left}.bgrid .bi.on{border-color:#ffc83d}.bgrid .bi img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.bgrid .bi .ck{position:absolute;top:10px;left:10px;width:22px;height:22px;border-radius:6px;background:#343a85;display:grid;place-items:center;color:#2a1a00;font-weight:700}.bgrid .bi.on .ck{background:#ffc83d}.bgrid .bi em{display:block;font-style:normal;font-size:12px;color:#b9bde8;margin-top:2px}.bgrid .bi em.use{color:#ffc83d}
+.gem .bar{height:8px;border-radius:5px;background:#343a85;overflow:hidden}.gem .bar i{display:block;height:100%;width:0;background:#ffc83d;transition:width .3s}
+.gem button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#343a85}.gem .sv{background:#ffc83d;color:#2a1a00}
 .sethead{font-weight:800;color:var(--gold);margin-top:8px}
 /* สด */
 .stage{text-align:center}
@@ -91,7 +93,7 @@ label small{color:var(--mut);display:block;font-size:13px}
         <button class="y" type="submit" id="gGo">ส่งของขวัญเข้ากอง</button>
       </form>
     </div>
-    <h2 style="margin-top:18px">ของขวัญในกองตอนนี้ <span id="pileN" style="color:var(--gold)"></span></h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap"><h2 style="margin:0">ของขวัญในกองตอนนี้ <span id="pileN" style="color:var(--gold)"></span></h2><button type="button" id="batchBtn" hidden style="background:linear-gradient(90deg,#c77dff,#ff3d6e);color:#fff;min-height:40px;padding:0 14px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer">✨ ตกแต่งหลายรูป</button></div>
     <div class="pile" id="pile"></div>
   </section>
 
@@ -145,7 +147,8 @@ function renderPile(){
   const gs=EVD.gifts||[];$('pileN').textContent=`(${gs.length} ชิ้น)`;
   const sets=[...new Set(gs.map(g=>g.set||'A'))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
   $('setList').innerHTML=sets.map(s=>`<option value="${E(s)}">`).join('');
-    $('pile').innerHTML=sets.map(s=>`<div class="sethead">ชุด ${E(s)}</div>`+gs.filter(g=>(g.set||'A')===s).map(g=>{const can=ORG||g.addedBy===me;return `<div class="gi"><i ${can?`data-edit="${E(g.id)}" title="แตะเพื่อแก้ไข"`:''}>${IMGS[g.id]?`<img src="${IMGS[g.id]}" alt="">`:'🎁'}</i><div><b>${E(g.name)}</b><small>โดย ${E(g.by||g.addedBy||'-')}</small></div><span class="gact">${can?`<button class="ed" data-edit="${E(g.id)}">✏️ แก้ไข</button>`:''}${ORG?`<button class="del" data-del="${E(g.id)}">ลบ</button>`:''}</span></div>`}).join('')).join('')||'<div style="color:var(--mut)">ยังไม่มีของขวัญ เป็นคนแรกเลย!</div>';
+    $('batchBtn').hidden=!gs.some(g=>g.hasImg&&(ORG||g.addedBy===me))||!!EVD.locked;
+  $('pile').innerHTML=sets.map(s=>`<div class="sethead">ชุด ${E(s)}</div>`+gs.filter(g=>(g.set||'A')===s).map(g=>{const can=ORG||g.addedBy===me;return `<div class="gi"><i ${can?`data-edit="${E(g.id)}" title="แตะเพื่อแก้ไข"`:''}>${IMGS[g.id]?`<img src="${IMGS[g.id]}" alt="">`:'🎁'}</i><div><b>${E(g.name)}</b><small>โดย ${E(g.by||g.addedBy||'-')}</small></div><span class="gact">${can?`<button class="ed" data-edit="${E(g.id)}">✏️ แก้ไข</button>`:''}${ORG?`<button class="del" data-del="${E(g.id)}">ลบ</button>`:''}</span></div>`}).join('')).join('')||'<div style="color:var(--mut)">ยังไม่มีของขวัญ เป็นคนแรกเลย!</div>';
   getImgs(gs.filter(g=>g.hasImg).map(g=>g.id)).then(n=>{if(view==='prep'&&n)renderPile()});
 }
 $('pile').addEventListener('click',async e=>{const ed=e.target.closest('[data-edit]');if(ed){editGift(ed.dataset.edit);return}const b=e.target.closest('[data-del]');if(!b)return;
@@ -183,6 +186,57 @@ function editGift(id){
       ov.remove();$('msg').textContent='แก้ไข "'+nm+'" แล้ว';renderPile()}
     catch(err){em.textContent=err.message;q('.sv').disabled=false}};
 }
+
+
+// ---------- ตกแต่งหลายรูปพร้อมกัน ----------
+$('batchBtn').onclick=async()=>{
+  const list=(EVD.gifts||[]).filter(g=>g.hasImg&&(ORG||g.addedBy===me));if(!list.length)return;
+  await getImgs(list.map(g=>g.id));const items=list.filter(g=>IMGS[g.id]).map(g=>({g,sel:true,src:IMGS[g.id],out:'',use:true}));
+  const ov=document.createElement('div');ov.className='gem';document.body.appendChild(ov);
+  let stop=false,step='pick';
+  const close=()=>{stop=true;ov.remove()};
+  function draw(msg){
+    const nSel=items.filter(i=>i.sel).length,done=items.filter(i=>i.out);
+    if(step==='pick')ov.innerHTML=`<form onsubmit="return false"><b style="font-size:19px;text-align:center">✨ ตกแต่งหลายรูป</b>
+      <div class="r2"><button type="button" data-a="all">เลือกทั้งหมด</button><button type="button" data-a="none">ไม่เลือก</button></div>
+      <div class="bgrid">${items.map((i,k)=>`<button type="button" class="bi ${i.sel?'on':''}" data-k="${k}" aria-pressed="${i.sel}"><span class="ck">${i.sel?'✓':''}</span><img src="${i.src}" alt="">${E(i.g.name)}</button>`).join('')}</div>
+      <p class="em" style="margin:0;color:var(--mut);font-size:14px">เลือกแล้ว ${nSel} จาก ${items.length} ชิ้น</p>
+      <button type="button" data-a="bg" style="background:linear-gradient(90deg,#c77dff,#ff3d6e)" ${nSel?'':'disabled'}>✨ ลบพื้นหลังทั้งหมด</button>
+      <button type="button" data-a="auto" ${nSel?'':'disabled'}>ตกแต่งอัตโนมัติทั้งหมด</button>
+      <button type="button" data-a="x" style="background:transparent;color:var(--mut)">ปิด</button></form>`;
+    else if(step==='run')ov.innerHTML=`<form onsubmit="return false"><b style="font-size:19px;text-align:center">กำลังตกแต่ง ${done.length+1>nSel?nSel:done.length+1} จาก ${nSel} รูป…</b>
+      <div class="bar"><i style="width:${Math.round(done.length/nSel*100)}%"></i></div>
+      <p class="em" style="margin:0;color:var(--mut);font-size:14px">${E(msg||'')}</p>
+      <p style="margin:0;color:var(--mut);font-size:13px">อย่าปิดหน้านี้ระหว่างทำ</p>
+      <button type="button" data-a="stop">หยุด แล้วดูรูปที่ทำเสร็จ</button></form>`;
+    else ov.innerHTML=`<form onsubmit="return false"><b style="font-size:19px;text-align:center">ดูผลก่อนบันทึก</b>
+      <p style="margin:0;color:var(--mut);font-size:14px;text-align:center">แตะรูปเพื่อสลับ รูปใหม่ / รูปเดิม</p>
+      <div class="bgrid">${done.map(i=>`<button type="button" class="bi ${i.use?'on':''}" data-r="${items.indexOf(i)}" aria-pressed="${i.use}"><img src="${i.use?i.out:i.src}" alt="">${E(i.g.name)}<em class="${i.use?'use':''}">${i.use?'ใช้รูปใหม่':'ใช้รูปเดิม'}</em></button>`).join('')||'<p style="color:var(--mut)">ยังไม่มีรูปที่ทำเสร็จ</p>'}</div>
+      <p class="em" style="margin:0;min-height:1.3em;color:var(--mut);font-size:14px">${E(msg||'')}</p>
+      <div class="r2"><button type="button" data-a="x">ยกเลิก</button><button type="button" class="sv" data-a="save">บันทึกทั้งหมด</button></div></form>`;
+  }
+  ov.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.k!=null){const i=items[+b.dataset.k];i.sel=!i.sel;return draw()}
+    if(b.dataset.r!=null){const i=items[+b.dataset.r];i.use=!i.use;return draw()}
+    const a=b.dataset.a;
+    if(a==='all'||a==='none'){items.forEach(i=>i.sel=a==='all');return draw()}
+    if(a==='x')return close();
+    if(a==='stop'){stop=true;return}
+    if(a==='bg'||a==='auto'){step='run';stop=false;draw(a==='bg'?'กำลังเตรียม ครั้งแรกอาจใช้เวลาสักครู่':'');
+      for(const i of items.filter(i=>i.sel)){if(stop||!ov.isConnected)break;
+        try{i.out=await EV.processPhoto(i.src,a,(k,f)=>{if(step==='run'&&/fetch/.test(k))draw('กำลังโหลดตัวช่วยตกแต่ง '+Math.round(f*100)+'% (ครั้งแรกเท่านั้น)')});i.use=true}
+        catch(err){i.out='';i.err=err.message}
+        if(ov.isConnected)draw(i.err?('"'+i.g.name+'" ทำไม่สำเร็จ'):'')}
+      if(!ov.isConnected)return;
+      const fails=items.filter(i=>i.sel&&!i.out).length;step='review';draw(fails?`มี ${fails} รูปที่ทำไม่สำเร็จหรือยังไม่ได้ทำ จะใช้รูปเดิม`:'');return}
+    if(a==='save'){const todo=items.filter(i=>i.out&&i.use);if(!todo.length)return close();
+      b.disabled=true;let n=0,bad=0;
+      for(const i of todo){ov.querySelector('.em').textContent=`กำลังบันทึก ${n+1} จาก ${todo.length}…`;
+        try{const j=await EV.api('updGift',{eventId:EID,giftId:i.g.id,img:i.out});EVD=j.ev;const ng=G(i.g.id);IMGS[i.g.id]=i.out;IMGV[i.g.id]=ng&&ng.iv||0;n++}catch(err){bad++}}
+      close();$('msg').textContent=`ตกแต่งและบันทึกแล้ว ${n} รูป`+(bad?` · บันทึกไม่สำเร็จ ${bad} รูป`:'');renderPile()}
+  };
+  draw();
+};
 
 // ---------- เสียง + พลุ ----------
 let AC=null,soundOn=false;

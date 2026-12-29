@@ -147,6 +147,15 @@
       }).catch(function (e) { URL.revokeObjectURL(url); alertMsg(e.message); resolve(null); });
     });
   };
+  // ใช้ตกแต่งหลายรูป: src = dataURL หรือ Blob, mode = 'auto' | 'bg'
+  EV.processPhoto = function (src, mode, onProg) {
+    var u = typeof src === 'string' ? src : URL.createObjectURL(src);
+    return loadImg(u).then(function (img) {
+      if (mode !== 'bg') return autoEnhance(img);
+      return shrinkBlob(img).then(function (b) { return removeBg(b, onProg); })
+        .then(function (png) { var pu = URL.createObjectURL(png); return loadImg(pu).then(function (cut) { URL.revokeObjectURL(pu); return festive(cut); }); });
+    }).then(function (r) { if (typeof src !== 'string') URL.revokeObjectURL(u); return r; });
+  };
   function alertMsg(t) { var m = document.getElementById('msg') || document.getElementById('lockMsg'); if (m) m.textContent = t; }
   window.EV = EV;
 })();
