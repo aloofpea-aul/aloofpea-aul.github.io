@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>วงล้อจัดทีม 3 ทีม</title>
+<meta name="claude:search" content="วงล้อสุ่มจัดคนเป็น 3 ทีมให้แต่ละทีมมีจำนวนคนแต่ละกลุ่มใกล้เคียงกัน หมุนทีละคนหรือหมุนทั้งหมด กลางวงล้อแสดงรูปประจำตัวของคนที่กำลังสุ่ม แล้วดูรายชื่อสมาชิกแต่ละทีม แก้ไขรายชื่อ เพิ่มหรือเอาคนออกได้ คัดลอกผลไปวางต่อได้ และอัดวิดีโอการสุ่มพร้อมเวลา รหัสการสุ่ม และเพลงประกอบจังหวะสนุกไว้เป็นหลักฐาน คล้ายวงล้อจับสลากแบ่งทีม">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13101a);--ink:light-dark(#16121c,#f3eef7);--mut:light-dark(#5d5566,#b6adc0);--pan:light-dark(#f4eff7,#1f1828);--line:light-dark(#e2d9e8,#3a2f46);--pea:#74045f;--t1:#74045f;--t2:#c98a00;--t3:#1f6f8b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--t2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pea);color:#fff;padding:20px 16px 18px}
+header div{max-width:1240px;margin:auto}
+header h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:800}
+header p{margin:6px 0 0;opacity:.85}
+</style>
+<header><div>
+  <h1>วงล้อจัดทีม 3 ทีม</h1>
+  <p>สุ่มทีละคน ระบบจะจัดให้ทุกทีมมีพนักงาน (พนักงาน ผู้ช่วยช่าง พขร.(บ)) และลูกจ้าง จำนวนใกล้เคียงกัน</p>
+</div></header>
+
+<style>
+.stage{max-width:1240px;margin:auto;padding:20px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.wheelBox{position:relative;max-width:440px;width:100%;margin:auto;aspect-ratio:1}
+#wheel{width:100%;height:100%;transition:transform 3.2s cubic-bezier(.17,.84,.2,1)}
+#hub{position:absolute;left:50%;top:50%;width:53%;aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
+#hub>*{width:100%!important;height:100%!important;font-size:4.5em!important;border-width:4px!important}
+.pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--ink);filter:drop-shadow(0 2px 2px #0005)}
+.now{background:var(--pan);border-radius:18px;padding:18px}
+.now small{color:var(--mut);display:block}
+#who{font-size:clamp(26px,4.4vw,38px);font-weight:800;line-height:1.15;margin:4px 0}
+#whoG{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;border-radius:20px;background:var(--line)}
+#result{min-height:30px;font-size:20px;font-weight:700;margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.b1{background:var(--pea);color:#fff;font-size:18px;padding:0 28px}
+.b2{background:var(--line);color:var(--ink)}
+.prog{height:10px;background:var(--line);border-radius:6px;margin-top:16px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--t2);transition:width .3s}
+#progT{font-size:14px;color:var(--mut);margin-top:4px}
+.rec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.bRec{background:#c62828;color:#fff}
+.bRec.on{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+#recT{font-size:14px;color:var(--mut)}
+</style>
+<section class="stage">
+  <div class="wheelBox">
+    <div class="pin"></div>
+    <svg id="wheel" viewBox="-110 -110 220 220" aria-label="วงล้อ 3 ทีม"></svg>
+    <div id="hub"></div>
+  </div>
+  <div>
+    <div class="now">
+      <small>คนถัดไป</small>
+      <div id="who">—</div>
+      <span id="whoG"></span>
+      <div id="result"></div>
+      <div class="btns">
+        <button class="b1" id="spin">🎡 หมุน</button>
+        <button class="b2" id="all">หมุนทั้งหมด</button>
+        <button class="b2" id="reset">เริ่มใหม่</button>
+        <button class="b2" id="mus" aria-pressed="true">🎵 เพลง: เปิด</button>
+      </div>
+      <div class="rec">
+        <button class="bRec" id="rec">🔴 อัดวิดีโอการสุ่ม</button>
+        <button class="b2" id="recSave" hidden>💾 บันทึกวิดีโออีกครั้ง</button>
+        <span id="recT"></span>
+      </div>
+      <div class="prog"><i id="progBar"></i></div>
+      <div id="progT"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.teams{max-width:1240px;margin:auto;padding:0 16px 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.teams{grid-template-columns:minmax(0,1fr)}}
+.team{border-radius:16px;border:2px solid var(--line);overflow:hidden}
+.team h3{margin:0;color:#fff;padding:10px 14px;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.team h3 input{background:transparent;border:0;color:#fff;font:inherit;font-weight:800;width:100%;font-size:20px}
+.team h3 span{font-size:14px;font-weight:600;white-space:nowrap}
+.team ol{margin:0;list-style:none;padding:10px 14px 14px;min-height:60px}
+.team li{padding:3px 0;display:flex;gap:8px;align-items:center}
+.team li em{font-style:normal;font-size:13px;color:var(--mut)}
+.team li.new{animation:pop .6s}
+@keyframes pop{from{background:var(--t2);color:#fff}}
+.tally{font-size:13px;color:var(--mut);padding:0 14px 10px}
+.tools{max-width:1240px;margin:auto;padding:8px 16px 0;display:flex;gap:10px;flex-wrap:wrap}
+#copied{align-self:center;color:var(--mut);font-size:14px}
+</style>
+<section class="teams" id="teams"></section>
+<div class="tools"><button class="b2" id="copy">คัดลอกผลจัดทีม</button><span id="copied"></span></div>
+
+<style>
+.people{max-width:1240px;margin:auto;padding:22px 16px 40px}
+.people h2{font-size:24px;margin:0 0 4px}
+.people p{margin:0 0 12px;color:var(--mut)}
+.grp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.grp{grid-template-columns:minmax(0,1fr)}}
+.grp fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.grp legend{font-weight:800;padding:0 6px}
+.grp label{display:flex;gap:8px;align-items:center;min-height:36px}
+.grp input[type=checkbox]{width:20px;height:20px;accent-color:var(--pea)}
+.grp label em{font-style:normal;font-size:13px;color:var(--mut)}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.add input,.add select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.add input{flex:1 1 200px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.bulk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:700px){.bulk{grid-template-columns:minmax(0,1fr)}}
+.bulk label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.bulk textarea{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;resize:vertical}
+</style>
+<section class="people">
+  <h2>รายชื่อที่จะจัดทีม</h2>
+  <p>วางรายชื่อทีละหลายคน (บรรทัดละ 1 ชื่อ) แยกตามกลุ่ม แล้วกด "เพิ่มรายชื่อ" · ติ๊กออกคนที่ไม่ร่วม แล้วกด "เริ่มใหม่"</p>
+  <div class="bulk">
+    <label>พนักงาน / ผู้ช่วยช่าง / พขร.(บ)<textarea id="bulkA" rows="5" placeholder="สมชาย ใจดี&#10;สมศักดิ์ รักงาน"></textarea></label>
+    <label>ลูกจ้าง<textarea id="bulkB" rows="5" placeholder="สมหญิง ขยัน&#10;สมพร มั่นคง"></textarea></label>
+  </div>
+  <div class="btns" style="margin:8px 0 14px"><button class="b1" type="button" id="bulkGo">เพิ่มรายชื่อ</button><button class="b2" type="button" id="clearP">ล้างรายชื่อทั้งหมด</button><span id="bulkMsg" style="align-self:center;color:var(--mut);font-size:14px"></span></div>
+  <div class="grp" id="grp"></div>
+  <form class="add" id="addF">
+    <input id="addName" placeholder="เพิ่มชื่อ" autocomplete="off">
+    <select id="addGrp"><option value="A">พนักงาน / ผู้ช่วยช่าง / พขร.(บ)</option><option value="B">ลูกจ้าง</option></select>
+    <button class="b2" type="submit">เพิ่ม</button>
+  </form>
+  <div class="note">เปลี่ยนชื่อทีมได้โดยแตะที่ชื่อทีม · ผลจัดทีมเก็บไว้ในเครื่องนี้</div>
+</section>
+
+<script>
+{
+const GN={A:'พนักงาน / ผู้ช่วยช่าง / พขร.(บ)',B:'ลูกจ้าง'};
+const COL=['var(--t1)','var(--t2)','var(--t3)'];
+const HEX=['#74045f','#c98a00','#1f6f8b'];
+const BASE=[];
+
+const KEY='pea_team_wheel_pub_v1';
+let S;
+const fresh=()=>({people:BASE.map(p=>({...p})),names:['ทีม 1','ทีม 2','ทีม 3'],queue:[],cap:null,teams:[[],[],[]],rot:0,last:null});
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.people)return d}catch(e){}return null};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// วางแผนโควต้าแต่ละทีม: แต่ละกลุ่มแบ่งเท่ากัน เศษกระจายให้ยอดรวมทุกทีมใกล้เคียงกัน
+function plan(){
+  const act=S.people.filter(p=>p.on);
+  const order=shuffle([0,1,2]);let k=0;
+  const cap=[{},{},{}];
+  ['A','B'].forEach(g=>{
+    const n=act.filter(p=>p.g===g).length,b=Math.floor(n/3),r=n%3;
+    cap.forEach(c=>c[g]=b);
+    for(let i=0;i<r;i++){cap[order[k%3]][g]++;k++}
+  });
+  S.cap=cap;S.teams=[[],[],[]];S.last=null;
+  // สลับกลุ่มเป็นจังหวะ ให้ทั้งสองกลุ่มกระจายตลอดการหมุน
+  const A=shuffle(act.filter(p=>p.g==='A').map(p=>p.id)),B=shuffle(act.filter(p=>p.g==='B').map(p=>p.id));
+  const q=[];while(A.length||B.length){if(A.length)q.push(A.shift());if(B.length)q.push(B.shift())}
+  S.queue=q;
+}
+const person=id=>S.people.find(p=>p.id===id);
+// รูปโปรไฟล์: ใส่ภาพ (data:image/jpeg;base64,...) ตามชื่อ คนที่ไม่มีรูปจะเป็นวงกลมสีพร้อมอักษรตัวแรก
+const PHOTOS={};
+const AVC=['#8e44ad','#16a085','#d35400','#2c3e50','#c0392b','#2980b9'];
+const ini=n=>(String(n).replace(/^[\sเแโใไ]+/,'')[0]||'?');
+const avCol=p=>AVC[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
+const photoOf=p=>PHOTOS[p.name.replace(/\s+/g,' ').trim()];
+const imgCache={};
+const photoImg=p=>{const u=photoOf(p);if(!u)return null;if(!imgCache[u]){const im=new Image();im.src=u;imgCache[u]=im}return imgCache[u]};
+const av=(p,sz)=>{const u=photoOf(p);return u?`<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #fff;box-shadow:0 1px 3px #0003">`:`<span style="display:inline-grid;place-items:center;width:${sz}px;height:${sz}px;border-radius:50%;background:${avCol(p)};color:#fff;font-weight:800;font-size:${Math.round(sz*.45)}px;flex:none;border:2px solid #fff;box-shadow:0 1px 3px #0003">${esc(ini(p.name))}</span>`};
+const used=(t,g)=>S.teams[t].filter(id=>person(id)?.g===g).length;
+
+function drawWheel(){
+  const w=$('wheel');let s='';
+  for(let i=0;i<3;i++){
+    const a0=(i*120-90-60)*Math.PI/180,a1=((i+1)*120-90-60)*Math.PI/180;
+    const x0=100*Math.cos(a0),y0=100*Math.sin(a0),x1=100*Math.cos(a1),y1=100*Math.sin(a1);
+    s+=`<path d="M0 0L${x0} ${y0}A100 100 0 0 1 ${x1} ${y1}Z" fill="${HEX[i]}" stroke="#fff" stroke-width="2"/>`;
+    const am=(i*120-90)*Math.PI/180;
+    s+=`<text x="${72*Math.cos(am)}" y="${72*Math.sin(am)}" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="middle" font-family="Sarabun,sans-serif" transform="rotate(${i*120} ${72*Math.cos(am)} ${72*Math.sin(am)})">${esc(S.names[i])}</text>`;
+  }
+  s+='<circle r="61" fill="#fff" stroke="#16121c" stroke-width="3"/>';
+  w.innerHTML=s;w.style.transform=`rotate(${S.rot}deg)`;
+  const cp=S.queue[0]&&person(S.queue[0]),hub=$('hub');
+  hub.innerHTML=cp?av(cp,Math.round(hub.clientWidth||100)):'';
+}
+
+let render=function(){
+  const id=S.queue[0],p=id&&person(id);
+  if(p)$('who').innerHTML=`<span style="display:flex;gap:14px;align-items:center">${av(p,72)}<span>${esc(p.name)}</span></span>`;else $('who').textContent=S.cap?'จัดครบทุกคนแล้ว 🎉':'—';
+  $('whoG').textContent=p?GN[p.g]+' · '+p.pos:'';$('whoG').style.display=p?'':'none';
+  const tot=S.people.filter(x=>x.on).length,done=S.teams.flat().length;
+  $('progBar').style.width=(tot?done/tot*100:0)+'%';
+  $('progT').textContent=`จัดแล้ว ${done} จาก ${tot} คน`;
+  $('spin').disabled=$('all').disabled=!p;
+  $('teams').innerHTML=S.teams.map((ids,t)=>{
+    const a=used(t,'A'),b=used(t,'B');
+    return `<div class="team" style="border-color:${COL[t]}"><h3 style="background:${COL[t]}"><input data-t="${t}" id="tn${t}" value="${esc(S.names[t])}" aria-label="ชื่อทีม"><span>${ids.length} คน</span></h3>
+    <div class="tally">พนักงาน ${a}/${S.cap?S.cap[t].A:0} · ลูกจ้าง ${b}/${S.cap?S.cap[t].B:0}</div>
+    <ol>${ids.map(i=>{const x=person(i);return x?`<li class="${i===S.last?'new':''}">${av(x,30)}<span>${esc(x.name)} <em>${esc(x.pos)}</em></span></li>`:''}).join('')}</ol></div>`}).join('');
+  $('grp').innerHTML=['A','B'].map(g=>`<fieldset><legend>${GN[g]} (${S.people.filter(p=>p.g===g&&p.on).length} คน)</legend>${S.people.filter(p=>p.g===g).map(p=>`<label><input type="checkbox" data-id="${p.id}" ${p.on?'checked':''}>${esc(p.name)} <em>${esc(p.pos)}</em></label>`).join('')}</fieldset>`).join('');
+  drawWheel();save();
+}
+
+// เลือกทีมแบบสุ่ม เฉพาะทีมที่ยังมีที่ว่างสำหรับกลุ่มของคนนี้
+function pickTeam(p){
+  const ok=[0,1,2].filter(t=>used(t,p.g)<S.cap[t][p.g]);
+  return ok[Math.floor(Math.random()*ok.length)];
+}
+let busy=false;
+function spinOnce(fast){
+  return new Promise(res=>{
+    const id=S.queue[0],p=id&&person(id);if(!p){res();return}
+    const t=pickTeam(p);
+    const jitter=(Math.random()-.5)*80;
+    const target=360-(t*120)+jitter;
+    const cur=((S.rot%360)+360)%360;
+    S.rot+= (fast?360:360*5)+((target-cur+360)%360);
+    const w=$('wheel');w.style.transitionDuration=fast?'.7s':'3.2s';w.style.transform=`rotate(${S.rot}deg)`;
+    $('result').textContent='กำลังหมุน…';watchTicks(true);
+    setTimeout(()=>{
+      watchTicks(false);S.queue.shift();S.teams[t].push(id);S.last=id;
+      if(S.queue.length){if(!fast)ding()}else{fanfare();setTimeout(stopMusic,2600)}
+      $('result').innerHTML=S.queue.length?`<span style="color:${COL[t]}">${esc(p.name)} → ${esc(S.names[t])}</span>`:`ครบ ${S.teams.flat().length} คน แบ่งเป็น 3 ทีมเรียบร้อย`;
+      render();res();
+    },fast?750:3300);
+  });
+}
+$('spin').onclick=async()=>{if(busy)return;busy=true;if(!S.cap)plan();audio();startMusic();await spinOnce(false);busy=false};
+$('all').onclick=async()=>{if(busy)return;busy=true;if(!S.cap)plan();audio();startMusic();while(S.queue.length)await spinOnce(true);busy=false};
+$('reset').onclick=()=>{if(busy)return;stopMusic();plan();$('result').textContent='';render()};
+$('teams').addEventListener('input',e=>{if(e.target.dataset.t){S.names[+e.target.dataset.t]=e.target.value||('ทีม '+(+e.target.dataset.t+1));drawWheel();save()}});
+$('grp').addEventListener('change',e=>{const p=person(e.target.dataset.id);if(p){p.on=e.target.checked;save();$('progT').textContent='เปลี่ยนรายชื่อแล้ว กด "เริ่มใหม่" เพื่อจัดทีมใหม่'}});
+$('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;const g=$('addGrp').value;S.people.push({id:'x'+Date.now(),name:n,g,pos:g==='A'?'พนักงาน':'ลูกจ้าง',on:true});$('addName').value='';render();$('progT').textContent='เพิ่มแล้ว กด "เริ่มใหม่" เพื่อจัดทีมใหม่'});
+$('bulkGo').onclick=()=>{if(busy)return;let n=0;[['A','bulkA'],['B','bulkB']].forEach(([g,id])=>{$(id).value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,g,pos:g==='A'?'พนักงาน':'ลูกจ้าง',on:true})});$(id).value=''});plan();$('result').textContent='';render();$('bulkMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
+let clrArm=0;$('clearP').onclick=()=>{if(busy)return;if(Date.now()-clrArm>4000){clrArm=Date.now();$('bulkMsg').textContent='กดอีกครั้งเพื่อยืนยันล้างรายชื่อทั้งหมด';return}S.people=[];plan();$('result').textContent='';render();$('bulkMsg').textContent='ล้างแล้ว'};
+$('copy').onclick=async()=>{
+  const txt=S.teams.map((ids,t)=>`${S.names[t]} (${ids.length} คน)\n`+ids.map((i,n)=>`${n+1}. ${person(i).name} — ${person(i).pos}`).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='คัดลอกแล้ว นำไปวางในไลน์ได้เลย'}catch(e){$('copied').textContent='คัดลอกไม่ได้ในหน้านี้'}
+};
+// ===== เพลงประกอบ (สร้างเสียงเองในเครื่อง จังหวะสนุก ตื่นเต้น) =====
+let AC=null,master=null,mDest=null,musicOn=true,playing=false,nextT=0,step=0,timer=0,noiseBuf=null;
+function audio(){
+  if(!AC){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    AC=new C();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
+    try{mDest=AC.createMediaStreamDestination();master.connect(mDest)}catch(e){mDest=null}
+    noiseBuf=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function tone(type,note,t,dur,vol,cut){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=hz(note);
+  let n=o;if(cut){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f);n=f}
+  n.connect(g);g.connect(master);env(g,t,.005,vol,dur);o.start(t);o.stop(t+dur+.05);
+}
+function noise(t,dur,vol,hp){
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;
+  s.connect(f);f.connect(g);g.connect(master);env(g,t,.002,vol,dur);s.start(t);s.stop(t+dur+.05);
+}
+function kick(t){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);o.connect(g);g.connect(master);env(g,t,.002,1,.22);o.start(t);o.stop(t+.3)}
+// คอร์ด C – G – Am – F วนไปเรื่อยๆ
+const PROG=[[60,64,67],[59,62,67],[57,60,64],[57,60,65]],ROOT=[36,43,45,41];
+const ARP=[0,1,2,1];
+function sched(){
+  const spb=60/128/4;
+  while(nextT<AC.currentTime+.15){
+    const t=nextT,s16=step%16,bar=Math.floor(step/16)%4,ch=PROG[bar];
+    if(s16%4===0)kick(t);
+    if(s16===4||s16===12)noise(t,.16,.5,1200);
+    noise(t,s16%4===2?.09:.03,s16%4===2?.22:.1,7000);
+    if(s16%2===1)tone('sawtooth',ROOT[bar]+(s16%8===7?12:0),t,.16,.32,700);
+    if(s16===2||s16===10||s16===14)ch.forEach(n=>tone('square',n+12,t,.12,.05,2600));
+    tone('triangle',ch[ARP[s16%4]]+24,t,.1,.07);
+    nextT+=spb;step++;
+  }
+}
+function startMusic(){if(!musicOn||playing||!audio())return;playing=true;nextT=AC.currentTime+.05;step=0;timer=setInterval(sched,25)}
+function stopMusic(){playing=false;clearInterval(timer)}
+function tick(){if(!AC||!musicOn)return;const t=AC.currentTime;tone('square',96,t,.025,.12,5000)}
+function ding(){if(!AC||!musicOn)return;const t=AC.currentTime+.02;[72,76,79,84].forEach((n,i)=>tone('triangle',n,t+i*.07,.35,.22))}
+function fanfare(){if(!AC||!musicOn)return;const t=AC.currentTime+.05;
+  [[60,64,67],[62,65,69],[64,67,71],[72,76,79,84]].forEach((c,i)=>c.forEach(n=>tone('sawtooth',n,t+i*.18,i===3?1.4:.16,.09,3000)));
+  noise(t+.54,1.2,.35,5000);kick(t+.54);}
+// เสียงติ๊กตอนวงล้อหมุนผ่านช่อง
+let tickRaf=0,lastSeg=null;
+function watchTicks(on){
+  cancelAnimationFrame(tickRaf);if(!on)return;
+  const loop=()=>{const a=wheelAngle()*180/Math.PI,seg=Math.floor((a+360)/30);if(lastSeg!==null&&seg!==lastSeg)tick();lastSeg=seg;tickRaf=requestAnimationFrame(loop)};loop();
+}
+$('mus').onclick=()=>{musicOn=!musicOn;$('mus').textContent='🎵 เพลง: '+(musicOn?'เปิด':'ปิด');$('mus').setAttribute('aria-pressed',musicOn);if(!musicOn)stopMusic();else if(S.queue.length&&S.teams.flat().length)startMusic()};
+
+// ===== อัดวิดีโอหลักฐานการสุ่ม (วาดลงผืนภาพแล้วอัดเป็นไฟล์วิดีโอ) =====
+const VW=720,VH=1280;
+const cv=document.createElement('canvas');cv.width=VW;cv.height=VH;
+const cx=cv.getContext('2d');
+let rec=null,chunks=[],recOn=false,recStart=0,recCode='',lastBlob=null,lastExt='webm',raf=0,dl=null;
+
+// บันทึกไฟล์วิดีโอ: มือถือใช้เมนูแชร์ (บันทึกลงคลังรูปได้) คอมพิวเตอร์ดาวน์โหลดเป็นไฟล์
+async function saveBlob(blob,fn){
+  const mob=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  try{const file=new File([blob],fn,{type:blob.type});
+    if(mob&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});return}}
+  catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},8000);
+}
+dl={save:async({filename,data})=>{await saveBlob(data,filename);return{status:'saved'}}};
+
+const pad=n=>String(n).padStart(2,'0');
+const stamp=d=>`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+function wheelAngle(){
+  const m=getComputedStyle($('wheel')).transform;
+  if(!m||m==='none')return 0;const v=m.match(/matrix\(([^)]+)\)/);if(!v)return 0;
+  const [a,b]=v[1].split(',').map(Number);return Math.atan2(b,a);
+}
+function fitText(t,max,size,weight){let s=size;do{cx.font=`${weight} ${s}px Sarabun, sans-serif`;s-=2}while(cx.measureText(t).width>max&&s>14);return t}
+function frame(){
+  cx.fillStyle='#ffffff';cx.fillRect(0,0,VW,VH);
+  cx.fillStyle='#74045f';cx.fillRect(0,0,VW,150);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';
+  cx.font='800 44px Sarabun, sans-serif';cx.fillText('การสุ่มจัดทีม 3 ทีม',VW/2,55);
+  cx.font='600 26px Sarabun, sans-serif';cx.fillText('การไฟฟ้าส่วนภูมิภาคสาขาอ่าวลึก',VW/2,108);
+  cx.fillStyle='#16121c';cx.font='700 28px Sarabun, sans-serif';
+  cx.fillText('เวลา '+stamp(new Date())+' น.',VW/2,190);
+  cx.fillStyle='#5d5566';cx.font='600 22px Sarabun, sans-serif';
+  cx.fillText(`รหัสการสุ่ม ${recCode} · อัดมาแล้ว ${Math.floor((Date.now()-recStart)/1000)} วินาที`,VW/2,228);
+  // วงล้อ
+  const R=165,X=VW/2,Y=430,ang=wheelAngle();
+  cx.save();cx.translate(X,Y);cx.rotate(ang);
+  for(let i=0;i<3;i++){
+    const a0=(i*120-150)*Math.PI/180,a1=(i*120-30)*Math.PI/180;
+    cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,R,a0,a1);cx.closePath();cx.fillStyle=HEX[i];cx.fill();
+    cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();
+    const am=(i*120-90)*Math.PI/180;cx.save();cx.translate(R*.73*Math.cos(am),R*.73*Math.sin(am));cx.rotate(i*120*Math.PI/180);
+    cx.fillStyle='#fff';fitText(S.names[i],R*.7,32,800);cx.fillText(S.names[i],0,0);cx.restore();
+  }
+  cx.beginPath();cx.arc(0,0,96,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=6;cx.strokeStyle='#16121c';cx.stroke();
+  cx.restore();
+  cx.beginPath();cx.moveTo(X-24,Y-R-26);cx.lineTo(X+24,Y-R-26);cx.lineTo(X,Y-R+18);cx.closePath();cx.fillStyle='#16121c';cx.fill();
+  // คนที่กำลังสุ่ม + ผล
+  cx.fillStyle='#f4eff7';cx.fillRect(30,615,VW-60,120);
+  const cp=S.queue[0]&&person(S.queue[0]);
+  // วงกลางวงล้อ: รูปคนที่กำลังสุ่ม
+  if(cp){const H=88;cx.save();cx.beginPath();cx.arc(X,Y,H,0,7);cx.clip();const im=photoImg(cp);
+    if(im&&im.complete&&im.naturalWidth){cx.drawImage(im,X-H,Y-H,H*2,H*2)}else{cx.fillStyle=avCol(cp);cx.fillRect(X-H,Y-H,H*2,H*2);cx.fillStyle='#fff';cx.font='800 84px Sarabun, sans-serif';cx.fillText(ini(cp.name),X,Y+4)}
+    cx.restore();cx.beginPath();cx.arc(X,Y,H,0,7);cx.lineWidth=6;cx.strokeStyle='#fff';cx.stroke()}
+  cx.fillStyle='#16121c';const who=cp?cp.name:$('who').textContent;fitText(who,VW-100,42,800);cx.fillText(who,VW/2,652);
+  cx.fillStyle='#74045f';const r=$('result').textContent||$('whoG').textContent;fitText(r,VW-100,28,700);cx.fillText(r,VW/2,705);
+  // สรุปแต่ละทีม
+  const cw=(VW-80)/3;
+  S.teams.forEach((ids,t)=>{
+    const x=30+t*(cw+10),y=755;
+    cx.fillStyle=HEX[t];cx.fillRect(x,y,cw,56);cx.fillStyle='#fff';fitText(S.names[t]+' · '+ids.length+' คน',cw-16,26,800);cx.fillText(S.names[t]+' · '+ids.length+' คน',x+cw/2,y+28);
+    cx.fillStyle='#f4eff7';cx.fillRect(x,y+56,cw,VH-y-56-16);
+    cx.fillStyle='#5d5566';cx.font='600 18px Sarabun, sans-serif';
+    cx.fillText(`พนักงาน ${used(t,'A')} · ลูกจ้าง ${used(t,'B')}`,x+cw/2,y+80);
+    cx.fillStyle='#16121c';cx.textAlign='left';
+    const show=ids.slice(-14);
+    show.forEach((id,k)=>{const n=(ids.length-show.length+k+1)+'. '+person(id).name;fitText(n,cw-14,21,600);cx.fillText(n,x+8,y+114+k*30)});
+    cx.textAlign='center';
+  });
+  if(recOn)raf=requestAnimationFrame(frame);
+}
+function pickMime(){
+  const list=[['video/mp4;codecs=avc1,mp4a.40.2','mp4'],['video/webm;codecs=vp9,opus','webm'],['video/webm;codecs=vp8,opus','webm'],['video/mp4;codecs=avc1','mp4'],['video/mp4','mp4'],['video/webm;codecs=vp9','webm'],['video/webm;codecs=vp8','webm'],['video/webm','webm']];
+  for(const [m,e] of list){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return [m,e]}catch(x){}}
+  return [null,null];
+}
+async function saveVideo(){
+  if(!lastBlob)return;
+  const d=new Date(),fn=`สุ่มจัดทีม_${d.getFullYear()+543}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}_${recCode}.${lastExt}`;
+  if(!dl){$('recT').textContent='บันทึกไฟล์ไม่ได้ ให้เปิดหน้านี้ใน Chrome หรือ Safari (ไม่ใช่ในไลน์) หรือใช้การอัดหน้าจอของมือถือแทน';return}
+  try{await dl.save({filename:fn,data:lastBlob});$('recT').textContent='บันทึกวิดีโอแล้ว ('+(lastBlob.size/1048576).toFixed(1)+' เมกะไบต์)'}
+  catch(e){$('recT').textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก กด "บันทึกวิดีโออีกครั้ง" ได้':'บันทึกไม่สำเร็จ ลองกด "บันทึกวิดีโออีกครั้ง" (ถ้าเปิดในไลน์ ให้เปิดใน Chrome หรือ Safari แทน)'}
+  $('recSave').hidden=false;
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+$('rec').onclick=()=>{
+  if(recOn){stopRec();return}
+  if(busy)return;
+  const [mime,ext]=pickMime();
+  if(!mime||!cv.captureStream){$('recT').textContent='เครื่องนี้อัดวิดีโอไม่ได้ ให้ใช้การอัดหน้าจอของมือถือแทน';return}
+  plan();$('result').textContent='';render();
+  recCode=Math.random().toString(36).slice(2,8).toUpperCase();recStart=Date.now();chunks=[];lastExt=ext;
+  recOn=true;frame();
+  audio();
+  const vs=cv.captureStream(30),tracks=[...vs.getVideoTracks()];
+  if(mDest&&musicOn)tracks.push(...mDest.stream.getAudioTracks());
+  rec=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:2500000});
+  startMusic();
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{recOn=false;cancelAnimationFrame(raf);lastBlob=new Blob(chunks,{type:mime});$('rec').classList.remove('on');$('rec').textContent='🔴 อัดวิดีโอการสุ่ม';$('recT').textContent='อัดเสร็จแล้ว กำลังบันทึกไฟล์…';saveVideo()};
+  rec.start(1000);
+  $('rec').classList.add('on');$('rec').textContent='⏹ หยุดอัด';
+  $('recT').textContent='กำลังอัด… เริ่มจัดทีมใหม่แล้ว กด "หมุน" หรือ "หมุนทั้งหมด" ได้เลย อัดจบเองเมื่อจัดครบ';
+};
+$('recSave').onclick=saveVideo;
+// จัดครบทุกคนระหว่างอัด → ค้างภาพสรุป 4 วินาทีแล้วหยุดอัดเอง
+const _render=render;
+render=function(){_render();if(recOn&&S.queue.length===0&&!render._t){render._t=setTimeout(()=>{render._t=0;stopRec()},4000)}};
+
+const start=d=>{S=(d&&d.people)?d:(load()||fresh());if(!S.cap)plan();render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>สุ่มของขวัญปีใหม่</title>
+<meta name="claude:search" content="ระบบจับรางวัลของขวัญปีใหม่แบบโปร่งใส ล็อกรายชื่อและของขวัญก่อนเริ่มพร้อมรหัสการสุ่ม แล้วลุ้นทีละคนด้วยรีลชื่อพร้อมรูปโปรไฟล์และกล่องของขวัญที่เปิดออกเป็นรูปของรางวัล มีเพลง เสียงกลองรัว พลุกระดาษ บันทึกผลพร้อมเวลา และอัดวิดีโอเก็บเป็นหลักฐาน คล้ายงานจับฉลากปีใหม่">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1033;--bg2:#171b4d;--pan:#1f2460;--line:#343a85;--ink:#fff;--mut:#b9bde8;--gold:#ffc83d;--red:#ff3d6e;--sky:#4dd4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700;color:var(--ink);background:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.wrap{max-width:1240px;margin:auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(90deg,#3b0a5c,#0d1033 60%);border-bottom:3px solid var(--gold)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding-block:14px}
+header h1{margin:0;font-size:clamp(26px,4.4vw,40px);line-height:1.1;font-weight:800}
+header h1 span{color:var(--gold)}
+#seal{font-size:14px;color:var(--mut);text-align:end}
+#seal b{color:var(--gold);font-size:18px;letter-spacing:1px}
+</style>
+<header><div class="wrap">
+  <h1>🎁 สุ่มของขวัญ<span>ปีใหม่</span></h1>
+  <div id="seal">ยังไม่ล็อกรายการ</div>
+</div></header>
+
+<style>
+.stage{position:relative;padding-block:18px 8px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--bg2);border:2px solid var(--line);border-radius:22px;padding:16px;text-align:center;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden}
+.box.on{border-color:var(--gold);box-shadow:0 0 0 4px #ffc83d33,0 0 40px #ffc83d33}
+.box small{color:var(--mut);font-size:15px}
+.ava{width:min(190px,40vw);aspect-ratio:1;border-radius:50%;overflow:hidden;border:5px solid var(--gold);display:grid;place-items:center;font-size:72px;font-weight:800;background:var(--pan)}
+.ava img{width:100%;height:100%;object-fit:cover}
+#pName{font-size:clamp(26px,4vw,40px);font-weight:800;line-height:1.15;min-height:1.2em}
+.gbox{width:min(220px,46vw);aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-size:120px;background:var(--pan);overflow:hidden;border:5px solid var(--red)}
+.gbox img{width:100%;height:100%;object-fit:cover}
+.gbox.shake{animation:shake .5s infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) scale(1.04)}75%{transform:rotate(8deg) scale(1.04)}}
+.gbox.pop{animation:pop .6s}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+#gName{font-size:clamp(22px,3.4vw,34px);font-weight:800;color:var(--gold);line-height:1.2;min-height:1.2em}
+#banner{text-align:center;font-size:clamp(24px,4vw,40px);font-weight:800;color:var(--gold);min-height:1.4em;margin:12px 0 4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+#go{background:var(--red);font-size:22px;padding:0 34px;min-height:56px}
+.rec{background:#c62828}.rec.on{animation:blink 1s infinite}@keyframes blink{50%{opacity:.6}}
+#msg{text-align:center;color:var(--mut);font-size:15px;min-height:1.5em;margin-top:6px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style>
+<section class="wrap stage">
+  <div class="duo">
+    <div class="box" id="boxP"><small id="pLabel">ใครจะได้?</small><div class="ava" id="pAva">?</div><div id="pName">—</div></div>
+    <div class="box" id="boxG"><small id="gLabel">ได้ของขวัญอะไร?</small><div class="gbox" id="gBox">🎁</div><div id="gName">—</div></div>
+  </div>
+  <div id="banner"></div>
+  <div class="ctrl">
+    <button id="go">🎲 สุ่ม</button>
+    <button class="rec" id="rec">🔴 อัดวิดีโอ</button>
+    <button id="recSave" hidden>💾 บันทึกวิดีโออีกครั้ง</button>
+    <button id="mus">🎵 เพลง: เปิด</button>
+    <button id="full">⛶ เต็มจอ</button>
+  </div>
+  <div id="msg"></div>
+</section>
+<canvas id="fx"></canvas>
+
+<style>
+.left{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
+@media(max-width:760px){.left{grid-template-columns:minmax(0,1fr)}}
+.pan{background:var(--bg2);border-radius:18px;padding:14px}
+.pan h2{font-size:20px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.pan h2 span{color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--pan);border-radius:20px;padding:3px 10px 3px 3px;font-size:14px}
+.chip .mini{width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.chip .mini img{width:100%;height:100%;object-fit:cover}
+.gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.gt{background:var(--pan);border-radius:12px;overflow:hidden;font-size:13px;text-align:center}
+.gt i{display:grid;place-items:center;aspect-ratio:1;font-size:34px;font-style:normal;background:#0003}
+.gt i img{width:100%;height:100%;object-fit:cover}
+.gt span{display:block;padding:3px 4px;line-height:1.3}
+#round{color:var(--mut);font-size:14px;margin-top:6px}
+</style>
+<section class="wrap">
+  <div class="left">
+    <div class="pan"><h2>👥 รอลุ้น <span id="nP">0</span></h2><div class="chips" id="poolP"></div><div id="round"></div></div>
+    <div class="pan"><h2>🎁 ของขวัญที่เหลือ <span id="nG">0</span></h2><div class="gifts" id="poolG"></div></div>
+  </div>
+</section>
+
+<style>
+.log{margin-top:18px}
+.log ol{margin:0;padding:0;list-style:none}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.log li .n{color:var(--gold);font-weight:800;min-width:2.2em}
+.log li em{font-style:normal;color:var(--mut);font-size:13px}
+.log li.void{opacity:.5;text-decoration:line-through}
+.log .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+#copied{color:var(--mut);font-size:14px}
+</style>
+<section class="wrap log pan">
+  <h2>📋 ผลการสุ่ม (เรียงตามลำดับ แก้ย้อนหลังไม่ได้) <span id="nL"></span></h2>
+  <ol id="log"></ol>
+  <div class="acts"><button id="copy">คัดลอกผลไปวางในไลน์</button><button id="voidLast">ยกเลิกรายการล่าสุด (ต้องใส่เหตุผล)</button><span id="copied"></span></div>
+  <div id="voidBox" hidden style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><input id="voidWhy" placeholder="เหตุผล เช่น ผู้ได้รับไม่อยู่ในงาน" style="flex:1 1 260px"><button id="voidOk" style="background:var(--red)">ยืนยันยกเลิก</button><button id="voidNo">ไม่ยกเลิก</button></div>
+</section>
+
+<style>
+.setup{margin:22px auto 40px}
+.setup>h2{font-size:24px;margin:0 0 4px}
+.setup>p{margin:0 0 12px;color:var(--mut)}
+.modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:640px){.modes{grid-template-columns:minmax(0,1fr)}}
+.modes label{display:flex;gap:10px;align-items:flex-start;background:var(--pan);border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer}
+.modes input{width:22px;height:22px;min-height:0;accent-color:var(--gold);margin-top:3px}
+.modes label:has(input:checked){border-color:var(--gold)}
+.modes small{display:block;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.ptools button{min-height:38px;font-size:14px;padding:0 12px}
+.prow{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ffffff10}
+.prow label{flex:1}
+.prow .del{min-height:34px;min-width:38px;padding:0 8px;background:transparent;color:var(--mut);font-size:16px}
+.prow .del:hover{background:var(--red);color:#fff}
+.plist label{display:flex;gap:8px;align-items:center;min-height:38px}
+.plist input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+.plist em{font-style:normal;color:var(--mut);font-size:13px}
+.glist{display:flex;flex-direction:column;gap:8px}
+.gi{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--pan);border-radius:12px;padding:8px}
+.gi .ph{width:64px;height:64px;border-radius:10px;overflow:hidden;display:grid;place-items:center;font-size:28px;background:#0004;position:relative;cursor:pointer;border:2px dashed var(--gold);text-align:center}
+.gi .ph img{width:100%;height:100%;object-fit:cover}
+.gi .ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.gi .nm{display:flex;flex-direction:column;gap:2px}
+.gi .nm small{color:var(--mut);font-size:12px}
+.gi .bt{display:flex;gap:4px}
+.gi .bt button{min-width:40px;padding:0 8px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.addrow input{flex:1 1 180px}
+.lockbar{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#lock{background:var(--gold);color:#2a1a00;font-size:18px}
+#lockMsg{color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<section class="wrap setup pan" id="setup">
+  <h2>⚙️ เตรียมก่อนสุ่ม</h2>
+  <p>เลือกวิธีสุ่ม ตรวจรายชื่อ ใส่ของขวัญพร้อมรูป แล้วกด "ล็อกรายการ" ก่อนเริ่ม หลังล็อกจะแก้ไม่ได้</p>
+  <div class="modes">
+    <label><input type="radio" name="mode" value="A" id="mA" checked><span><b>สุ่มคน แล้วสุ่มของขวัญ</b><small>ลุ้น 2 จังหวะ: รีลชื่อหมุนหาคน แล้วกล่องของขวัญสั่นก่อนเปิดออก</small></span></label>
+    <label><input type="radio" name="mode" value="B" id="mB"><span><b>เรียงของขวัญทีละชิ้น แล้วสุ่มคนได้</b><small>เปิดของขวัญตามลำดับในรายการ (เรียงของเล็กไว้บน รางวัลใหญ่ไว้ล่างสุด) แล้วรีลชื่อหาคนได้</small></span></label>
+  </div>
+  <div class="cols">
+    <div>
+      <h3 style="margin:0 0 6px">👥 ผู้ร่วมสุ่ม <span id="cP" style="color:var(--gold)"></span></h3>
+      <div class="ptools"><button type="button" id="pAll">✓ เลือกทั้งหมด</button><button type="button" id="pNone">ไม่เลือกทั้งหมด</button><button type="button" id="pReset">ล้างรายชื่อทั้งหมด</button></div>
+      <div class="plist" id="plist"></div>
+      <textarea id="bulkP" rows="4" placeholder="วางรายชื่อทีละหลายคน บรรทัดละ 1 ชื่อ" style="width:100%;margin-top:10px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px"></textarea><button type="button" id="bulkGo" style="margin-top:6px;background:var(--gold);color:#2a1a00">เพิ่มรายชื่อทั้งหมด</button>
+      <form class="addrow" id="addP"><input id="addPName" placeholder="เพิ่มชื่อผู้ร่วมสุ่ม" autocomplete="off"><button type="submit">เพิ่ม</button></form>
+    </div>
+    <div>
+      <h3 style="margin:0 0 6px">🎁 ของขวัญ <span id="cG" style="color:var(--gold)"></span></h3>
+      <div class="glist" id="glist"></div>
+      <form class="addrow" id="addG"><input id="addGName" placeholder="ชื่อของขวัญ เช่น หม้อทอดไร้น้ำมัน" autocomplete="off"><input id="addGBy" placeholder="ผู้ให้ (ไม่ใส่ก็ได้)" autocomplete="off"><label id="addGPicL" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed var(--gold);border-radius:10px;cursor:pointer">📷 <span id="addGPicT">รูปของขวัญ</span><input type="file" accept="image/*" id="addGPic" style="display:none"></label><button type="submit">เพิ่มของขวัญ</button></form>
+      <div class="note">ใส่รูปได้ 2 ทาง: กดปุ่ม "📷 รูปของขวัญ" ก่อนกดเพิ่ม หรือแตะกรอบ "ใส่รูป" ที่ของขวัญแต่ละชิ้น (ถ่ายด้วยกล้องมือถือได้) · ใช้ ↑ ↓ จัดลำดับ (ใช้กับวิธีเรียงของขวัญทีละชิ้น)</div>
+    </div>
+  </div>
+  <div class="lockbar"><button id="lock">🔒 ล็อกรายการ แล้วเริ่มสุ่ม</button><button id="unlockAll" hidden>เริ่มงานใหม่ทั้งหมด</button><span id="lockMsg"></span></div>
+  <div class="note">กติกา: ทุกคนได้ของขวัญคนละ 1 ชิ้นก่อน ถ้าของยังเหลือ จะเริ่มรอบใหม่โดยทุกคนกลับมาลุ้นอีกครั้ง จนของขวัญหมด · ข้อมูลเก็บไว้ในเครื่องนี้</div>
+</section>
+
+<script>
+{
+const PHOTOS={};
+const BASE=[];
+const KEY='pea_gift_draw_pub_v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const stamp=d=>`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const hm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const AVC=['#8e44ad','#16a085','#d35400','#2c3e50','#c0392b','#2980b9'];
+const ini=n=>(String(n).replace(/^[\s\u0e40-\u0e44]+/,'')[0]||'?');
+const avCol=n=>AVC[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
+const photo=n=>PHOTOS[String(n).replace(/\s+/g,' ').trim()];
+const avHTML=n=>photo(n)?`<img src="${photo(n)}" alt="">`:esc(ini(n));
+const imgC={};const imgOf=u=>{if(!u)return null;if(!imgC[u]){const i=new Image();i.src=u;imgC[u]=i}return imgC[u]};
+
+let S;
+const fresh=()=>({people:BASE.map((p,i)=>({id:'p'+i,name:p[0],pos:p[1],on:true})),gifts:[],mode:'A',locked:false,code:'',lockedAt:0,log:[]});
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.people)return d}catch(e){}return null};
+let saveWarned=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;$('msg').textContent='รูปของขวัญเยอะเกินกว่าจะเก็บในเครื่อง ห้ามรีเฟรชหน้านี้ระหว่างงาน'}}};
+const P=id=>S.people.find(p=>p.id===id),G=id=>S.gifts.find(g=>g.id===id);
+const valid=()=>S.log.filter(l=>!l.void);
+const act=()=>S.people.filter(p=>p.on);
+const given=()=>new Set(valid().map(l=>l.gid));
+const leftG=()=>S.gifts.filter(g=>!given().has(g.id));
+const countOf=id=>valid().filter(l=>l.pid===id).length;
+// ผู้มีสิทธิ์ลุ้น = คนที่ได้ของน้อยที่สุด (ทุกคนได้ครบ 1 ชิ้นก่อน แล้วค่อยรอบถัดไป)
+function eligible(){const a=act();if(!a.length)return[];const m=Math.min(...a.map(p=>countOf(p.id)));return a.filter(p=>countOf(p.id)===m)}
+const roundNo=()=>{const a=act();return a.length?Math.min(...a.map(p=>countOf(p.id)))+1:1};
+
+// ---------- หน้าเตรียม ----------
+function renderSetup(){
+  const L=S.locked;
+  $('setup').querySelectorAll('input,button').forEach(e=>{if(e.id!=='unlockAll')e.disabled=L});
+  $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';
+  $('cP').textContent=`(${act().length} คน)`;$('cG').textContent=`(${S.gifts.length} ชิ้น)`;
+  $('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)} <em>${esc(p.pos)}</em></label>${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
+  $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}</div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
+  $('unlockAll').hidden=!L;
+  $('lock').hidden=L;
+  $('lockMsg').textContent=L?`ล็อกแล้วเมื่อ ${stamp(new Date(S.lockedAt))} น.`:(S.gifts.length<act().length?`ของขวัญ (${S.gifts.length}) ยังน้อยกว่าคน (${act().length}) บางคนจะไม่ได้`:'');
+}
+$('plist').addEventListener('change',e=>{const p=P(e.target.dataset.p);if(p){p.on=e.target.checked;save();renderAll()}});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b||S.locked)return;const i=S.people.findIndex(p=>p.id===b.dataset.del);if(i<0)return;const n=S.people[i].name;S.people.splice(i,1);save();renderAll();$('lockMsg').textContent=`ลบ ${n} ออกแล้ว`});
+$('pAll').onclick=()=>{if(S.locked)return;S.people.forEach(p=>p.on=true);save();renderAll()};
+$('pNone').onclick=()=>{if(S.locked)return;S.people.forEach(p=>p.on=false);save();renderAll()};
+let resetArmed=0;
+$('pReset').onclick=()=>{if(S.locked)return;if(Date.now()-resetArmed>4000){resetArmed=Date.now();$('lockMsg').textContent='กด "ล้างรายชื่อทั้งหมด" อีกครั้งเพื่อยืนยัน';return}
+  S.people=[];save();renderAll();$('lockMsg').textContent='ล้างรายชื่อแล้ว'};
+$('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
+$('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:'ผู้ร่วมงาน',on:true});$('addPName').value='';save();renderAll()});
+function shrink(f,cb){const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const m=360,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};
+  im.onerror=()=>{URL.revokeObjectURL(url);$('lockMsg').textContent='เปิดรูปนี้ไม่ได้ ลองรูปอื่น'};im.src=url}
+let pendingPic='';
+$('addGPic').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;shrink(f,u=>{pendingPic=u;$('addGPicT').textContent='มีรูปแล้ว ✓'});e.target.value=''});
+$('addG').addEventListener('submit',e=>{e.preventDefault();const n=$('addGName').value.trim();if(!n){$('addGName').focus();return}S.gifts.push({id:'g'+Date.now()+rnd(999),name:n,by:$('addGBy').value.trim(),img:pendingPic});pendingPic='';$('addGPicT').textContent='รูปของขวัญ';$('addGName').value='';$('addGBy').value='';save();renderAll()});
+$('glist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.dataset.up||b.dataset.dn||b.dataset.del;const i=S.gifts.findIndex(g=>g.id===id);if(i<0)return;
+  if(b.dataset.del)S.gifts.splice(i,1);
+  else{const j=b.dataset.up?i-1:i+1;if(j<0||j>=S.gifts.length)return;[S.gifts[i],S.gifts[j]]=[S.gifts[j],S.gifts[i]]}
+  save();renderAll();
+});
+$('glist').addEventListener('change',e=>{
+  const id=e.target.dataset.img,f=e.target.files&&e.target.files[0];if(!id||!f)return;
+  shrink(f,u=>{const g=G(id);if(g){g.img=u;save();renderAll()}});
+});
+$('lock').onclick=()=>{
+  if(!act().length||!S.gifts.length){$('lockMsg').textContent='ต้องมีผู้ร่วมสุ่มและของขวัญอย่างน้อยอย่างละ 1';return}
+  const a=new Uint8Array(4);crypto.getRandomValues(a);S.code=[...a].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')+'-'+(S.gifts.length)+'-'+act().length;
+  S.locked=true;S.lockedAt=Date.now();S.log=[];save();renderAll();
+  $('msg').textContent='ล็อกรายการแล้ว ประกาศรหัสการสุ่มให้ทุกคนเห็น แล้วกด "สุ่ม" ได้เลย';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+let unlockArmed=0;
+$('unlockAll').onclick=()=>{
+  if(Date.now()-unlockArmed>4000){unlockArmed=Date.now();$('lockMsg').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลการสุ่มทั้งหมดจะถูกล้าง (คัดลอกผลเก็บไว้ก่อน)';return}
+  S.locked=false;S.log=[];S.code='';save();resetStage();renderAll();
+};
+
+// ---------- เวที ----------
+let busy=false,reel={name:'',photo:null,label:'ใครจะได้?'},gshow={name:'',img:null,emoji:'🎁',label:'ได้ของขวัญอะไร?',shake:false};
+function resetStage(){reel={name:'—',photo:null,label:S.mode==='A'?'ใครจะได้?':'ผู้โชคดีคือ…'};gshow={name:'—',img:null,emoji:'🎁',label:S.mode==='A'?'ได้ของขวัญอะไร?':'ของขวัญชิ้นถัดไป',shake:false};$('banner').textContent='';paintStage()}
+function paintStage(){
+  $('pLabel').textContent=reel.label;$('pName').textContent=reel.name||'—';
+  $('pAva').innerHTML=reel.name&&reel.name!=='—'?avHTML(reel.name):'?';$('pAva').style.background=reel.name&&reel.name!=='—'?avCol(reel.name):'';
+  $('gLabel').textContent=gshow.label;$('gName').textContent=gshow.name||'—';
+  $('gBox').innerHTML=gshow.img?`<img src="${gshow.img}" alt="">`:gshow.emoji;
+  $('gBox').classList.toggle('shake',gshow.shake);
+}
+function renderAll(){
+  renderSetup();
+  const L=S.locked,el=eligible(),lg=leftG();
+  $('seal').innerHTML=L?`รหัสการสุ่ม <b>${esc(S.code)}</b><br>ล็อกเมื่อ ${stamp(new Date(S.lockedAt))} น.`:'ยังไม่ล็อกรายการ';
+  $('nP').textContent=el.length+' คน';$('nG').textContent=lg.length+' ชิ้น';
+  $('poolP').innerHTML=el.map(p=>`<span class="chip"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span>${esc(p.name)}</span>`).join('');
+  $('round').textContent=L&&lg.length?`รอบที่ ${roundNo()} · ${roundNo()>1?'ทุกคนได้ครบคนละ '+(roundNo()-1)+' ชิ้นแล้ว รอบนี้ลุ้นของที่เหลือ':'ทุกคนได้คนละ 1 ชิ้นก่อน'}`:'';
+  const order=S.mode==='B'?lg:lg;
+  $('poolG').innerHTML=order.map(g=>`<div class="gt"><i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('');
+  const v=S.log;
+  $('nL').textContent=valid().length?`${valid().length} รายการ`:'';
+  let k=0;$('log').innerHTML=v.map(l=>{const p=P(l.pid),g=G(l.gid);if(!l.void)k++;return `<li class="${l.void?'void':''}"><span class="n">${l.void?'✕':k+'.'}</span><span>${esc(p?p.name:'?')} → <b>${esc(g?g.name:'?')}</b><br><em>รอบ ${l.round}${l.void?' · ยกเลิก: '+esc(l.why):''}</em></span><em>${hm(l.t)}</em></li>`}).join('')||'<li><span></span><em>ยังไม่มีผล</em><span></span></li>';
+  $('go').disabled=!L||busy||!lg.length||!el.length;
+  $('go').textContent=!L?'🔒 ล็อกรายการก่อน':(!lg.length||!el.length)?'🎉 สุ่มครบแล้ว':'🎲 สุ่ม';
+  $('voidLast').disabled=!L||busy||!valid().length;
+  save();
+}
+
+// ---------- เสียง ----------
+let AC=null,master=null,mDest=null,musicOn=true,playing=false,nextT=0,step=0,timer=0,noiseBuf=null;
+function audio(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
+    try{mDest=AC.createMediaStreamDestination();master.connect(mDest)}catch(e){mDest=null}
+    noiseBuf=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(AC.state==='suspended')AC.resume();return AC;
+}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function tone(type,n,t,dur,vol,cut){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=hz(n);let x=o;if(cut){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f);x=f}x.connect(g);g.connect(master);env(g,t,.005,vol,dur);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol,hp){if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;s.connect(f);f.connect(g);g.connect(master);env(g,t,.002,vol,dur);s.start(t);s.stop(t+dur+.05)}
+function kick(t){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);o.connect(g);g.connect(master);env(g,t,.002,1,.22);o.start(t);o.stop(t+.3)}
+const PROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],ROOT=[36,45,41,43];
+function sched(){const spb=60/124/4;while(nextT<AC.currentTime+.15){const t=nextT,s=step%16,b=Math.floor(step/16)%4,ch=PROG[b];
+  if(s%4===0)kick(t);if(s===4||s===12)noise(t,.15,.4,1300);noise(t,s%4===2?.08:.03,s%4===2?.18:.08,7000);
+  if(s%2===1)tone('sawtooth',ROOT[b]+(s%8===7?12:0),t,.15,.26,700);if(s===2||s===10)ch.forEach(n=>tone('square',n+12,t,.12,.04,2600));
+  tone('triangle',ch[[0,1,2,1][s%4]]+24,t,.1,.06);nextT+=spb;step++}}
+function startMusic(){if(!musicOn||playing||!audio())return;playing=true;nextT=AC.currentTime+.05;step=0;timer=setInterval(sched,25)}
+function stopMusic(){playing=false;clearInterval(timer)}
+function duck(on){if(master&&AC)master.gain.setTargetAtTime(on?.3:.55,AC.currentTime,.1)}
+const tick=()=>{if(AC&&musicOn)tone('square',96,AC.currentTime,.025,.1,5000)};
+const drum=()=>{if(AC&&musicOn){const t=AC.currentTime;noise(t,.06,.35,900)}};
+function fanfare(){if(!AC||!musicOn)return;const t=AC.currentTime+.03;[[60,64,67],[62,65,69],[64,67,71],[72,76,79,84]].forEach((c,i)=>c.forEach(n=>tone('sawtooth',n,t+i*.16,i===3?1.4:.14,.09,3200)));noise(t+.48,1.2,.3,5000);kick(t+.48)}
+$('mus').onclick=()=>{musicOn=!musicOn;$('mus').textContent='🎵 เพลง: '+(musicOn?'เปิด':'ปิด');if(!musicOn)stopMusic();else if(S.locked&&leftG().length){audio();startMusic()}};
+
+// ---------- พลุกระดาษ ----------
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],fxRaf=0;
+const sizeFx=()=>{fx.width=innerWidth;fx.height=innerHeight};addEventListener('resize',sizeFx);sizeFx();
+const COLS=['#ffc83d','#ff3d6e','#4dd4ff','#7dff8a','#ffffff','#c77dff'];
+function burst(n){for(let i=0;i<n;i++)parts.push({x:Math.random(),y:-.05-Math.random()*.3,vx:(Math.random()-.5)*.004,vy:.003+Math.random()*.006,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,c:COLS[i%6],s:6+Math.random()*8,life:1});
+  if(!fxRaf)fxLoop()}
+function fxLoop(){fc.clearRect(0,0,fx.width,fx.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.vy+=.00004;p.life-=.004;fc.save();fc.translate(p.x*fx.width,p.y*fx.height);fc.rotate(p.r);fc.globalAlpha=Math.max(0,Math.min(1,p.life*2));fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()});
+  parts=parts.filter(p=>p.y<1.1&&p.life>0);fxRaf=parts.length?requestAnimationFrame(fxLoop):0;if(!parts.length)fc.clearRect(0,0,fx.width,fx.height)}
+
+// ---------- การสุ่ม ----------
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function spinNames(pool,winner,ms){
+  // รีลชื่อ: เร็วแล้วค่อยๆ ช้าลง จบที่ผู้ได้
+  const t0=performance.now();let last=-1;$('boxP').classList.add('on');
+  while(true){const e=(performance.now()-t0)/ms;if(e>=1)break;
+    const gap=40+Math.pow(e,2.2)*380;const p=pool[rnd(pool.length)];if(p.id!==last||pool.length<2){reel.name=p.name;last=p.id;paintStage();tick();if(e>.55)drum()}
+    await wait(gap)}
+  reel.name=winner.name;paintStage();
+}
+async function drawOne(){
+  if(busy)return;const el=eligible(),lg=leftG();if(!S.locked||!el.length||!lg.length)return;
+  busy=true;renderAll();audio();startMusic();$('banner').textContent='';
+  const winner=el[rnd(el.length)];
+  const gift=S.mode==='A'?lg[rnd(lg.length)]:lg[0];
+  if(S.mode==='B'){
+    gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ของขวัญชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
+    reel.label='ใครจะได้?';duck(true);await wait(900);
+    await spinNames(el,winner,4600);$('boxP').classList.remove('on');reel.label='ผู้โชคดีคือ…';
+  }else{
+    reel.label='ใครจะได้?';gshow={name:'?',img:null,emoji:'🎁',label:'ได้ของขวัญอะไร?',shake:false};paintStage();duck(true);
+    await spinNames(el,winner,4200);$('boxP').classList.remove('on');reel.label='ผู้โชคดี';paintStage();
+    await wait(600);$('boxG').classList.add('on');gshow.shake=true;gshow.label='เปิดกล่อง…';paintStage();
+    for(let i=0;i<16;i++){drum();await wait(110-i*3)}
+    gshow={name:gift.name,img:gift.img,emoji:'🎁',label:'ได้ของขวัญ',shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);$('boxG').classList.remove('on');
+  }
+  S.log.push({pid:winner.id,gid:gift.id,round:roundNo(),t:Date.now()});
+  duck(false);fanfare();burst(160);
+  $('banner').textContent=`🎉 ${winner.name} ได้ ${gift.name}!`;
+  busy=false;renderAll();
+  if(!leftG().length||!eligible().length){$('msg').textContent='สุ่มครบทุกชิ้นแล้ว 🎉 ขอบคุณทุกคนครับ';setTimeout(()=>{stopMusic();burst(260);fanfare()},2500);if(recOn)setTimeout(stopRec,7000)}
+  else $('msg').textContent=`เหลือของขวัญ ${leftG().length} ชิ้น · กด "สุ่ม" รายต่อไป`;
+}
+$('go').onclick=drawOne;
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();drawOne()}});
+
+// ยกเลิกรายการล่าสุด (ต้องมีเหตุผล บันทึกไว้ในผล)
+$('voidLast').onclick=()=>{$('voidBox').hidden=false;$('voidWhy').focus()};
+$('voidNo').onclick=()=>{$('voidBox').hidden=true};
+$('voidOk').onclick=()=>{const w=$('voidWhy').value.trim();if(!w){$('voidWhy').placeholder='ต้องใส่เหตุผลก่อน';return}
+  const l=[...S.log].reverse().find(x=>!x.void);if(l){l.void=true;l.why=w}$('voidWhy').value='';$('voidBox').hidden=true;renderAll();$('msg').textContent='ยกเลิกรายการล่าสุดแล้ว (บันทึกเหตุผลไว้ในผล) ของขวัญชิ้นนั้นกลับเข้ากองแล้ว'};
+
+$('copy').onclick=async()=>{let k=0;const txt=`ผลสุ่มของขวัญปีใหม่ · รหัส ${S.code} · ล็อก ${stamp(new Date(S.lockedAt))} น.\n`+S.log.map(l=>{const p=P(l.pid),g=G(l.gid);return l.void?`✕ ${p.name} → ${g.name} (ยกเลิก: ${l.why})`:`${++k}. ${p.name} → ${g.name} (${hm(l.t)})`}).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='คัดลอกแล้ว'}catch(e){$('copied').textContent='คัดลอกไม่ได้ในหน้านี้'}};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('msg').textContent='หน้านี้เปิดเต็มจอไม่ได้ ใช้ปุ่มเต็มจอของเบราว์เซอร์แทน'}};
+
+// ---------- อัดวิดีโอ (ภาพแนวนอน เหมาะกับจอโปรเจกเตอร์) ----------
+const VW=1280,VH=720,cv=document.createElement('canvas');cv.width=VW;cv.height=VH;const cx=cv.getContext('2d');
+let rec=null,chunks=[],recOn=false,recStart=0,lastBlob=null,lastExt='webm',raf=0,dl=null;
+
+// บันทึกไฟล์วิดีโอ: มือถือใช้เมนูแชร์ (บันทึกลงคลังรูปได้) คอมพิวเตอร์ดาวน์โหลดเป็นไฟล์
+async function saveBlob(blob,fn){
+  const mob=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  try{const file=new File([blob],fn,{type:blob.type});
+    if(mob&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});return}}
+  catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},8000);
+}
+dl={save:async({filename,data})=>{await saveBlob(data,filename);return{status:'saved'}}};
+
+function fit(t,max,size,w){let s=size;do{cx.font=`${w} ${s}px Sarabun, sans-serif`;s-=2}while(cx.measureText(t).width>max&&s>14)}
+function circleImg(x,y,r,name){cx.save();cx.beginPath();cx.arc(x,y,r,0,7);cx.clip();const im=imgOf(photo(name));
+  if(im&&im.complete&&im.naturalWidth)cx.drawImage(im,x-r,y-r,r*2,r*2);else{cx.fillStyle=name&&name!=='—'?avCol(name):'#1f2460';cx.fillRect(x-r,y-r,r*2,r*2);cx.fillStyle='#fff';cx.font=`800 ${r}px Sarabun, sans-serif`;cx.fillText(name&&name!=='—'?ini(name):'?',x,y+4)}
+  cx.restore();cx.beginPath();cx.arc(x,y,r,0,7);cx.lineWidth=8;cx.strokeStyle='#ffc83d';cx.stroke()}
+function frame(){
+  const g=cx.createLinearGradient(0,0,VW,0);g.addColorStop(0,'#3b0a5c');g.addColorStop(.6,'#0d1033');cx.fillStyle='#0d1033';cx.fillRect(0,0,VW,VH);cx.fillStyle=g;cx.fillRect(0,0,VW,86);
+  cx.fillStyle='#ffc83d';cx.fillRect(0,86,VW,4);
+  cx.textBaseline='middle';cx.textAlign='left';cx.fillStyle='#fff';cx.font='800 40px Sarabun, sans-serif';cx.fillText('🎁 สุ่มของขวัญปีใหม่',30,44);
+  cx.textAlign='right';cx.font='700 22px Sarabun, sans-serif';cx.fillStyle='#ffc83d';cx.fillText('รหัสการสุ่ม '+S.code,VW-30,30);
+  cx.fillStyle='#fff';cx.fillText(stamp(new Date())+' น. · อัด '+Math.floor((Date.now()-recStart)/1000)+' วินาที',VW-30,62);
+  cx.textAlign='center';
+  // ซ้าย: คน
+  cx.fillStyle='#171b4d';cx.fillRect(30,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(reel.label,330,142);
+  circleImg(330,290,120,reel.name);cx.fillStyle='#fff';fit(reel.name||'—',560,46,800);cx.fillText(reel.name||'—',330,470);
+  // ขวา: ของขวัญ
+  cx.fillStyle='#171b4d';cx.fillRect(650,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(gshow.label,950,142);
+  const sh=gshow.shake?Math.sin(Date.now()/40)*.15:0;cx.save();cx.translate(950,290);cx.rotate(sh);
+  const gi=imgOf(gshow.img);cx.fillStyle='#1f2460';cx.fillRect(-120,-120,240,240);
+  if(gi&&gi.complete&&gi.naturalWidth){const s=Math.max(240/gi.naturalWidth,240/gi.naturalHeight);cx.save();cx.beginPath();cx.rect(-120,-120,240,240);cx.clip();cx.drawImage(gi,-gi.naturalWidth*s/2,-gi.naturalHeight*s/2,gi.naturalWidth*s,gi.naturalHeight*s);cx.restore()}
+  else{cx.font='150px sans-serif';cx.fillText('🎁',0,8)}
+  cx.lineWidth=8;cx.strokeStyle='#ff3d6e';cx.strokeRect(-120,-120,240,240);cx.restore();
+  cx.fillStyle='#ffc83d';fit(gshow.name||'—',560,40,800);cx.fillText(gshow.name||'—',950,470);
+  // แถบผล
+  const b=$('banner').textContent;if(b){cx.fillStyle='#ffc83d';fit(b,VW-60,40,800);cx.fillText(b,VW/2,570)}
+  cx.fillStyle='#b9bde8';cx.font='600 20px Sarabun, sans-serif';cx.textAlign='left';
+  const vv=valid().slice(-3).reverse();vv.forEach((l,i)=>{const t=`${valid().length-i}. ${P(l.pid).name} → ${G(l.gid).name}`;fit(t,580,20,600);cx.fillText(t,30+(i%2)*620,622+Math.floor(i/2)*34)});
+  cx.textAlign='right';cx.fillStyle='#fff';cx.font='700 20px Sarabun, sans-serif';cx.fillText(`เหลือของขวัญ ${leftG().length} ชิ้น · รอลุ้น ${eligible().length} คน`,VW-30,VH-26);cx.textAlign='center';
+  // พลุในวิดีโอ
+  parts.forEach(p=>{cx.save();cx.translate(p.x*VW,p.y*VH);cx.rotate(p.r);cx.globalAlpha=Math.max(0,Math.min(1,p.life*2));cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});
+  if(recOn)raf=requestAnimationFrame(frame);
+}
+function pickMime(){const l=[['video/mp4;codecs=avc1,mp4a.40.2','mp4'],['video/webm;codecs=vp9,opus','webm'],['video/webm;codecs=vp8,opus','webm'],['video/mp4','mp4'],['video/webm','webm']];for(const [m,e] of l){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return[m,e]}catch(x){}}return[null,null]}
+async function saveVideo(){if(!lastBlob)return;const d=new Date(),fn=`สุ่มของขวัญปีใหม่_${d.getFullYear()+543}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}_${(S.code||'').split('-')[0]}.${lastExt}`;
+  if(!dl){$('msg').textContent='บันทึกไฟล์ไม่ได้ ให้เปิดหน้านี้ใน Chrome หรือ Safari (ไม่ใช่ในไลน์) หรือใช้การอัดหน้าจอแทน';$('recSave').hidden=false;return}
+  try{await dl.save({filename:fn,data:lastBlob});$('msg').textContent='บันทึกวิดีโอแล้ว ('+(lastBlob.size/1048576).toFixed(1)+' เมกะไบต์)'}catch(e){$('msg').textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก กด "บันทึกวิดีโออีกครั้ง" ได้':'บันทึกไม่สำเร็จ ลองกด "บันทึกวิดีโออีกครั้ง" (ถ้าเปิดในไลน์ ให้เปิดใน Chrome หรือ Safari แทน)'}
+  $('recSave').hidden=false}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+$('rec').onclick=()=>{
+  if(recOn){stopRec();return}
+  if(!S.locked){$('msg').textContent='ล็อกรายการก่อน แล้วค่อยเริ่มอัด';return}
+  const [mime,ext]=pickMime();if(!mime||!cv.captureStream){$('msg').textContent='เครื่องนี้อัดวิดีโอไม่ได้ ใช้การอัดหน้าจอแทน';return}
+  audio();recStart=Date.now();chunks=[];lastExt=ext;recOn=true;frame();
+  const tr=[...cv.captureStream(30).getVideoTracks()];if(mDest)tr.push(...mDest.stream.getAudioTracks());
+  rec=new MediaRecorder(new MediaStream(tr),{mimeType:mime,videoBitsPerSecond:3000000});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{recOn=false;cancelAnimationFrame(raf);lastBlob=new Blob(chunks,{type:mime});$('rec').classList.remove('on');$('rec').textContent='🔴 อัดวิดีโอ';$('msg').textContent='อัดเสร็จแล้ว กำลังบันทึกไฟล์…';saveVideo()};
+  rec.start(1000);startMusic();$('rec').classList.add('on');$('rec').textContent='⏹ หยุดอัด';$('msg').textContent='กำลังอัด… กด "สุ่ม" ได้เลย อัดจบเองเมื่อสุ่มครบ หรือกด "หยุดอัด"';
+};
+$('recSave').onclick=saveVideo;
+
+const start=d=>{S=(d&&d.people)?d:(load()||fresh());resetStage();renderAll()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
