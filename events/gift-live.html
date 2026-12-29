@@ -42,6 +42,8 @@ label small{color:var(--mut);display:block;font-size:13px}
 .gi i img{width:100%;height:100%;object-fit:cover}
 .gi small{color:var(--mut);display:block;font-size:13px}
 .gi .del{background:transparent;color:var(--mut);min-height:36px;font-size:14px}
+.gact{display:flex;gap:4px;align-items:center}.gi .ed{background:#343a85;color:#fff;min-height:36px;font-size:14px;padding:0 10px}.gi i[data-edit]{cursor:pointer;outline:2px dashed #ffc83d55}
+.gem{position:fixed;inset:0;z-index:40;background:rgba(5,6,25,.86);display:grid;place-items:center;padding:16px}.gem>form{background:#171b4d;border:2px solid #ffc83d;border-radius:20px;padding:16px;width:min(420px,100%);display:grid;gap:8px;max-height:96vh;overflow:auto}.gem .pv{width:100%;aspect-ratio:1;border-radius:14px;background:#0d1033;display:grid;place-items:center;font-size:70px;overflow:hidden}.gem .pv img{width:100%;height:100%;object-fit:contain}.gem .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gem label{font-size:14px;color:var(--mut);display:grid;gap:3px}.gem input{font:inherit;min-height:42px;border-radius:10px;border:1px solid #343a85;background:#0d1033;color:#fff;padding:0 10px}.gem button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#343a85}.gem .sv{background:#ffc83d;color:#2a1a00}
 .sethead{font-weight:800;color:var(--gold);margin-top:8px}
 /* สด */
 .stage{text-align:center}
@@ -118,12 +120,12 @@ label small{color:var(--mut);display:block;font-size:13px}
 {
 const $=i=>document.getElementById(i),E=EV.esc;
 const EID=new URLSearchParams(location.search).get('e')||'';
-let EVD=null,LIVE=null,IMGS={},view='',lastV=-1,me=EV.me();
+let EVD=null,LIVE=null,IMGS={},IMGV={},ORG=false,view='',lastV=-1,me=EV.me();
 if(!EID){location.href='gifts.html'}
 $('gBy').value=me;
 
-async function getEv(){const j=await EV.api('get',{eventId:EID});EVD=j.ev;$('title').textContent=EVD.name;document.title=EVD.name;return EVD}
-async function getImgs(ids){ids=ids.filter(id=>!(id in IMGS));if(!ids.length)return;try{const j=await EV.api('imgs',{eventId:EID,ids});Object.assign(IMGS,j.imgs);ids.forEach(id=>{if(!(id in IMGS))IMGS[id]=''})}catch(e){}}
+async function getEv(){const j=await EV.api('get',{eventId:EID});EVD=j.ev;ORG=!!j.org;$('title').textContent=EVD.name;document.title=EVD.name;return EVD}
+async function getImgs(ids){(EVD&&EVD.gifts||[]).forEach(g=>{if((g.iv||0)!==(IMGV[g.id]||0)){delete IMGS[g.id];IMGV[g.id]=g.iv||0}});ids=ids.filter(id=>!(id in IMGS));if(!ids.length)return;try{const j=await EV.api('imgs',{eventId:EID,ids});Object.assign(IMGS,j.imgs);ids.forEach(id=>{if(!(id in IMGS))IMGS[id]=''});return ids.length}catch(e){}}
 const P=id=>(EVD&&EVD.people||[]).find(p=>p.id===id);
 const G=id=>(EVD&&EVD.gifts||[]).find(g=>g.id===id);
 function show(v){if(view===v)return;view=v;['vPrep','vLive','vDone'].forEach(s=>$(s).hidden=s!=='v'+v[0].toUpperCase()+v.slice(1))}
@@ -143,12 +145,44 @@ function renderPile(){
   const gs=EVD.gifts||[];$('pileN').textContent=`(${gs.length} ชิ้น)`;
   const sets=[...new Set(gs.map(g=>g.set||'A'))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
   $('setList').innerHTML=sets.map(s=>`<option value="${E(s)}">`).join('');
-  $('pile').innerHTML=sets.map(s=>`<div class="sethead">ชุด ${E(s)}</div>`+gs.filter(g=>(g.set||'A')===s).map(g=>`<div class="gi"><i>${IMGS[g.id]?`<img src="${IMGS[g.id]}" alt="">`:'🎁'}</i><div><b>${E(g.name)}</b><small>โดย ${E(g.by||g.addedBy||'-')}</small></div>${g.addedBy===me?`<button class="del" data-del="${E(g.id)}">ลบ</button>`:''}</div>`).join('')).join('')||'<div style="color:var(--mut)">ยังไม่มีของขวัญ เป็นคนแรกเลย!</div>';
-  getImgs(gs.filter(g=>g.hasImg).map(g=>g.id)).then(()=>{if(view==='prep')$('pile').querySelectorAll('.gi').forEach(()=>{});});
+    $('pile').innerHTML=sets.map(s=>`<div class="sethead">ชุด ${E(s)}</div>`+gs.filter(g=>(g.set||'A')===s).map(g=>{const can=ORG||g.addedBy===me;return `<div class="gi"><i ${can?`data-edit="${E(g.id)}" title="แตะเพื่อแก้ไข"`:''}>${IMGS[g.id]?`<img src="${IMGS[g.id]}" alt="">`:'🎁'}</i><div><b>${E(g.name)}</b><small>โดย ${E(g.by||g.addedBy||'-')}</small></div><span class="gact">${can?`<button class="ed" data-edit="${E(g.id)}">✏️ แก้ไข</button>`:''}${ORG?`<button class="del" data-del="${E(g.id)}">ลบ</button>`:''}</span></div>`}).join('')).join('')||'<div style="color:var(--mut)">ยังไม่มีของขวัญ เป็นคนแรกเลย!</div>';
+  getImgs(gs.filter(g=>g.hasImg).map(g=>g.id)).then(n=>{if(view==='prep'&&n)renderPile()});
 }
-$('pile').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+$('pile').addEventListener('click',async e=>{const ed=e.target.closest('[data-edit]');if(ed){editGift(ed.dataset.edit);return}const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ยืนยัน?';setTimeout(()=>{b.dataset.armed='';b.textContent='ลบ'},3000);return}
   try{const j=await EV.api('delGift',{eventId:EID,giftId:b.dataset.del});EVD=j.ev;renderPile()}catch(err){$('msg').textContent=err.message}});
+
+
+// ---------- แก้ไขของขวัญในคลังภาพ (ผู้ใส่เอง หรือผู้จัดงาน) ----------
+function editGift(id){
+  const g=G(id);if(!g)return;if(!(ORG||g.addedBy===me)){$('msg').textContent='แก้ได้เฉพาะของขวัญที่ตัวเองใส่';return}
+  if(EVD.locked){$('msg').textContent='งานนี้ล็อกรายการแล้ว แก้ไขไม่ได้';return}
+  let img=IMGS[g.id]||'',imgChanged=false;
+  const ov=document.createElement('div');ov.className='gem';
+  ov.innerHTML=`<form><b style="font-size:19px;text-align:center">✏️ แก้ไขของขวัญ</b><div class="pv"></div>
+    <div class="r2"><button type="button" class="np">📷 เปลี่ยนรูป</button><button type="button" class="bt">✨ ตกแต่งรูปนี้</button></div>
+    <button type="button" class="rm" style="background:transparent;color:var(--mut);min-height:34px">เอารูปออก</button>
+    <label>ชื่อของขวัญ<input class="nm" maxlength="80" required></label>
+    <div class="r2"><label>ผู้มอบ<input class="by" maxlength="60"></label><label>ชุด<input class="st" maxlength="20" list="setList"></label></div>
+    <p class="em" style="margin:0;min-height:1.3em;color:var(--mut);font-size:14px"></p>
+    <div class="r2"><button type="button" class="cx">ยกเลิก</button><button class="sv">บันทึก</button></div>
+    <input type="file" accept="image/*" class="fi" hidden></form>`;
+  document.body.appendChild(ov);const q=s=>ov.querySelector(s),em=q('.em');
+  q('.nm').value=g.name||'';q('.by').value=g.by||'';q('.st').value=g.set||'A';
+  const draw=()=>{q('.pv').innerHTML=img?`<img src="${img}" alt="รูปของขวัญ">`:'🎁';q('.bt').disabled=!img;q('.rm').hidden=!img};draw();
+  const pick=f=>EV.pickPhoto(f).then(u=>{if(u){img=u;imgChanged=true;draw()}}).catch(e=>em.textContent=e.message);
+  q('.np').onclick=()=>q('.fi').click();
+  q('.fi').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)pick(f)};
+  q('.bt').onclick=()=>{if(img)fetch(img).then(r=>r.blob()).then(pick)};
+  q('.rm').onclick=()=>{img='';imgChanged=true;draw()};
+  q('.cx').onclick=()=>ov.remove();
+  q('form').onsubmit=async e=>{e.preventDefault();const nm=q('.nm').value.trim();if(!nm){em.textContent='ใส่ชื่อของขวัญก่อน';return}
+    q('.sv').disabled=true;em.textContent='กำลังบันทึก…';
+    const d={eventId:EID,giftId:g.id,name:nm,by:q('.by').value.trim(),set:q('.st').value.trim()||'A'};if(imgChanged)d.img=img;
+    try{const j=await EV.api('updGift',d);EVD=j.ev;const ng=G(g.id);if(imgChanged){IMGS[g.id]=img;IMGV[g.id]=ng&&ng.iv||0}
+      ov.remove();$('msg').textContent='แก้ไข "'+nm+'" แล้ว';renderPile()}
+    catch(err){em.textContent=err.message;q('.sv').disabled=false}};
+}
 
 // ---------- เสียง + พลุ ----------
 let AC=null,soundOn=false;

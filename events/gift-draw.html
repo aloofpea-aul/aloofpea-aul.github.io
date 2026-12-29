@@ -539,9 +539,9 @@ async function pullGifts(){
   if(!EID||!synced||S.locked||syncing||busy)return;if(JSON.stringify(snap())!==JSON.stringify(synced))return;
   try{const j=await EV.api('get',{eventId:EID});const e=j.ev;if(e.v===serverV||syncing||JSON.stringify(snap())!==JSON.stringify(synced))return;serverV=e.v;
     if(e.locked)return;
-    const loc={};S.gifts.forEach(g=>loc[g.id]=g);const need=e.gifts.filter(g=>!loc[g.id]&&g.hasImg).map(g=>g.id);
+    const loc={};S.gifts.forEach(g=>loc[g.id]=g);const need=e.gifts.filter(g=>g.hasImg&&(!loc[g.id]||(loc[g.id].iv||0)!==(g.iv||0))).map(g=>g.id);
     const imgs=need.length?((await EV.api('imgs',{eventId:EID,ids:need})).imgs||{}):{};
-    S.gifts=e.gifts.map(g=>{const l=loc[g.id];return{id:g.id,name:g.name,by:g.by||'',set:g.set||'A',img:l?l.img:(imgs[g.id]||''),out:!!g.out,addedBy:g.addedBy}});
+    S.gifts=e.gifts.map(g=>{const l=loc[g.id];return{id:g.id,name:g.name,by:g.by||'',set:g.set||'A',img:!g.hasImg?'':(g.id in imgs?imgs[g.id]:(l?l.img:'')),iv:g.iv||0,out:!!g.out,addedBy:g.addedBy}});
     synced=snap();renderAll();
   }catch(e){}
 }
