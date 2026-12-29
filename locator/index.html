@@ -155,7 +155,7 @@ header a{margin-left:auto;color:#fff;font-size:13px;text-decoration:none;border:
     else if (/^\d$/.test(k) && cur.length < 14) cur += k;
     msg(''); draw();
   }
-  function addCur() { if (cur.length >= 4 && list.indexOf(cur) < 0 && list.length < 20) list.push(cur); cur = ''; draw(); }
+  function addCur() { if (cur.length >= 4 && list.indexOf(cur) < 0 && list.length < 50) list.push(cur); cur = ''; draw(); }
   function setMulti(on) {
     multi = on; $('tOne').classList.toggle('on', !on); $('tMulti').classList.toggle('on', on); $('add').hidden = !on;
     if (!on) list = []; draw();
@@ -188,7 +188,7 @@ header a{margin-left:auto;color:#fff;font-size:13px;text-decoration:none;border:
     });
     if (!nums.length) return false;
     if (nums.length === 1 && !multi) { cur = nums[0].slice(0, 14); }
-    else { setMulti(true); nums.forEach(function (n) { if (list.indexOf(n) < 0 && list.length < 20) list.push(n.slice(0, 14)); }); }
+    else { setMulti(true); nums.forEach(function (n) { if (list.indexOf(n) < 0 && list.length < 50) list.push(n.slice(0, 14)); }); }
     draw(); msg(nums.length > 1 ? 'วางแล้ว ' + nums.length + ' เลข' : ''); return true;
   }
   document.addEventListener('paste', function (e) {
