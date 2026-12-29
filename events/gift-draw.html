@@ -158,6 +158,7 @@ header h1 span{color:var(--gold)}
 <section class="wrap setup pan" id="setup">
   <h2>⚙️ เตรียมก่อนสุ่ม</h2>
   <p>เลือกวิธีสุ่ม ตรวจรายชื่อ ใส่ของขวัญพร้อมรูป แล้วกด "ล็อกรายการ" ก่อนเริ่ม หลังล็อกจะแก้ไม่ได้</p>
+  <div id="lockNote" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#ffc83d22;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;margin-bottom:12px"><b style="flex:1 1 260px">🔒 ล็อกรายการอยู่ จึงแก้ไข เพิ่ม หรือลบไม่ได้ (ปุ่มเป็นสีเทา)</b><button type="button" id="unlockTop" style="background:var(--gold);color:#2a1a00">🔓 ปลดล็อก เพื่อแก้ไข</button></div>
   <div class="modes">
     <label><input type="radio" name="mode" value="A" id="mA" checked><span><b>สุ่มคน แล้วสุ่มของขวัญ</b><small>ลุ้น 2 จังหวะ: รีลชื่อหมุนหาคน แล้วกล่องของขวัญสั่นก่อนเปิดออก</small></span></label>
     <label><input type="radio" name="mode" value="B" id="mB"><span><b>เรียงของขวัญทีละชิ้น แล้วสุ่มคนได้</b><small>เปิดของขวัญตามลำดับในรายการ (เรียงของเล็กไว้บน รางวัลใหญ่ไว้ล่างสุด) แล้วรีลชื่อหาคนได้</small></span></label>
@@ -223,14 +224,14 @@ const roundNo=()=>{const a=act();return a.length?Math.min(...a.map(p=>countOf(p.
 // ---------- หน้าเตรียม ----------
 function renderSetup(){
   const L=S.locked;
-  $('setup').querySelectorAll('input,button').forEach(e=>{if(e.id!=='unlockAll')e.disabled=L});
+  $('setup').querySelectorAll('input,button').forEach(e=>{if(e.id!=='unlockAll'&&e.id!=='unlockTop')e.disabled=L});
   $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';
   $('cP').textContent=`(${act().length} คน)`;$('cG').textContent=`(${S.gifts.length} ชิ้น)`;
   $('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)} <em>${esc(p.pos)}</em></label>${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
   $('setList').innerHTML=sets().map(x=>`<option value="${esc(x)}">`).join('');
   $('glist').innerHTML=S.gifts.map((g,i)=>`<div class="gi"><div class="ph">${g.img?`<img src="${g.img}" alt="">`:'<span style="font-size:13px;line-height:1.2">📷<br>ใส่รูป</span>'}${L?'':`<input type="file" accept="image/*" data-img="${g.id}" aria-label="รูปของขวัญ">`}</div><div class="nm"><b>${i+1}. ${esc(g.name)}</b>${g.by?`<small>ผู้ให้: ${esc(g.by)}</small>`:''}<small>ชุด ${L?`<b style="color:var(--gold)">${esc(setOf(g))}</b>`:`<select data-set="${g.id}" aria-label="ชุดของ ${esc(g.name)}" style="min-height:30px;padding:0 6px;font-size:14px">${sets().map(x=>`<option ${x===setOf(g)?'selected':''}>${esc(x)}</option>`).join('')}</select>`}</small></div>${L?'':`<div class="bt"><button data-up="${g.id}" aria-label="เลื่อนขึ้น">↑</button><button data-dn="${g.id}" aria-label="เลื่อนลง">↓</button><button data-del="${g.id}" aria-label="ลบ">✕</button></div>`}</div>`).join('')||'<div class="note">ยังไม่มีของขวัญ เพิ่มด้านล่าง</div>';
   $('unlockAll').hidden=!L;
-  $('lock').hidden=L;$('testLock').hidden=L;
+  $('lockNote').hidden=!L;$('lockNote').style.display=L?'flex':'none';$('lock').hidden=L;$('testLock').hidden=L;
   $('lockMsg').textContent=L?`ล็อกแล้วเมื่อ ${stamp(new Date(S.lockedAt))} น.`:(S.gifts.length<act().length?`ของขวัญ (${S.gifts.length}) ยังน้อยกว่าคน (${act().length}) บางคนจะไม่ได้`:'');
 }
 $('plist').addEventListener('change',e=>{const p=P(e.target.dataset.p);if(p){p.on=e.target.checked;save();renderAll()}});
@@ -288,6 +289,7 @@ $('lock').onclick=()=>{
 };
 $('testLock').onclick=()=>{window._testLock=true;$('lock').onclick()};
 let unlockArmed=0;
+$('unlockTop').onclick=()=>{$('unlockAll').onclick();if(S.locked)$('lockNote').querySelector('b').textContent=Date.now()-unlockArmed<4000?'กด "ปลดล็อก" อีกครั้งภายใน 4 วินาทีเพื่อยืนยัน · ผลการสุ่มที่มีอยู่จะถูกล้าง (คัดลอกผลเก็บไว้ก่อน)':'🔒 ล็อกรายการอยู่'};
 // ล้างผลทั้งหมดแล้วสุ่มใหม่ (รายชื่อและของขวัญเหมือนเดิม สร้างรหัสการสุ่มใหม่)
 let redoArmed=0;
 $('redo').onclick=()=>{if(busy||!S.locked)return;if(Date.now()-redoArmed>4000){redoArmed=Date.now();$('copied').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลทั้งหมดจะถูกล้าง แล้วเริ่มสุ่มใหม่ด้วยรหัสใหม่';return}
@@ -307,7 +309,7 @@ document.addEventListener('click',e=>{
 });
 
 $('unlockAll').onclick=()=>{
-  if(Date.now()-unlockArmed>4000){unlockArmed=Date.now();$('lockMsg').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลการสุ่มทั้งหมดจะถูกล้าง (คัดลอกผลเก็บไว้ก่อน)';return}
+  if((valid().length||(S.notes||[]).length)&&!S.test&&Date.now()-unlockArmed>4000){unlockArmed=Date.now();$('lockMsg').textContent='กดอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน: ผลการสุ่มทั้งหมดจะถูกล้าง (คัดลอกผลเก็บไว้ก่อน)';return}
   S.locked=false;S.log=[];S.notes=[];S.code='';S.test=false;S.people.forEach(p=>{if(p.out){p.out=false;p.on=true}});S.gifts.forEach(g=>g.out=false);save();resetStage();renderAll();$('lockMsg').textContent='ปลดล็อกแล้ว แก้รายการได้ (ผลเดิมถูกล้าง)';
 };
 
