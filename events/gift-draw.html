@@ -162,7 +162,7 @@ header h1 span{color:var(--gold)}
   <div class="cols">
     <div>
       <h3 style="margin:0 0 6px">👥 ผู้ร่วมสุ่ม <span id="cP" style="color:var(--gold)"></span></h3>
-      <div class="ptools"><button type="button" id="pAll">✓ เลือกทั้งหมด</button><button type="button" id="pNone">ไม่เลือกทั้งหมด</button><button type="button" id="pReset">ล้างรายชื่อทั้งหมด</button></div>
+      <div class="ptools"><button type="button" id="pAll">✓ เลือกทั้งหมด</button><button type="button" id="pNone">ไม่เลือกทั้งหมด</button><button type="button" id="pullR">⬇ ดึงรายชื่อจากระบบลงเวลา</button><button type="button" id="pReset">ล้างรายชื่อทั้งหมด</button></div>
       <div class="plist" id="plist"></div>
       <textarea id="bulkP" rows="4" placeholder="วางรายชื่อทีละหลายคน บรรทัดละ 1 ชื่อ" style="width:100%;margin-top:10px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px"></textarea><button type="button" id="bulkGo" style="margin-top:6px;background:var(--gold);color:#2a1a00">เพิ่มรายชื่อทั้งหมด</button>
       <form class="addrow" id="addP"><input id="addPName" placeholder="เพิ่มชื่อผู้ร่วมสุ่ม" autocomplete="off"><button type="submit">เพิ่ม</button></form>
@@ -194,7 +194,7 @@ const ini=n=>(String(n).replace(/^[\s\u0e40-\u0e44]+/,'')[0]||'?');
 const avCol=n=>AVC[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
 const photo=n=>PHOTOS[String(n).replace(/\s+/g,' ').trim()];
 const avHTML=n=>photo(n)?`<img src="${photo(n)}" alt="">`:esc(ini(n));
-const imgC={};const imgOf=u=>{if(!u)return null;if(!imgC[u]){const i=new Image();i.src=u;imgC[u]=i}return imgC[u]};
+const imgC={};const imgOf=u=>{if(!u)return null;if(!imgC[u]){const i=new Image();if(!/^data:/.test(u))i.crossOrigin='anonymous';i.src=u;imgC[u]=i}return imgC[u]};
 
 let S;
 const fresh=()=>({people:BASE.map((p,i)=>({id:'p'+i,name:p[0],pos:p[1],on:true})),gifts:[],mode:'A',locked:false,code:'',lockedAt:0,log:[]});
@@ -236,6 +236,21 @@ $('pNone').onclick=()=>{if(S.locked)return;S.people.forEach(p=>p.on=false);save(
 let resetArmed=0;
 $('pReset').onclick=()=>{if(S.locked)return;if(Date.now()-resetArmed>4000){resetArmed=Date.now();$('lockMsg').textContent='กด "ล้างรายชื่อทั้งหมด" อีกครั้งเพื่อยืนยัน';return}
   S.people=[];save();renderAll();$('lockMsg').textContent='ล้างรายชื่อแล้ว'};
+
+// ===== ดึงรายชื่อ + รูปโปรไฟล์จากระบบลงเวลา (เฉพาะผู้ที่เข้าสู่ระบบศูนย์รวมงานแล้ว) =====
+const CHECKIN_GAS='https://script.google.com/macros/s/AKfycbxY0vjjr3MAl6e_OSTTbubrK-cVTrsx3o38xQGLJkJMro8rS8H-LaWl2J3oeE_I31FR/exec';
+const PHKEY='pea_event_photos_v1';
+try{Object.assign(PHOTOS,JSON.parse(localStorage.getItem(PHKEY)||'{}'))}catch(e){}
+async function fetchRoster(){
+  let u='',p='';try{u=localStorage.getItem('pea_aoluek_username')||'';p=localStorage.getItem('pea_aoluek_password')||''}catch(e){}
+  if(!u||!p)throw new Error('ต้องเข้าสู่ระบบศูนย์รวมงานก่อน จึงจะดึงรายชื่อได้');
+  const r=await fetch(CHECKIN_GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'eventRoster',hubUser:u,hubPass:p})});
+  const j=await r.json();if(!j||!j.success)throw new Error((j&&j.message)||'ดึงรายชื่อไม่สำเร็จ');
+  j.people.forEach(x=>{if(x.pic)PHOTOS[x.name]=x.pic});try{localStorage.setItem(PHKEY,JSON.stringify(PHOTOS))}catch(e){}
+  return j.people;
+}
+async function loadRoster(replace){if(replace)$('lockMsg').textContent='กำลังดึงรายชื่อ…';try{const list=await fetchRoster();if(replace&&!S.locked){S.people=list.map((x,i)=>({id:'r'+i+'_'+Date.now(),name:x.name,pos:x.pos,on:true}))}renderAll();paintStage();if(replace&&!S.locked)$('lockMsg').textContent=`ดึงรายชื่อแล้ว ${list.length} คน (มีรูป ${list.filter(x=>x.pic).length} คน)`}catch(e){if(replace)$('lockMsg').textContent=e.message}}
+let pullArm=0;$('pullR').onclick=()=>{if(S.locked)return;if(S.people.length&&Date.now()-pullArm>4000){pullArm=Date.now();$('lockMsg').textContent='กดอีกครั้งเพื่อยืนยัน: รายชื่อปัจจุบันจะถูกแทนที่ด้วยรายชื่อจากระบบลงเวลา';return}loadRoster(true)};
 $('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
 $('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:'ผู้ร่วมงาน',on:true});$('addPName').value='';save();renderAll()});
@@ -450,7 +465,9 @@ $('recSave').onclick=saveVideo;
 const start=d=>{S=(d&&d.people)?d:(load()||fresh());resetStage();renderAll()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+setTimeout(()=>loadRoster(!S.people.length&&!S.locked),300);
 }
 </script>
+<script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
 </body>
 </html>

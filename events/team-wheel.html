@@ -129,7 +129,7 @@ header p{margin:6px 0 0;opacity:.85}
     <label>พนักงาน / ผู้ช่วยช่าง / พขร.(บ)<textarea id="bulkA" rows="5" placeholder="สมชาย ใจดี&#10;สมศักดิ์ รักงาน"></textarea></label>
     <label>ลูกจ้าง<textarea id="bulkB" rows="5" placeholder="สมหญิง ขยัน&#10;สมพร มั่นคง"></textarea></label>
   </div>
-  <div class="btns" style="margin:8px 0 14px"><button class="b1" type="button" id="bulkGo">เพิ่มรายชื่อ</button><button class="b2" type="button" id="clearP">ล้างรายชื่อทั้งหมด</button><span id="bulkMsg" style="align-self:center;color:var(--mut);font-size:14px"></span></div>
+  <div class="btns" style="margin:8px 0 14px"><button class="b1" type="button" id="bulkGo">เพิ่มรายชื่อ</button><button class="b2" type="button" id="pullR">⬇ ดึงรายชื่อจากระบบลงเวลา</button><button class="b2" type="button" id="clearP">ล้างรายชื่อทั้งหมด</button><span id="bulkMsg" style="align-self:center;color:var(--mut);font-size:14px"></span></div>
   <div class="grp" id="grp"></div>
   <form class="add" id="addF">
     <input id="addName" placeholder="เพิ่มชื่อ" autocomplete="off">
@@ -179,7 +179,7 @@ const ini=n=>(String(n).replace(/^[\sเแโใไ]+/,'')[0]||'?');
 const avCol=p=>AVC[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
 const photoOf=p=>PHOTOS[p.name.replace(/\s+/g,' ').trim()];
 const imgCache={};
-const photoImg=p=>{const u=photoOf(p);if(!u)return null;if(!imgCache[u]){const im=new Image();im.src=u;imgCache[u]=im}return imgCache[u]};
+const photoImg=p=>{const u=photoOf(p);if(!u)return null;if(!imgCache[u]){const im=new Image();im.crossOrigin='anonymous';im.src=u;imgCache[u]=im}return imgCache[u]};
 const av=(p,sz)=>{const u=photoOf(p);return u?`<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #fff;box-shadow:0 1px 3px #0003">`:`<span style="display:inline-grid;place-items:center;width:${sz}px;height:${sz}px;border-radius:50%;background:${avCol(p)};color:#fff;font-weight:800;font-size:${Math.round(sz*.45)}px;flex:none;border:2px solid #fff;box-shadow:0 1px 3px #0003">${esc(ini(p.name))}</span>`};
 const used=(t,g)=>S.teams[t].filter(id=>person(id)?.g===g).length;
 
@@ -245,6 +245,21 @@ $('reset').onclick=()=>{if(busy)return;stopMusic();plan();$('result').textConten
 $('teams').addEventListener('input',e=>{if(e.target.dataset.t){S.names[+e.target.dataset.t]=e.target.value||('ทีม '+(+e.target.dataset.t+1));drawWheel();save()}});
 $('grp').addEventListener('change',e=>{const p=person(e.target.dataset.id);if(p){p.on=e.target.checked;save();$('progT').textContent='เปลี่ยนรายชื่อแล้ว กด "เริ่มใหม่" เพื่อจัดทีมใหม่'}});
 $('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;const g=$('addGrp').value;S.people.push({id:'x'+Date.now(),name:n,g,pos:g==='A'?'พนักงาน':'ลูกจ้าง',on:true});$('addName').value='';render();$('progT').textContent='เพิ่มแล้ว กด "เริ่มใหม่" เพื่อจัดทีมใหม่'});
+
+// ===== ดึงรายชื่อ + รูปโปรไฟล์จากระบบลงเวลา (เฉพาะผู้ที่เข้าสู่ระบบศูนย์รวมงานแล้ว) =====
+const CHECKIN_GAS='https://script.google.com/macros/s/AKfycbxY0vjjr3MAl6e_OSTTbubrK-cVTrsx3o38xQGLJkJMro8rS8H-LaWl2J3oeE_I31FR/exec';
+const PHKEY='pea_event_photos_v1';
+try{Object.assign(PHOTOS,JSON.parse(localStorage.getItem(PHKEY)||'{}'))}catch(e){}
+async function fetchRoster(){
+  let u='',p='';try{u=localStorage.getItem('pea_aoluek_username')||'';p=localStorage.getItem('pea_aoluek_password')||''}catch(e){}
+  if(!u||!p)throw new Error('ต้องเข้าสู่ระบบศูนย์รวมงานก่อน จึงจะดึงรายชื่อได้');
+  const r=await fetch(CHECKIN_GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'eventRoster',hubUser:u,hubPass:p})});
+  const j=await r.json();if(!j||!j.success)throw new Error((j&&j.message)||'ดึงรายชื่อไม่สำเร็จ');
+  j.people.forEach(x=>{if(x.pic)PHOTOS[x.name]=x.pic});try{localStorage.setItem(PHKEY,JSON.stringify(PHOTOS))}catch(e){}
+  return j.people;
+}
+async function loadRoster(replace){$('bulkMsg').textContent=replace?'กำลังดึงรายชื่อ…':'';try{const list=await fetchRoster();if(replace){S.people=list.map((x,i)=>({id:'r'+i+'_'+Date.now(),name:x.name,g:x.g,pos:x.pos,on:true}));plan();$('result').textContent=''}render();if(replace)$('bulkMsg').textContent=`ดึงรายชื่อแล้ว ${list.length} คน (มีรูป ${list.filter(x=>x.pic).length} คน)`}catch(e){if(replace)$('bulkMsg').textContent=e.message}}
+let pullArm=0;$('pullR').onclick=()=>{if(busy)return;if(S.people.length&&Date.now()-pullArm>4000){pullArm=Date.now();$('bulkMsg').textContent='กดอีกครั้งเพื่อยืนยัน: รายชื่อปัจจุบันจะถูกแทนที่ด้วยรายชื่อจากระบบลงเวลา';return}loadRoster(true)};
 $('bulkGo').onclick=()=>{if(busy)return;let n=0;[['A','bulkA'],['B','bulkB']].forEach(([g,id])=>{$(id).value.split(/\n|,/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{if(S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,g,pos:g==='A'?'พนักงาน':'ลูกจ้าง',on:true})});$(id).value=''});plan();$('result').textContent='';render();$('bulkMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
 let clrArm=0;$('clearP').onclick=()=>{if(busy)return;if(Date.now()-clrArm>4000){clrArm=Date.now();$('bulkMsg').textContent='กดอีกครั้งเพื่อยืนยันล้างรายชื่อทั้งหมด';return}S.people=[];plan();$('result').textContent='';render();$('bulkMsg').textContent='ล้างแล้ว'};
 $('copy').onclick=async()=>{
@@ -419,7 +434,9 @@ render=function(){_render();if(recOn&&S.queue.length===0&&!render._t){render._t=
 const start=d=>{S=(d&&d.people)?d:(load()||fresh());if(!S.cap)plan();render()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+setTimeout(()=>loadRoster(!S.people.length),300);
 }
 </script>
+<script src="/pea-hub.js" data-app="team-wheel" data-perm="login"></script>
 </body>
 </html>
