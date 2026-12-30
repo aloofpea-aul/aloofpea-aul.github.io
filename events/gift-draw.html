@@ -20,7 +20,7 @@ input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;bord
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body><div id="pgTop"></div>
 <style>
 header{background:linear-gradient(90deg,#3b0a5c,#0d1033 60%);border-bottom:3px solid var(--gold)}
 header .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding-block:14px}
@@ -582,6 +582,7 @@ setTimeout(()=>loadRoster(false),300);
 }
 </script>
 <script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
-<div class="scrollbtns"><button type="button" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด">⬆</button><button type="button" onclick="scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})" aria-label="เลื่อนลงล่างสุด" title="เลื่อนลงล่างสุด">⬇</button></div>
+<div id="pgEnd"></div><div class="scrollbtns"><button type="button" onclick="pgJump(1)" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด">⬆</button><button type="button" onclick="pgJump(0)" aria-label="เลื่อนลงล่างสุด" title="เลื่อนลงล่างสุด">⬇</button></div>
+<script>function pgJump(up){var el=document.getElementById(up?'pgTop':'pgEnd');try{el.scrollIntoView({behavior:'smooth',block:up?'start':'end'})}catch(e){el.scrollIntoView(up)}try{var se=document.scrollingElement||document.documentElement;se.scrollTo({top:up?0:se.scrollHeight,behavior:'smooth'})}catch(e){}}</script>
 </body>
 </html>
