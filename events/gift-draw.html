@@ -52,6 +52,7 @@ header h1 span{color:var(--gold)}
 @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
 #gName{font-size:clamp(22px,3.4vw,34px);font-weight:800;color:var(--gold);line-height:1.2;min-height:1.2em}
 #banner{text-align:center;font-size:clamp(24px,4vw,40px);font-weight:800;color:var(--gold);min-height:1.4em;margin:12px 0 4px}
+.setpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:10px}.setpick b{font-size:15px;color:var(--mut)}.setpick button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:800}.setpick button[aria-pressed=true]{background:var(--gold);color:#2a1a00}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
 #go{background:var(--red);font-size:22px;padding:0 34px;min-height:56px}
 .rec{background:#c62828}.rec.on{animation:blink 1s infinite}@keyframes blink{50%{opacity:.6}}
@@ -71,6 +72,7 @@ header h1 span{color:var(--gold)}
     <button id="mus">🎵 เพลง: เปิด</button>
     <button id="full">⛶ เต็มจอ</button>
   </div>
+  <div id="setPick" class="setpick" hidden></div>
   <div id="msg"></div>
 </section>
 <canvas id="fx"></canvas>
@@ -216,12 +218,14 @@ const valid=()=>S.log.filter(l=>!l.void);
 const act=()=>S.people.filter(p=>p.on);
 const given=()=>new Set(valid().map(l=>l.gid));
 const leftG=()=>S.gifts.filter(g=>!g.out&&!given().has(g.id));
-// ชุดของขวัญ: สุ่มให้หมดทีละชุด เรียงตามชื่อชุด (A ก่อน B …)
+// ชุดของขวัญ: แต่ละชุดสุ่มแยกกัน ใช้รายชื่อเดิม ทุกคนมีสิทธิ์ลุ้นใหม่ในแต่ละชุด
+// ผู้จัดเลือกได้ว่าจะสุ่มชุดไหนก่อน (ค่าเริ่มต้น = ชุดแรกที่ยังเหลือของ)
 const setOf=g=>String(g.set||'A');
 const sets=()=>[...new Set(S.gifts.map(setOf))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
-const curSet=()=>{const l=leftG();return sets().find(x=>l.some(g=>setOf(g)===x))||''};
+let pickSet='';
+const curSet=()=>{const l=leftG();if(pickSet&&l.some(g=>setOf(g)===pickSet))return pickSet;return sets().find(x=>l.some(g=>setOf(g)===x))||''};
 const leftCur=()=>{const c=curSet();return leftG().filter(g=>setOf(g)===c)};
-const countOf=id=>valid().filter(l=>l.pid===id).length;
+const countOf=(id,set)=>{const c=set==null?curSet():set;return valid().filter(l=>{if(l.pid!==id)return false;const g=G(l.gid);return (g?setOf(g):'')===c}).length};
 // ผู้มีสิทธิ์ลุ้น = คนที่ได้ของน้อยที่สุด (ทุกคนได้ครบ 1 ชิ้นก่อน แล้วค่อยรอบถัดไป)
 function eligible(){const a=act();if(!a.length)return[];const m=Math.min(...a.map(p=>countOf(p.id)));return a.filter(p=>countOf(p.id)===m)}
 const roundNo=()=>{const a=act();return a.length?Math.min(...a.map(p=>countOf(p.id)))+1:1};
@@ -334,7 +338,10 @@ function renderAll(){
   $('redo').disabled=!L||busy;
   $('nP').textContent=el.length+' คน';$('nG').textContent=lg.length+' ชิ้น';
   $('poolP').innerHTML=el.map(p=>`<span class="chip"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span>${esc(p.name)}${L?`<button class="x" data-outp="${p.id}" title="นำออกจากการสุ่ม (เช่น ไม่อยู่ในงาน)" aria-label="นำ ${esc(p.name)} ออก">✕</button>`:''}</span>`).join('');
-  $('round').textContent=L&&lg.length?`รอบที่ ${roundNo()} · ${roundNo()>1?'ทุกคนได้ครบคนละ '+(roundNo()-1)+' ชิ้นแล้ว รอบนี้ลุ้นของที่เหลือ':'ทุกคนได้คนละ 1 ชิ้นก่อน'}`:'';
+  const multi=sets().length>1,csx=curSet();
+  $('round').textContent=L&&lg.length?`${multi?'ชุด '+csx+' · ':''}รอบที่ ${roundNo()} · ${roundNo()>1?'ทุกคนได้ครบคนละ '+(roundNo()-1)+' ชิ้นแล้ว รอบนี้ลุ้นของที่เหลือ':'ทุกคนได้คนละ 1 ชิ้นก่อน'}`:'';
+  const sp=$('setPick');sp.hidden=!(L&&multi&&lg.length);
+  if(!sp.hidden)sp.innerHTML='<b>เลือกชุดที่จะสุ่ม:</b>'+sets().map(x=>{const n=lg.filter(g=>setOf(g)===x).length;return `<button type="button" data-pickset="${esc(x)}" aria-pressed="${x===csx}" ${!n||busy?'disabled':''}>ชุด ${esc(x)} · ${n?'เหลือ '+n+' ชิ้น':'หมดแล้ว'}</button>`}).join('');
   const order=S.mode==='B'?lg:lg;
   const cs=curSet();$('poolG').innerHTML=sets().map(x=>{const gs=order.filter(g=>setOf(g)===x);if(!gs.length)return '';return `<div style="grid-column:1/-1;font-weight:800;color:${x===cs&&L?'var(--gold)':'var(--mut)'};margin-top:4px">ชุด ${esc(x)} · ${gs.length} ชิ้น${x===cs&&L?' ← กำลังสุ่มชุดนี้':''}</div>`+gs.map(g=>`<div class="gt">${L?`<button class="x gx" data-outg="${g.id}" title="นำของขวัญออกจากการสุ่ม" aria-label="นำ ${esc(g.name)} ออก">✕</button>`:''}<i>${g.img?`<img src="${g.img}" alt="">`:'🎁'}</i><span>${esc(g.name)}</span></div>`).join('')}).join('');
   const v=S.log;
@@ -415,9 +422,10 @@ async function drawOne(){
   $('banner').textContent=`🎉 ${winner.name} ได้ ${gift.name}!`;
   busy=false;renderAll();
   if(!leftG().length||!eligible().length){$('msg').textContent='สุ่มครบทุกชิ้นแล้ว 🎉 ขอบคุณทุกคนครับ';setTimeout(()=>{stopMusic();burst(260);fanfare()},2500);if(recOn)setTimeout(stopRec,7000)}
-  else $('msg').textContent=curSet()!==cs?`ชุด ${cs} หมดแล้ว 🎉 ต่อไปสุ่มชุด ${curSet()} · เหลือ ${leftG().length} ชิ้น`:`ชุด ${cs} เหลือ ${leftCur().length} ชิ้น · รวมเหลือ ${leftG().length} ชิ้น · กด "สุ่ม" รายต่อไป`;
+  else $('msg').textContent=curSet()!==cs?`ชุด ${cs} หมดแล้ว 🎉 ต่อไปสุ่มชุด ${curSet()} (ทุกคนมีสิทธิ์ลุ้นใหม่) · เหลือ ${leftG().length} ชิ้น`:`ชุด ${cs} เหลือ ${leftCur().length} ชิ้น · รวมเหลือ ${leftG().length} ชิ้น · กด "สุ่ม" รายต่อไป`;
 }
 $('go').onclick=drawOne;
+$('setPick').addEventListener('click',e=>{const b=e.target.closest('[data-pickset]');if(!b||busy)return;pickSet=b.dataset.pickset;resetStage();renderAll();$('msg').textContent=`สุ่มชุด ${pickSet} · ใช้รายชื่อเดิม ทุกคนมีสิทธิ์ลุ้นใหม่ · เหลือ ${leftCur().length} ชิ้น`});
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();drawOne()}});
 
 // ยกเลิกรายการล่าสุด (ต้องมีเหตุผล บันทึกไว้ในผล)
