@@ -260,7 +260,8 @@ async function onLive(lv){
   $('feed').innerHTML=(lv.feed||[]).map(f=>`<div><span>${f.n}. ${E(f.name)} → <b>${E(f.gift)}</b></span><em>ชุด ${E(f.set)} · ${EV.hm(f.t)}</em></div>`).join('')||'<div style="color:var(--mut)">ยังไม่มีผล</div>';
   if(L.seq==null)return;
   const key=L.seq+':'+L.phase;if(key===seqSeen)return;const first=seqSeen===null;seqSeen=key;
-  if(L.phase==='spin'&&!first){startSpin();if(L.gid&&L.gift)setGift(L.gid,L.gift,'ของขวัญ: ')}
+  if(L.phase==='gspin'&&!first){stopSpin();setAva('');$('lBox').classList.add('shake');setGift('','กำลังสุ่มของขวัญ…',' ')}
+  else if(L.phase==='spin'&&!first){$('lBox').classList.remove('shake');startSpin();if(L.gid&&L.gift)setGift(L.gid,L.gift,'ของขวัญ: ')}
   else if(L.phase==='result'){
     if(L.hasImg)await getImgs([L.gid]);
     if(spinT&&!first){await new Promise(r=>setTimeout(r,700));stopSpin()}else stopSpin();

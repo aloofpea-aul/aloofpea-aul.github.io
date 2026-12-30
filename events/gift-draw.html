@@ -165,6 +165,7 @@ header h1 span{color:var(--gold)}
   <div id="lockNote" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#ffc83d22;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;margin-bottom:12px"><b style="flex:1 1 260px">🔒 ล็อกรายการอยู่ จึงแก้ไข เพิ่ม หรือลบไม่ได้ (ปุ่มเป็นสีเทา)</b><button type="button" id="unlockTop" style="background:var(--gold);color:#2a1a00">🔓 ปลดล็อก เพื่อแก้ไข</button></div>
   <div class="modes">
     <label><input type="radio" name="mode" value="A" id="mA" checked><span><b>สุ่มคน แล้วสุ่มของขวัญ</b><small>ลุ้น 2 จังหวะ: รีลชื่อหมุนหาคน แล้วกล่องของขวัญสั่นก่อนเปิดออก</small></span></label>
+    <label><input type="radio" name="mode" value="C" id="mC"><span><b>สุ่มของขวัญก่อน แล้วสุ่มผู้โชคดี</b><small>ลุ้น 2 จังหวะ: รีลของขวัญหมุนหาชิ้นที่จะแจก แล้วรีลชื่อหมุนหาผู้โชคดี</small></span></label>
     <label><input type="radio" name="mode" value="B" id="mB"><span><b>เรียงของขวัญทีละชิ้น แล้วสุ่มคนได้</b><small>เปิดของขวัญตามลำดับในรายการ (เรียงของเล็กไว้บน รางวัลใหญ่ไว้ล่างสุด) แล้วรีลชื่อหาคนได้</small></span></label>
   </div>
   <div class="cols">
@@ -234,7 +235,7 @@ const roundNo=()=>{const a=act();return a.length?Math.min(...a.map(p=>countOf(p.
 function renderSetup(){
   const L=S.locked;
   $('setup').querySelectorAll('input,button').forEach(e=>{if(e.id!=='unlockAll'&&e.id!=='unlockTop')e.disabled=L});
-  $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';
+  $('mA').checked=S.mode==='A';$('mB').checked=S.mode==='B';$('mC').checked=S.mode==='C';
   $('cP').textContent=`(${act().length} คน)`;$('cG').textContent=`(${S.gifts.length} ชิ้น)`;
   const typing=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('posin');
   if(!typing)$('plist').innerHTML=S.people.map(p=>`<div class="prow"><label><input type="checkbox" data-p="${p.id}" ${p.on?'checked':''} ${L?'disabled':''}><span class="chip" style="background:none;padding:0"><span class="mini" style="background:${avCol(p.name)}">${avHTML(p.name)}</span></span>${esc(p.name)}</label>${L?`<em>${esc(p.pos||'')}</em>`:`<input class="posin" data-pos="${p.id}" value="${esc(p.pos||'')}" placeholder="ใส่ตำแหน่ง" aria-label="ตำแหน่งของ ${esc(p.name)}" maxlength="60">`}${L?'':`<button type="button" class="del" data-del="${p.id}" aria-label="ลบ ${esc(p.name)}" title="ลบออกจากรายชื่อ">✕</button>`}</div>`).join('');
@@ -391,6 +392,14 @@ function fxLoop(){fc.clearRect(0,0,fx.width,fx.height);parts.forEach(p=>{p.x+=p.
 
 // ---------- การสุ่ม ----------
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function spinGifts(pool,winner,ms){
+  // รีลของขวัญ: เร็วแล้วค่อยๆ ช้าลง จบที่ชิ้นที่ได้
+  const t0=performance.now();let last=-1;$('boxG').classList.add('on');
+  while(true){const e=(performance.now()-t0)/ms;if(e>=1)break;
+    const gap=50+Math.pow(e,2.2)*400;const g=pool[rnd(pool.length)];if(g.id!==last||pool.length<2){gshow.name=g.name;gshow.img=g.img;last=g.id;paintStage();tick();if(e>.55)drum()}
+    await wait(gap)}
+  gshow.name=winner.name;gshow.img=winner.img;paintStage();
+}
 async function spinNames(pool,winner,ms){
   // รีลชื่อ: เร็วแล้วค่อยๆ ช้าลง จบที่ผู้ได้
   const t0=performance.now();let last=-1;$('boxP').classList.add('on');
@@ -403,9 +412,17 @@ async function drawOne(){
   if(busy)return;const el=eligible(),lg=leftG();if(!S.locked||!el.length||!lg.length)return;
   busy=true;renderAll();audio();startMusic();$('banner').textContent='';
   const winner=el[rnd(el.length)];
-  const cs=curSet(),lc=leftCur();const gift=S.mode==='A'?lc[rnd(lc.length)]:lc[0];
+  const cs=curSet(),lc=leftCur();const gift=S.mode==='B'?lc[0]:lc[rnd(lc.length)];
   S.live={seq:((S.live&&S.live.seq)||0)+1,phase:'spin',set:cs,t:Date.now()};if(S.mode==='B')S.live.gid=gift.id;save();
-  if(S.mode==='B'){
+  if(S.mode==='C'){
+    S.live.phase='gspin';save();
+    reel={name:'?',photo:null,label:'ใครจะได้?'};gshow={name:'?',img:null,emoji:'🎁',label:`ชุด ${cs} · สุ่มของขวัญ…`,shake:false};paintStage();duck(true);
+    await spinGifts(lc,gift,4000);$('boxG').classList.remove('on');
+    gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ของขวัญชิ้นนี้`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);drum();
+    S.live={seq:S.live.seq,phase:'spin',gid:gift.id,set:cs,t:Date.now()};save();
+    await wait(1300);reel.label='ใครจะได้?';
+    await spinNames(el,winner,4600);$('boxP').classList.remove('on');reel.label='ผู้โชคดีคือ…';
+  }else if(S.mode==='B'){
     gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
     reel.label='ใครจะได้?';duck(true);await wait(900);
     await spinNames(el,winner,4600);$('boxP').classList.remove('on');reel.label='ผู้โชคดีคือ…';
