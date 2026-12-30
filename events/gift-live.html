@@ -69,6 +69,7 @@ label small{color:var(--mut);display:block;font-size:13px}
 .res .void{opacity:.5;text-decoration:line-through}
 .res .me{background:#ffc83d22;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.scrollbtns{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;flex-direction:column;gap:8px}.scrollbtns button{width:52px;height:52px;border-radius:50%;padding:0;font-size:24px;background:#343a85;color:#fff;border:2px solid #ffc83d;box-shadow:0 4px 14px #0008;cursor:pointer;min-height:0}
 </style>
 </head>
 <body>
@@ -305,5 +306,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 </script>
 <script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
+<div class="scrollbtns"><button type="button" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด">⬆</button><button type="button" onclick="scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})" aria-label="เลื่อนลงล่างสุด" title="เลื่อนลงล่างสุด">⬇</button></div>
 </body>
 </html>

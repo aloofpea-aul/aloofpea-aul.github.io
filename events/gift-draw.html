@@ -38,6 +38,8 @@ header h1 span{color:var(--gold)}
 .stage{position:relative;padding-block:18px 8px}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 @media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+.duo.gfirst #boxG{order:-1}
+.scrollbtns{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;flex-direction:column;gap:8px}.scrollbtns button{width:52px;height:52px;border-radius:50%;padding:0;font-size:24px;background:#343a85;color:#fff;border:2px solid #ffc83d;box-shadow:0 4px 14px #0008;cursor:pointer}
 .box{background:var(--bg2);border:2px solid var(--line);border-radius:22px;padding:16px;text-align:center;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden}
 .box.on{border-color:var(--gold);box-shadow:0 0 0 4px #ffc83d33,0 0 40px #ffc83d33}
 .box small{color:var(--mut);font-size:15px}
@@ -60,7 +62,7 @@ header h1 span{color:var(--gold)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 </style>
 <section class="wrap stage">
-  <div class="duo">
+  <div class="duo" id="duo">
     <div class="box" id="boxP"><small id="pLabel">ใครจะได้?</small><div class="ava" id="pAva">?</div><div id="pName">—</div></div>
     <div class="box" id="boxG"><small id="gLabel">ได้ของขวัญอะไร?</small><div class="gbox" id="gBox">🎁</div><div id="gName">—</div></div>
   </div>
@@ -268,7 +270,7 @@ async function fetchRoster(){
 async function loadRoster(replace){if(replace)$('lockMsg').textContent='กำลังดึงรายชื่อ…';try{const list=await fetchRoster();if(replace&&!S.locked){S.people=list.map((x,i)=>({id:'r'+i+'_'+Date.now(),name:x.name,pos:x.pos,on:true}))}renderAll();paintStage();if(replace&&!S.locked)$('lockMsg').textContent=`ดึงรายชื่อแล้ว ${list.length} คน (มีรูป ${list.filter(x=>x.pic).length} คน)`}catch(e){if(replace)$('lockMsg').textContent=e.message}}
 let pullArm=0;$('pullR').onclick=()=>{if(S.locked)return;if(S.people.length&&Date.now()-pullArm>4000){pullArm=Date.now();$('lockMsg').textContent='กดอีกครั้งเพื่อยืนยัน: รายชื่อปัจจุบันจะถูกแทนที่ด้วยรายชื่อจากระบบลงเวลา';return}loadRoster(true)};
 $('bulkGo').onclick=()=>{if(S.locked)return;let n=0;$('bulkP').value.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{const parts=line.split(/\t|,|\s+-\s+|\|/);const name=parts[0].replace(/\s+/g,' ').trim();const pos=(parts[1]||'').replace(/\s+/g,' ').trim();if(!name||S.people.some(p=>p.name===name))return;S.people.push({id:'x'+Date.now()+'_'+(n++),name,pos:pos||'ผู้ร่วมงาน',on:true})});$('bulkP').value='';save();renderAll();$('lockMsg').textContent=n?`เพิ่ม ${n} คนแล้ว`:'ไม่มีชื่อใหม่'};
-document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();renderAll()}));
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;save();resetStage();renderAll()}));
 $('addP').addEventListener('submit',e=>{e.preventDefault();const n=$('addPName').value.trim();if(!n)return;S.people.push({id:'x'+Date.now(),name:n,pos:$('addPPos').value.trim()||'ผู้ร่วมงาน',on:true});$('addPName').value='';$('addPPos').value='';save();renderAll()});
 function shrink(f,cb){EV.pickPhoto(f).then(u=>{if(u)cb(u)}).catch(e=>{$('lockMsg').textContent=e.message})}
 let pendingPic='';
@@ -324,7 +326,8 @@ $('unlockAll').onclick=()=>{
 
 // ---------- เวที ----------
 let busy=false,reel={name:'',photo:null,label:'ใครจะได้?'},gshow={name:'',img:null,emoji:'🎁',label:'ได้ของขวัญอะไร?',shake:false};
-function resetStage(){reel={name:'—',photo:null,label:S.mode==='A'?'ใครจะได้?':'ผู้โชคดีคือ…'};gshow={name:'—',img:null,emoji:'🎁',label:S.mode==='A'?'ได้ของขวัญอะไร?':'ของขวัญชิ้นถัดไป',shake:false};$('banner').textContent='';paintStage()}
+function gFirst(){return S.mode==='C'||S.mode==='B'}
+function resetStage(){$('duo').classList.toggle('gfirst',gFirst());reel={name:'—',photo:null,label:S.mode==='A'?'ใครจะได้?':'ผู้โชคดีคือ…'};gshow={name:'—',img:null,emoji:'🎁',label:S.mode==='A'?'ได้ของขวัญอะไร?':'ของขวัญชิ้นถัดไป',shake:false};$('banner').textContent='';paintStage()}
 function paintStage(){
   $('pLabel').textContent=reel.label;$('pName').textContent=reel.name||'—';
   $('pAva').innerHTML=reel.name&&reel.name!=='—'?avHTML(reel.name):'?';$('pAva').style.background=reel.name&&reel.name!=='—'?avCol(reel.name):'';
@@ -420,7 +423,7 @@ async function drawOne(){
     await spinGifts(lc,gift,4000);$('boxG').classList.remove('on');
     gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ของขวัญชิ้นนี้`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);drum();
     S.live={seq:S.live.seq,phase:'spin',gid:gift.id,set:cs,t:Date.now()};save();
-    await wait(1300);reel.label='ใครจะได้?';
+    for(let i=3;i>0;i--){reel.label=`เริ่มสุ่มผู้โชคดีใน ${i}…`;paintStage();tick();await wait(1000)}reel.label='ใครจะได้?';
     await spinNames(el,winner,4600);$('boxP').classList.remove('on');reel.label='ผู้โชคดีคือ…';
   }else if(S.mode==='B'){
     gshow={name:gift.name,img:gift.img,emoji:'🎁',label:`ชุด ${cs} · ชิ้นที่ ${valid().length+1}`,shake:false};paintStage();$('gBox').classList.add('pop');setTimeout(()=>$('gBox').classList.remove('pop'),700);
@@ -481,17 +484,18 @@ function frame(){
   cx.textAlign='right';cx.font='700 22px Sarabun, sans-serif';cx.fillStyle='#ffc83d';cx.fillText((S.test?'🧪 ทดลอง · ':'')+'รหัสการสุ่ม '+S.code,VW-30,30);
   cx.fillStyle='#fff';cx.fillText(stamp(new Date())+' น. · อัด '+Math.floor((Date.now()-recStart)/1000)+' วินาที',VW-30,62);
   cx.textAlign='center';
-  // ซ้าย: คน
-  cx.fillStyle='#171b4d';cx.fillRect(30,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(reel.label,330,142);
-  circleImg(330,290,120,reel.name);cx.fillStyle='#fff';fit(reel.name||'—',560,46,800);cx.fillText(reel.name||'—',330,470);
+  // คน / ของขวัญ (แบบสุ่มของขวัญก่อน: ของขวัญอยู่ซ้าย คนอยู่ขวา)
+  const PX=gFirst()?950:330,GX=gFirst()?330:950;
+  cx.fillStyle='#171b4d';cx.fillRect(PX-300,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(reel.label,PX,142);
+  circleImg(PX,290,120,reel.name);cx.fillStyle='#fff';fit(reel.name||'—',560,46,800);cx.fillText(reel.name||'—',PX,470);
   // ขวา: ของขวัญ
-  cx.fillStyle='#171b4d';cx.fillRect(650,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(gshow.label,950,142);
-  const sh=gshow.shake?Math.sin(Date.now()/40)*.15:0;cx.save();cx.translate(950,290);cx.rotate(sh);
+  cx.fillStyle='#171b4d';cx.fillRect(GX-300,110,600,420);cx.fillStyle='#b9bde8';cx.font='600 24px Sarabun, sans-serif';cx.fillText(gshow.label,GX,142);
+  const sh=gshow.shake?Math.sin(Date.now()/40)*.15:0;cx.save();cx.translate(GX,290);cx.rotate(sh);
   const gi=imgOf(gshow.img);cx.fillStyle='#1f2460';cx.fillRect(-120,-120,240,240);
   if(gi&&gi.complete&&gi.naturalWidth){const s=Math.max(240/gi.naturalWidth,240/gi.naturalHeight);cx.save();cx.beginPath();cx.rect(-120,-120,240,240);cx.clip();cx.drawImage(gi,-gi.naturalWidth*s/2,-gi.naturalHeight*s/2,gi.naturalWidth*s,gi.naturalHeight*s);cx.restore()}
   else{cx.font='150px sans-serif';cx.fillText('🎁',0,8)}
   cx.lineWidth=8;cx.strokeStyle='#ff3d6e';cx.strokeRect(-120,-120,240,240);cx.restore();
-  cx.fillStyle='#ffc83d';fit(gshow.name||'—',560,40,800);cx.fillText(gshow.name||'—',950,470);
+  cx.fillStyle='#ffc83d';fit(gshow.name||'—',560,40,800);cx.fillText(gshow.name||'—',GX,470);
   // แถบผล
   const b=$('banner').textContent;if(b){cx.fillStyle='#ffc83d';fit(b,VW-60,40,800);cx.fillText(b,VW/2,570)}
   cx.fillStyle='#b9bde8';cx.font='600 20px Sarabun, sans-serif';cx.textAlign='left';
@@ -578,5 +582,6 @@ setTimeout(()=>loadRoster(false),300);
 }
 </script>
 <script src="/pea-hub.js" data-app="gift-draw" data-perm="login"></script>
+<div class="scrollbtns"><button type="button" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="เลื่อนขึ้นบนสุด" title="เลื่อนขึ้นบนสุด">⬆</button><button type="button" onclick="scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})" aria-label="เลื่อนลงล่างสุด" title="เลื่อนลงล่างสุด">⬇</button></div>
 </body>
 </html>
