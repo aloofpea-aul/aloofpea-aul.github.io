@@ -55,7 +55,13 @@
   // ===================================================================
   var OUT = 480;
   function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น')); }; i.src = src; }); }
-  function toJpeg(c) { var q = .82, out = ''; var cc = c; for (var k = 0; k < 7; k++) { out = cc.toDataURL('image/jpeg', q); if (out.length < 45000) return out; q -= .08; if (q < .5) { var n = document.createElement('canvas'); n.width = Math.round(cc.width * .85); n.height = Math.round(cc.height * .85); n.getContext('2d').drawImage(cc, 0, 0, n.width, n.height); cc = n; q = .7; } } return out; }
+  // ย่อจนกว่าจะเล็กกว่า 45,000 ตัวอักษร (ระบบรับรูปได้ไม่เกิน 48,000) — วนจนผ่านเสมอ
+  function toJpeg(c) { var q = .82, cc = c, out = cc.toDataURL('image/jpeg', q);
+    for (var k = 0; k < 40 && out.length >= 45000; k++) {
+      if (q > .55) q -= .08; else { var n = document.createElement('canvas'); n.width = Math.max(60, Math.round(cc.width * .85)); n.height = Math.max(60, Math.round(cc.height * .85)); n.getContext('2d').drawImage(cc, 0, 0, n.width, n.height); cc = n; q = .7; }
+      out = cc.toDataURL('image/jpeg', q);
+    }
+    return out; }
   // ยืดช่วงแสงทั้งภาพเท่ากันทุกสี (สีไม่เพี้ยน) + เพิ่มความสดของสี
   function tone(ctx, w, h, sat) {
     var d = ctx.getImageData(0, 0, w, h), a = d.data, hist = new Uint32Array(256), n = w * h, i;
