@@ -75,7 +75,7 @@ async function load(){
   }catch(e){$('list').innerHTML='';$('msg').textContent=e.message}
 }
 $('newF').addEventListener('submit',async e=>{e.preventDefault();const n=$('newName').value.trim();if(!n){$('newName').focus();return}
-  $('msg').textContent='กำลังสร้างงาน…';try{const j=await EV.api('create',{name:n});location.href='gift-draw.html?e='+encodeURIComponent(j.ev.id)}catch(err){$('msg').textContent=err.message}});
+  $('msg').textContent='กำลังสร้างงาน…';try{const j=await EV.api('create',{name:n});try{await EV.api('config',{eventId:j.ev.id,mode:'C'})}catch(e){}location.href='gift-draw.html?e='+encodeURIComponent(j.ev.id)}catch(err){$('msg').textContent=err.message}});
 $('list').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='กดอีกครั้งเพื่อลบ';setTimeout(()=>{b.dataset.armed='';b.textContent='ลบงาน'},3500);return}
   try{await EV.api('del',{eventId:b.dataset.del});load()}catch(err){$('msg').textContent=err.message}});
